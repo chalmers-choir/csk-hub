@@ -59,19 +59,20 @@ export function ReferencePicker({
         )
   const querySettled = query === settled
   const searchArchive = kind !== "members" && querySettled && Boolean(query.trim())
+  const fetchPage = pages.fetchNextPage
   const loadPages = kind !== "members" && pages.hasNextPage && !pages.isFetching && !pages.isError
   // A search must reach older content, even when the first page has no matches.
   useEffect(() => {
-    if (loadPages && querySettled && (searchArchive || !found.length)) void pages.fetchNextPage()
-  }, [loadPages, querySettled, searchArchive, found.length, pages.fetchNextPage])
+    if (loadPages && querySettled && (searchArchive || !found.length)) void fetchPage()
+  }, [loadPages, querySettled, searchArchive, found.length, fetchPage])
   const hasMore =
     kind === "members"
       ? !participants && query === settled && Boolean(directory.hasNextPage)
       : Boolean(pages.hasNextPage)
+  const fetchMore = kind === "members" ? directory.fetchNextPage : fetchPage
+  const fetchingMore = kind === "members" ? directory.isFetching : pages.isFetching
   function loadMore() {
-    if (kind === "members") {
-      if (hasMore && !directory.isFetching) void directory.fetchNextPage()
-    } else if (hasMore && !pages.isFetching) void pages.fetchNextPage()
+    if (hasMore && !fetchingMore) void fetchMore()
   }
   const options = kind === "members" ? found.filter(({ id }) => memberId.safeParse(id).success) : found
   const [index, setIndex] = useState(0)
@@ -89,7 +90,7 @@ export function ReferencePicker({
       else if (!selected) return
       else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         if (event.key === "ArrowDown" && active === options.length - 1 && hasMore) {
-          loadMore()
+          if (!fetchingMore) void fetchMore()
           event.preventDefault()
           event.stopPropagation()
           return
@@ -116,7 +117,7 @@ export function ReferencePicker({
       anchor.removeAttribute("aria-activedescendant")
       anchor.removeAttribute("aria-autocomplete")
     }
-  }, [anchor, active, id, options, onSelect, onClose, hasMore, loadMore])
+  }, [anchor, active, id, options, onSelect, onClose, hasMore, fetchMore, fetchingMore])
   const loading =
     kind === "members"
       ? !participants && (query !== settled || directory.isPending)

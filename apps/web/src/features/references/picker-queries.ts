@@ -19,7 +19,7 @@ export function pageCandidatesQuery(
     enabled: !!session,
     staleTime: 15_000,
     initialPageParam: null as Cursor | null,
-    getNextPageParam: (page) => page.next ?? undefined,
+    getNextPageParam: (page: CandidatePage) => page.next ?? undefined,
     queryFn: async ({ signal, pageParam }): Promise<CandidatePage> => {
       if (kind === "events") {
         const when = pageParam?.when === "recent" ? "recent" : "upcoming"
