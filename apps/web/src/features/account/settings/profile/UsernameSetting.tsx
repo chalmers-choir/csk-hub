@@ -1,4 +1,5 @@
 import { CircleCheckIcon, CircleXIcon, Loader2Icon } from "lucide-react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Reveal } from "@/shared/ui/Reveal"
 import { Button } from "@/shared/ui/base/button"
@@ -10,12 +11,17 @@ export function UsernameSetting({ initialUsername }: { initialUsername: string }
   const t = useTranslations("AccountSettings")
   const common = useTranslations("Common")
   const state = useUsernameSettings(initialUsername)
+  const [interacted, setInteracted] = useState(false)
+  const edit = () => {
+    setInteracted(true)
+    state.edit()
+  }
 
   return (
     <div>
       <dt className="text-sm font-medium">{t("username")}</dt>
       <dd className="mt-1">
-        <Reveal key={state.isEditing ? "editing" : `view-${state.currentUsername}`}>
+        <Reveal interaction={interacted} key={state.isEditing ? "editing" : `view-${state.currentUsername}`}>
           {state.isEditing ? (
             <form onSubmit={state.save}>
               <div className="mt-1 flex flex-col gap-2">
@@ -52,12 +58,12 @@ export function UsernameSetting({ initialUsername }: { initialUsername: string }
               <span className="text-sm text-muted-foreground">
                 {t("usernameHandle", { username: state.currentUsername })}
               </span>
-              <Button type="button" variant="outline" size="sm" onClick={state.edit} disabled={state.isPending}>
+              <Button type="button" variant="outline" size="sm" onClick={edit} disabled={state.isPending}>
                 {common("edit")}
               </Button>
             </div>
           ) : (
-            <Button type="button" variant="outline" size="sm" onClick={state.edit} disabled={state.isPending}>
+            <Button type="button" variant="outline" size="sm" onClick={edit} disabled={state.isPending}>
               {t("addUsername")}
             </Button>
           )}

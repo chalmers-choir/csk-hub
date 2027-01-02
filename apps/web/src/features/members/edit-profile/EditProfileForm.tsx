@@ -18,6 +18,7 @@ export function EditProfileForm({ memberId, profile }: { memberId: string; profi
   const t = useTranslations("MemberProfiles")
   const common = useTranslations("Common")
   const format = useFormatter()
+  const [interacted, setInteracted] = useState(false)
   const [chosen, setChosen] = useState<VoiceDivision[] | null>(null)
   const [submitted, setSubmitted] = useState<VoiceDivision[] | null>(null)
   const account = sessionScope(useSession())
@@ -33,6 +34,7 @@ export function EditProfileForm({ memberId, profile }: { memberId: string; profi
   function edit() {
     if (pending) return
     save.reset()
+    setInteracted(true)
     setChosen(savedVoices)
   }
 
@@ -79,7 +81,7 @@ export function EditProfileForm({ memberId, profile }: { memberId: string; profi
               </Button>
             ) : null}
           </div>
-          <Reveal key={editing ? "editing" : "view"}>
+          <Reveal interaction={interacted} key={editing ? "editing" : "view"}>
             {editing ? (
               <form onSubmit={submit}>
                 <fieldset

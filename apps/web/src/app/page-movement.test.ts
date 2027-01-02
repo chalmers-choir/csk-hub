@@ -2,7 +2,14 @@ import { expect, test } from "bun:test"
 import { createMemoryHistory, createRootRoute, createRouter, type ParsedLocation } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { breadcrumbOrigin, referenceOrigin } from "@/core/navigation/reference-origin"
-import { detailBackOrigin, movePages, pageDirection, returnToReference, revealPage } from "./page-movement"
+import {
+  detailBackOrigin,
+  movePages,
+  pageDirection,
+  returnToReference,
+  revealPage,
+  showPageSkeleton
+} from "./page-movement"
 
 registerDom()
 
@@ -135,6 +142,47 @@ test("internal references animate on entry and breadcrumb return, but native tra
     const events = router.latestLocation
     history.push("/members/member-1", referenceOrigin(events))
     expect(transition(events)).toEqual(["reference"])
+  } finally {
+    stop()
+  }
+})
+
+test("a visible page skeleton consumes that navigation, and a later app link can still reveal", () => {
+  const history = createMemoryHistory({ initialEntries: ["/news"] })
+  const router = createRouter({ routeTree: createRootRoute(), history })
+  const css = window.CSS
+  Object.defineProperty(window, "CSS", { configurable: true, value: { ...css, supports: () => true } })
+  const stop = movePages(router)
+  Object.defineProperty(window, "CSS", { configurable: true, value: css })
+  try {
+    const options = router.options.defaultViewTransition
+    if (!options || typeof options !== "object" || typeof options.types !== "function")
+      throw new Error("No page movement")
+    const types = options.types
+    const fromLocation = router.latestLocation
+    history.push("/news/post-1")
+    router.updateLatestLocation()
+    const toLocation = router.latestLocation
+    const key = toLocation.state.__TSR_key
+    expect(showPageSkeleton(router, key)).toBe("forward")
+    expect(showPageSkeleton(router, key)).toBeUndefined()
+    expect(revealPage(router, key)).toBe(false)
+    expect(types({ fromLocation, toLocation, pathChanged: true, hrefChanged: true, hashChanged: false })).toBe(false)
+    history.push("/news/post-2", referenceOrigin(toLocation))
+    router.updateLatestLocation()
+    const next = router.latestLocation
+    expect(showPageSkeleton(router, key)).toBeUndefined()
+    expect(revealPage(router, next.state.__TSR_key)).toBe(true)
+    expect(
+      types({ fromLocation: toLocation, toLocation: next, pathChanged: true, hrefChanged: true, hashChanged: false })
+    ).toEqual(["reference"])
+    // The native transition is already animating the Suspense fallback: don't animate it a second time.
+    expect(showPageSkeleton(router, next.state.__TSR_key)).toBeUndefined()
+    expect(revealPage(router, next.state.__TSR_key)).toBe(false)
+    history.back()
+    router.updateLatestLocation()
+    expect(showPageSkeleton(router, router.latestLocation.state.__TSR_key)).toBeUndefined()
+    expect(revealPage(router, router.latestLocation.state.__TSR_key)).toBe(false)
   } finally {
     stop()
   }

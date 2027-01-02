@@ -8,14 +8,17 @@ export const RevealPageContext = createContext(true)
  */
 export function Reveal({
   order = 0,
+  interaction = false,
   children,
   className
 }: {
   order?: number
+  interaction?: boolean
   children: ReactNode
   className?: string
 }) {
-  const enabled = useContext(RevealPageContext)
+  const pageReveal = useContext(RevealPageContext)
+  const enabled = interaction || pageReveal
   return (
     <motion.div
       className={className}

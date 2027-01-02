@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Suspense } from "react"
+import { PagePending } from "@/app/PagePending"
 import { load, parseUuid } from "@/app/pages"
 import { namedPage } from "@/core/navigation/breadcrumbs"
 import { pageTitle } from "@/core/navigation/page-title"
@@ -35,7 +36,13 @@ function EventDiscussionPending() {
 function EventDiscussionRoute() {
   const { eventId } = Route.useParams()
   return (
-    <Suspense fallback={<EventDiscussionPending />}>
+    <Suspense
+      fallback={
+        <PagePending>
+          <EventDiscussionPending />
+        </PagePending>
+      }
+    >
       <EventDiscussionScreen eventId={eventId} />
     </Suspense>
   )
