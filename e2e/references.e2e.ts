@@ -125,4 +125,7 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   await sql("update event set status = 'Cancelled' where id = $1", [eventId])
   await page.reload()
   await expect(card).toContainText("Cancelled")
+
+  await page.goto("/messages")
+  await expect(page.getByText("See [Event] and [Post] and [Post] and")).toBeVisible()
 })

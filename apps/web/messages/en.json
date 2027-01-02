@@ -1,5 +1,7 @@
 {
   "References": {
+    "posts": "[Post]",
+    "events": "[Event]",
     "unknown": "Unknown member",
     "mention": "Mention a member",
     "audience": "Only members who can read this will be notified."

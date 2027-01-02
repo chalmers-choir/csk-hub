@@ -86,11 +86,16 @@ export function Reference({ href, children, card = false }: { href: string; chil
   )
 }
 
-/** A Message with its mentions and links. Plain text suits a preview that is itself a link. */
+/** A Message with its mentions and links. Plain text suits a preview that is itself a link, and holds no IDs. */
 export function MessageText({ text, plain = false }: { text: string; plain?: boolean }) {
+  const t = useTranslations("References")
   return messageParts(text).map((part, index) => {
     if (part.member) return <MemberMention key={index} id={part.member} plain={plain} />
-    if (!part.href || plain) return part.text
+    if (!part.href) return part.text
+    if (plain) {
+      const page = internalPage(part.href, globalThis.location?.origin ?? "")
+      return page ? t(page.kind) : part.text
+    }
     return (
       <Reference key={index} href={part.href} card>
         {part.text}

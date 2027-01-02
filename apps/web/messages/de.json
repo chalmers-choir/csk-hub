@@ -1,5 +1,7 @@
 {
   "References": {
+    "posts": "[Beitrag]",
+    "events": "[Veranstaltung]",
     "unknown": "Unbekanntes Mitglied",
     "mention": "Mitglied erwähnen",
     "audience": "Nur Mitglieder mit Leserechten werden benachrichtigt."

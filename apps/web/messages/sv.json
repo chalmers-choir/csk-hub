@@ -1,5 +1,7 @@
 {
   "References": {
+    "posts": "[Inlägg]",
+    "events": "[Evenemang]",
     "unknown": "Okänd medlem",
     "mention": "Nämn en medlem",
     "audience": "Bara medlemmar som kan läsa detta får en avisering."

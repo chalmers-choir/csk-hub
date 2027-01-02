@@ -2,7 +2,7 @@ import { mentionToken } from "@csk-hub/shared/features/references"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { type ComponentProps, useState } from "react"
 import { flushSync } from "react-dom"
-import { MentionPicker, mentionQuery, type Candidate } from "@/features/references/MentionPicker"
+import { MentionPicker, mentionQuery, type Candidate } from "@/features/references"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { mentionText } from "./mention-text"
 

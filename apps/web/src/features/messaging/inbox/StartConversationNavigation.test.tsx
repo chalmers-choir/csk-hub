@@ -9,7 +9,10 @@ registerDom()
 const navigate = mock((_options: unknown) => Promise.resolve())
 const router = await import("@tanstack/react-router")
 mock.module("@tanstack/react-router", () => ({ ...router, useNavigate: () => navigate }))
-mock.module("@/core/i18n/translations", () => ({ useTranslations: () => (key: string) => key }))
+mock.module("@/core/i18n/translations", () => ({
+  useTranslations: () => (key: string) => key,
+  useFormatter: () => ({})
+}))
 // The real command runs; only the network below the generated client is replaced.
 const startConversation = mock(async (_body: unknown) => Response.json({ conversationId: "group-1" }))
 const { client } = await import("@csk-hub/api-client")

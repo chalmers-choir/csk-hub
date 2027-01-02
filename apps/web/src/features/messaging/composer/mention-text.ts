@@ -1,5 +1,5 @@
 import { messageParts } from "@csk-hub/shared/features/references"
-import type { Candidate } from "@/features/references/MentionPicker"
+import type { Candidate } from "@/features/references"
 
 /** Textarea offsets count display characters. Editing inside a name turns it back into ordinary text. */
 export function mentionText(value: string, participants: Candidate[]) {
