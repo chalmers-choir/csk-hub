@@ -7,7 +7,7 @@ import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 
 const tile =
-  "relative isolate flex min-h-32 items-center justify-center overflow-hidden rounded-4xl border px-4 py-6 text-center font-heading text-4xl font-black tracking-tight break-words sm:text-5xl"
+  "relative isolate flex min-h-28 items-center justify-center overflow-hidden rounded-4xl border px-4 py-4 text-center font-heading text-[2.75rem]/none font-black tracking-tight break-words sm:text-[3.25rem]/none"
 
 export function ChoirSections({ choirs }: Pick<MemberProfile, "choirs">) {
   const t = useTranslations("MemberProfiles")
@@ -47,10 +47,13 @@ export function ChoirSections({ choirs }: Pick<MemberProfile, "choirs">) {
           const content = (
             <>
               {color ? (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,white,transparent_65%)] opacity-20 motion-safe:animate-[pulse_4s_ease-in-out_infinite]"
-                />
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,white,transparent_65%)] opacity-15"
+                  />
+                  <span aria-hidden="true" className="soft-glimmer pointer-events-none absolute inset-0 -z-10" />
+                </>
               ) : null}
               <span className="min-w-0">{singer ?? fallback}</span>
             </>
