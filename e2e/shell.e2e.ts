@@ -313,7 +313,10 @@ for (const [screen, width] of [
         const top = Math.max(100, rect.top)
         const bottom = Math.min(window.innerHeight - 70, rect.bottom)
         if (bottom - top > 10 && rect.width > 10) {
-          return { x: rect.left + rect.width / 2, y: (top + bottom) / 2 }
+          const x = rect.left + rect.width / 2
+          const y = (top + bottom) / 2
+          // A sticky toolbar may cover a link whose rectangle is technically inside the viewport.
+          if (link.contains(document.elementFromPoint(x, y))) return { x, y }
         }
       }
       return null

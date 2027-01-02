@@ -10,14 +10,14 @@ registerDom()
 let root: Root | undefined
 let pending: ReturnType<typeof usePendingIndex>
 
-function Bar({ pathname }: { pathname: string }) {
-  pending = usePendingIndex(pathname)
+function Bar({ pathname, idle }: { pathname: string; idle: boolean }) {
+  pending = usePendingIndex(pathname, idle)
   return null
 }
 
-async function visit(pathname: string) {
+async function visit(pathname: string, idle = false) {
   if (!root) root = createRoot(document.body.appendChild(document.createElement("div")))
-  await act(async () => root?.render(<Bar pathname={pathname} />))
+  await act(async () => root?.render(<Bar pathname={pathname} idle={idle} />))
 }
 
 afterEach(async () => {
@@ -32,6 +32,14 @@ describe("the link held while its page loads", () => {
     expect(pending[0]).toBe(0)
 
     await visit("/events")
+    expect(pending[0]).toBeNull()
+  })
+
+  test("clears the pending selection when navigation is blocked", async () => {
+    await visit("/news", true)
+    await act(async () => pending[1](0))
+    expect(pending[0]).toBe(0)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 250)))
     expect(pending[0]).toBeNull()
   })
 

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { ReplyIcon } from "lucide-react"
+import type { RefObject } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ReactionBar } from "@/features/reactions"
 import { Button } from "@/shared/ui/base/button"
@@ -22,12 +23,14 @@ const besideBubbleClass =
 export function MessageActions({
   message,
   conversationId,
-  onReply
+  onReply,
+  picker
 }: {
   message: Conversation["messages"][number]
   conversationId: string
   /** Left out when the reader can no longer send here. */
   onReply?: () => void
+  picker: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
 }) {
   const t = useTranslations("Messages")
   const reaction = useMutation(reactMutation)
@@ -43,13 +46,21 @@ export function MessageActions({
         )}
       >
         <ReactionBar
+          picker={picker}
           readOnly={!onReply}
           reactions={message.reactions}
           disabled={reaction.isPending}
           onChange={(emoji) => reaction.mutate({ conversationId, messageId: message.id, emoji })}
         />
         {onReply && (
-          <Button type="button" variant="ghost" size="icon-sm" onClick={onReply} aria-label={t("reply")}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only"
+            onClick={onReply}
+            aria-label={t("reply")}
+          >
             <ReplyIcon aria-hidden="true" />
           </Button>
         )}

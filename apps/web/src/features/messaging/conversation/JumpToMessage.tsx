@@ -29,7 +29,12 @@ export function JumpToMessage({
       // A frame later, so the scroller has first put back the place it kept while older Messages loaded.
       const frame = requestAnimationFrame(() => {
         scrollToMessage(target.id, { align: "nearest", scrollMargin: TOP_MARGIN })
-        document.getElementById(messageElementId(sequence))?.focus({ preventScroll: true })
+        const element = document.getElementById(messageElementId(sequence))
+        if (element) {
+          element.dataset.jumpHighlight = ""
+          element.focus({ preventScroll: true })
+          window.setTimeout(() => delete element.dataset.jumpHighlight, 1000)
+        }
         onDone()
       })
       return () => cancelAnimationFrame(frame)

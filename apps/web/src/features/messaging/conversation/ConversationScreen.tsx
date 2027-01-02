@@ -21,7 +21,7 @@ import { composerClass, paneClass, screenClass, timelineTopClass } from "./layou
 import { MessageBubble } from "./MessageBubble"
 import { MessageComposer } from "./MessageComposer"
 import { ReadMarker } from "./ReadMarker"
-import { latestReceipt } from "./receipts"
+import { receiptPositions } from "./receipts"
 import { getMessageLayout } from "./timeline-layout"
 import { TimelineBreak } from "./TimelineBreak"
 import { createMessageCalendarDayKey } from "./timestamp"
@@ -42,7 +42,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
   const [reply, setReply] = useState<number>()
-  const receipt = latestReceipt(conversation)
+  const receipts = receiptPositions(conversation)
   const first = conversation.messages[0]
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
@@ -105,7 +105,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                         message={item}
                         conversationId={conversationId}
                         group={conversation.kind === "group"}
-                        readers={receipt?.sequence === item.sequence ? receipt.names : undefined}
+                        readers={receipts.get(item.sequence)}
                         onJump={jumpTo}
                         onReply={
                           conversation.canSend

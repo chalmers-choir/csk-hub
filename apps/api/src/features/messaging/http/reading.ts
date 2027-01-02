@@ -41,7 +41,15 @@ const ConversationPageSchema = z
     otherMemberImage: z.string().nullable().openapi({ description: "Direct only: the active member's avatar URL." }),
     canSend: z.boolean(),
     members: z.array(z.object({ id: z.string(), name: z.string() })),
-    receipts: z.array(z.object({ name: z.string(), lastReadSequence: z.int(), joinedAt: instant().nullable() })),
+    receipts: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        image: z.string().nullable(),
+        lastReadSequence: z.int(),
+        joinedAt: instant().nullable()
+      })
+    ),
     messages: z.array(
       z.object({
         id: z.string(),

@@ -2443,8 +2443,15 @@
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string"
+                },
                 "name": {
                   "type": "string"
+                },
+                "image": {
+                  "type": "string",
+                  "nullable": true
                 },
                 "lastReadSequence": {
                   "type": "integer"
@@ -2456,7 +2463,9 @@
                 }
               },
               "required": [
+                "id",
                 "name",
+                "image",
                 "lastReadSequence",
                 "joinedAt"
               ]

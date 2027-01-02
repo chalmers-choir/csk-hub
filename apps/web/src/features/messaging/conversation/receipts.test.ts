@@ -1,21 +1,15 @@
 import { expect, test } from "bun:test"
-import { latestReceipt } from "./receipts"
+import { receiptPositions } from "./receipts"
 
-const messages = [1, 2, 3].map((sequence) => ({
-  sequence,
-  sentAt: new Date(sequence * 1000),
-  isOwnMessage: sequence !== 2
-}))
+const messages = [1, 2, 3].map((sequence) => ({ sequence, sentAt: new Date(sequence * 1000) }))
 
-test("only the latest own Message opened since joining has a receipt", () => {
-  const receipts = [
-    { name: "Anna", lastReadSequence: 2, joinedAt: null },
-    { name: "Bo", lastReadSequence: 3, joinedAt: new Date(3500).toISOString() }
-  ]
-  expect(latestReceipt({ messages, receipts })).toEqual({ sequence: 1, names: ["Anna"] })
-  receipts[0].lastReadSequence = 3
-  expect(latestReceipt({ messages, receipts })).toEqual({ sequence: 3, names: ["Anna"] })
-  receipts[1].joinedAt = new Date(2500).toISOString()
-  expect(latestReceipt({ messages, receipts })).toEqual({ sequence: 3, names: ["Anna", "Bo"] })
-  expect(latestReceipt({ messages, receipts: [] })).toBeUndefined()
+test("each sharing reader appears at their exact loaded position, never at pre-join history", () => {
+  const anna = { id: "a", name: "Anna", image: null, lastReadSequence: 2, joinedAt: null }
+  const bo = { id: "b", name: "Bo", image: null, lastReadSequence: 3, joinedAt: new Date(3500).toISOString() }
+  expect(receiptPositions({ messages, receipts: [anna, bo] })).toEqual(new Map([[2, [anna]]]))
+  anna.lastReadSequence = 3
+  bo.joinedAt = new Date(2500).toISOString()
+  expect(receiptPositions({ messages, receipts: [anna, bo] })).toEqual(new Map([[3, [anna, bo]]]))
+  expect(receiptPositions({ messages: messages.slice(0, 2), receipts: [anna, bo] })).toEqual(new Map())
+  expect(receiptPositions({ messages, receipts: [] })).toEqual(new Map())
 })

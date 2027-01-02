@@ -1,7 +1,8 @@
-import { and, eq, gt, lte } from "drizzle-orm"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
+import { asc, eq } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import type { Database, Transaction } from "@/core/db"
-import { message } from "@/core/db/schema/messaging"
+import { user } from "@/core/db/schema/auth"
 import { userPreferences } from "@/core/db/schema/user-preferences"
 import { userPreferencesSchema } from "@/core/preferences/schema"
 import { queueActivity } from "@/core/realtime/outbox"
@@ -14,12 +15,15 @@ async function sharingMembers(database: Database, conversationId: string, userId
     .select({
       id: participants.id,
       name: participants.name,
+      image: user.image,
       lastReadSequence: participants.lastReadSequence,
       joinedAt: participants.joinedAt,
       preferences: userPreferences.preferences
     })
     .from(participants)
+    .innerJoin(user, eq(user.id, participants.id))
     .leftJoin(userPreferences, eq(userPreferences.userId, participants.id))
+    .orderBy(asc(participants.name), asc(participants.id))
   const sharing = rows.filter((row) => userPreferencesSchema.parse(row.preferences).readReceipts)
   return sharing.some((row) => row.id === userId) ? sharing : []
 }
@@ -28,35 +32,22 @@ export async function readReceipts(database: Database, conversationId: string, u
   const members = await sharingMembers(database, conversationId, userId)
   return members
     .filter((row) => row.id !== userId)
-    .map(({ name, lastReadSequence, joinedAt }) => ({ name, lastReadSequence, joinedAt }))
+    .map(({ id, name, image, lastReadSequence, joinedAt }) => ({
+      id,
+      name,
+      image: avatarFileId(image, id) ? image : null,
+      lastReadSequence,
+      joinedAt
+    }))
 }
 
-export async function queueReadReceipts(
-  tx: Transaction,
-  conversationId: string,
-  userId: string,
-  previous: number,
-  sequence: number
-) {
+/** Everyone who shares receipts sees the reader's new position, not only authors of messages they read. */
+export async function queueReadReceipts(tx: Transaction, conversationId: string, userId: string, sequence: number) {
   if (!getEnv().REDIS_URL) return
   const members = await sharingMembers(tx, conversationId, userId)
-  const reader = members.find((row) => row.id === userId)
-  if (!reader) return
-  const authors = await tx
-    .selectDistinct({ id: message.authorUserId })
-    .from(message)
-    .where(
-      and(
-        eq(message.conversationId, conversationId),
-        gt(message.sequence, previous),
-        lte(message.sequence, sequence),
-        reader.joinedAt ? gt(message.sentAt, reader.joinedAt) : undefined
-      )
-    )
-  const ids = new Set(authors.map((row) => row.id))
   await queueActivity(
     tx,
-    members.filter((row) => row.id !== userId && ids.has(row.id)).map((row) => row.id),
+    members.filter((row) => row.id !== userId).map((row) => row.id),
     { kind: "conversation.changed", conversationId, sequence }
   )
 }

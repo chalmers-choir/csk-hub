@@ -600,7 +600,9 @@ export type ConversationPage = {
         name: string;
     }>;
     receipts: Array<{
+        id: string;
         name: string;
+        image: string | null;
         lastReadSequence: number;
         joinedAt: string | null;
     }>;

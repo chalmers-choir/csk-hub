@@ -1,6 +1,6 @@
 import { REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
 import { SmilePlusIcon } from "lucide-react"
-import { useState } from "react"
+import { type RefObject, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
@@ -9,15 +9,20 @@ export function ReactionBar({
   reactions,
   disabled,
   readOnly = false,
-  onChange
+  onChange,
+  picker
 }: {
   reactions: { emoji: Reaction; count: number; mine: boolean }[]
   disabled: boolean
   readOnly?: boolean
   onChange: (value: Reaction | null) => void
+  /** Optional, controlled touch menu anchored to the message itself. */
+  picker?: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
 }) {
   const t = useTranslations("ReactionBar")
-  const [open, setOpen] = useState(false)
+  const [localOpen, setLocalOpen] = useState(false)
+  const open = picker?.open ?? localOpen
+  const setOpen = picker?.onOpenChange ?? setLocalOpen
   const current = reactions.find(({ mine }) => mine)?.emoji
   const choose = (emoji: Reaction) => {
     setOpen(false)
@@ -45,11 +50,23 @@ export function ReactionBar({
           <PopoverTrigger
             aria-label={t("react")}
             disabled={disabled}
-            render={<Button type="button" variant="ghost" size="icon-sm" />}
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={picker ? "pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only" : undefined}
+              />
+            }
           >
             <SmilePlusIcon aria-hidden="true" />
           </PopoverTrigger>
-          <PopoverContent aria-label={t("react")} side="top" className="w-fit flex-row gap-0 p-1">
+          <PopoverContent
+            anchor={picker?.anchor}
+            aria-label={t("react")}
+            side="top"
+            className="w-fit flex-row gap-0 p-1"
+          >
             {REACTIONS.map((emoji) => (
               <Button
                 key={emoji}

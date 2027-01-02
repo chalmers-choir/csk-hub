@@ -81,6 +81,54 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   expect(await marker(reading)).toBe("same document")
 })
 
+test("a phone swipe selects a reply without making short or vertical gestures reply", async () => {
+  const viewport = reading.viewportSize()
+  const touch = await reading.context().newCDPSession(reading)
+  try {
+    await reading.setViewportSize({ width: 390, height: 844 })
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 })
+    await reading.goto(direct)
+    const bubble = reading.locator('[data-align="start"] [data-swipe-to-reply]').last()
+    await expect(bubble).toBeVisible()
+    const box = await bubble.boundingBox()
+    if (!box) throw new Error("Message has no bounds")
+    const x = Math.max(30, box.x + Math.min(box.width / 2, 70))
+    const y = box.y + box.height / 2
+    const gesture = async (dx: number, dy: number) => {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + dx / 2, y: y + dy / 2 }]
+      })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx, y: y + dy }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    }
+    const cancel = reading.getByRole("button", { name: "Cancel reply" })
+    await gesture(18, 0)
+    await expect(cancel).toHaveCount(0)
+    await gesture(0, -65)
+    await expect(cancel).toHaveCount(0)
+    await gesture(65, 0)
+    await expect(cancel).toBeVisible()
+    await expect(reading.getByLabel("Message", { exact: true })).toBeFocused()
+    await cancel.click()
+    await expect(cancel).toHaveCount(0)
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+    const picker = reading
+      .locator('[data-slot="popover-content"]')
+      .filter({ has: reading.getByRole("button", { name: "🎉", exact: true }) })
+    await expect(picker).toBeVisible()
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    await expect(picker).toBeVisible()
+    await reading.keyboard.press("Escape")
+    await expect(picker).toBeHidden()
+  } finally {
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false })
+    await touch.detach()
+    if (viewport) await reading.setViewportSize(viewport)
+  }
+})
+
 test("loading a conversation on a phone keeps the fullscreen chat instead of flashing the inbox", async () => {
   const originalViewport = reading.viewportSize()
   await reading.setViewportSize({ width: 390, height: 844 })
@@ -137,7 +185,12 @@ test("two members exchange Messages live", async () => {
   await expect(timeline).toHaveCSS("padding-left", "16px")
   await expect(timeline).toHaveCSS("padding-right", "16px")
   const bubble = (page: Page) => page.locator('[data-slot="message"]').filter({ hasText: question })
-  await expect(bubble(writing).getByText("Read", { exact: true })).toBeVisible()
+  const receipt = bubble(writing).getByRole("button", { name: "Read", exact: true })
+  await expect(receipt).toBeVisible()
+  await expect(receipt.locator('[data-slot="avatar"]')).toHaveCount(1)
+  await receipt.click()
+  await expect(writing.locator('[data-slot="popover-content"]').getByText(reader.name, { exact: true })).toBeVisible()
+  await receipt.click()
   await bubble(reading).getByRole("button", { name: "React", exact: true }).click()
   // Someone else's reaction arrives while the menu is open, which must not close it.
   await bubble(writing).getByRole("button", { name: "React", exact: true }).click()
@@ -313,6 +366,14 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
 
   await reading.goto(group)
   await expect(timelineMessage(reading, "Before leaving")).toBeVisible()
+  if (realtime) {
+    const receipt = writing
+      .locator('[data-slot="message"]')
+      .filter({ hasText: "Before leaving" })
+      .getByRole("button", { name: "Read by 1" })
+    await expect(receipt).toBeVisible()
+    await expect(receipt.locator('[data-slot="avatar"]')).toHaveCount(1)
+  }
   await reading.getByRole("button", { name: "Members and settings" }).click()
   await reading.getByRole("dialog").getByRole("button", { name: "Leave conversation" }).click()
   await reading.getByRole("alertdialog").getByRole("button", { name: "Leave conversation" }).click()

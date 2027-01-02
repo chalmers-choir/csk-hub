@@ -20,9 +20,7 @@ test("leaving a Post with unsaved changes asks first, and the changes wait for t
   await expect(leaving).toBeHidden()
   await expect(page).toHaveURL(/\/news\/new\?publisher=personal$/)
   await expect(title).toHaveValue("Half-written news")
-  await expect(primaryNavigation(page).getByRole("link", { name: "News", exact: true })).toHaveClass(
-    /text-\(--nav-current\)/
-  )
+  await expect(primaryNavigation(page).getByRole("link", { name: /^News/ })).toHaveClass(/text-\(--nav-current\)/)
   await expect(members).not.toHaveClass(/text-\(--nav-current\)/)
 
   await members.click()

@@ -143,7 +143,9 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect((await mark(latest)).data?.changed).toBe(true)
     expect((await mark(earlier)).data?.changed).toBe(false)
     expect((await mark(latest)).data?.changed).toBe(false)
-    expect((await page(sender.client))?.receipts).toMatchObject([{ name: recipient.member.name, lastReadSequence: 2 }])
+    expect((await page(sender.client))?.receipts).toMatchObject([
+      { id: recipient.member.id, name: recipient.member.name, image: null, lastReadSequence: 2 }
+    ])
     expect((await setReadReceipts({ client: recipient.client, body: { readReceipts: false } })).response?.status).toBe(
       204
     )

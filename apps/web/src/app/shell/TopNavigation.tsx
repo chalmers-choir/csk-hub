@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router"
+import { Link, useLocation, useRouterState } from "@tanstack/react-router"
 import { motion, useReducedMotion } from "motion/react"
 import { type RefObject, useLayoutEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -27,7 +27,10 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
   const listRef = useRef<HTMLUListElement>(null)
   const light = usePointerLight()
 
-  const [pendingIndex, choose] = usePendingIndex(pathname)
+  const [pendingIndex, choose] = usePendingIndex(
+    pathname,
+    useRouterState({ select: (state) => state.status === "idle" })
+  )
   const currentIndex = items.findIndex((item) => isActiveRoute(pathname, item.href))
   const markedIndex = pendingIndex ?? currentIndex
   const mark = useItemBox(listRef, markedIndex, items.length)

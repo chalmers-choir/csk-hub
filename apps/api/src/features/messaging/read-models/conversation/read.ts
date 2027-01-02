@@ -44,11 +44,6 @@ export async function markConversationRead(
       if (!pair || getDirectCounterpartId(pair, userId) === undefined)
         throw new MessagingAccessError("conversation-view-forbidden")
     }
-    const [previous] = await tx
-      .select({ sequence: conversationReadState.lastReadSequence })
-      .from(conversationReadState)
-      .where(and(eq(conversationReadState.conversationId, conversationId), eq(conversationReadState.userId, userId)))
-      .for("update")
     const moved = await tx
       .update(conversationReadState)
       .set({ lastReadSequence: sequence })
@@ -63,7 +58,7 @@ export async function markConversationRead(
     await acknowledgeConversationActivity(tx, userId, conversationId, sequence)
     if (moved.length) {
       await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
-      await queueReadReceipts(tx, conversationId, userId, previous.sequence, sequence)
+      await queueReadReceipts(tx, conversationId, userId, sequence)
     }
     return moved.length > 0
   })

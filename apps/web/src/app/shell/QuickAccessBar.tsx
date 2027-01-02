@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router"
+import { Link, useLocation, useNavigate, useRouterState } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 import { Suspense, useEffect, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -100,7 +100,10 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
   const activeIndex = pathname === null ? -1 : SHORTCUTS.findIndex((shortcut) => isActiveRoute(pathname, shortcut.href))
   const CollapsedIcon = activeIndex === -1 ? EllipsisIcon : SHORTCUTS[activeIndex].icon
 
-  const [pendingIndex, choose] = usePendingIndex(pathname)
+  const [pendingIndex, choose] = usePendingIndex(
+    pathname,
+    useRouterState({ select: (state) => state.status === "idle" })
+  )
 
   const rowRef = useRef<HTMLDivElement>(null)
   const { dragIndex, pressed, startGesture, onClickCapture } = useDragToSelect(rowRef, slotCount, (index) => {
