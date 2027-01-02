@@ -1,7 +1,15 @@
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import * as React from "react"
-import { type DayButton, DayPicker, getDefaultClassNames, type Locale } from "react-day-picker"
+import {
+  type DayButton,
+  DayPicker,
+  type DropdownProps,
+  getDefaultClassNames,
+  type Locale,
+  useDayPicker
+} from "react-day-picker"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
 import { cn } from "@/shared/utils"
 
 function Calendar({
@@ -38,7 +46,10 @@ function Calendar({
         root: cn("w-fit", defaultClassNames.root),
         months: cn("relative flex flex-col gap-4 md:flex-row", defaultClassNames.months),
         month: cn("flex w-full flex-col gap-4", defaultClassNames.month),
-        nav: cn("absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1", defaultClassNames.nav),
+        nav: cn(
+          "pointer-events-none absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1 [&>button]:pointer-events-auto",
+          defaultClassNames.nav
+        ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
           "size-(--cell-size) p-0 select-none aria-disabled:opacity-50",
@@ -166,3 +177,55 @@ function CalendarDayButton({
 }
 
 export { Calendar, CalendarDayButton }
+
+/** The year selector navigates to the same month, without changing the chosen day. DayPicker clamps the month. */
+function CalendarYearSelect({ value, options, disabled, "aria-label": label }: DropdownProps) {
+  const { months, goToMonth } = useDayPicker()
+  const month = months[0]?.date
+  return (
+    <Select
+      value={String(value)}
+      disabled={disabled}
+      onValueChange={(year) => {
+        if (year && month) goToMonth(new Date(Number(year), month.getMonth(), 1))
+      }}
+    >
+      <SelectTrigger size="sm" aria-label={label} className="h-8 gap-1 bg-transparent px-2 font-medium">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-64 min-w-24">
+        {options?.map((option) => (
+          <SelectItem key={option.value} value={String(option.value)} disabled={option.disabled}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** Single-month date field: explicit bounds stay authoritative; unbounded years can be reached in further jumps. */
+export function DatePickerCalendar({
+  defaultMonth,
+  startMonth,
+  endMonth,
+  ...props
+}: React.ComponentProps<typeof Calendar>) {
+  const [month, setMonth] = React.useState(() => {
+    const initial = defaultMonth ?? new Date()
+    if (startMonth && initial < startMonth) return startMonth
+    if (endMonth && initial > endMonth) return endMonth
+    return initial
+  })
+  return (
+    <Calendar
+      {...props}
+      captionLayout="dropdown-years"
+      month={month}
+      onMonthChange={setMonth}
+      startMonth={startMonth ?? new Date(month.getFullYear() - 100, 0, 1)}
+      endMonth={endMonth ?? new Date(month.getFullYear() + 100, 11, 1)}
+      components={{ YearsDropdown: CalendarYearSelect }}
+    />
+  )
+}

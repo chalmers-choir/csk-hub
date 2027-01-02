@@ -1,13 +1,80 @@
 import { CalendarIcon } from "lucide-react"
-import { lazy, Suspense, useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { de, enGB, sv } from "react-day-picker/locale"
 import { Button } from "@/shared/ui/base/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
+import { Skeleton } from "@/shared/ui/base/skeleton"
 import { useUiLabels, useUiLocale } from "@/shared/ui/UiLabelsProvider"
 import { cn } from "@/shared/utils"
 
-// Every form can hold a date, but few show one, so the calendar loads when it is opened.
-const Calendar = lazy(() => import("@/shared/ui/base/calendar").then((module) => ({ default: module.Calendar })))
+type CalendarComponent = typeof import("@/shared/ui/base/calendar").DatePickerCalendar
+
+// Keep the calendar off pages without a DatePicker, and share the first import across every mounted picker.
+let calendarPromise: Promise<CalendarComponent> | undefined
+let loadedCalendar: CalendarComponent | undefined
+
+function loadCalendar() {
+  return (calendarPromise ??= import("@/shared/ui/base/calendar").then(
+    ({ DatePickerCalendar }) => (loadedCalendar = DatePickerCalendar),
+    (error: unknown) => {
+      calendarPromise = undefined
+      throw error
+    }
+  ))
+}
+
+function useCalendar(open: boolean) {
+  const [Calendar, setCalendar] = useState(() => loadedCalendar)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (Calendar) return
+    let active = true
+    loadCalendar().then(
+      (component) => {
+        if (active) setCalendar(() => component)
+      },
+      () => {
+        if (active) setFailed(true)
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [Calendar, open, attempt])
+  return {
+    Calendar,
+    failed,
+    retry: () => {
+      setFailed(false)
+      setAttempt((previous) => previous + 1)
+    }
+  }
+}
+
+/** Reserve the calendar's actual month grid rather than briefly opening an empty popup. */
+function CalendarLoading({ month }: { month: Date }) {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1)
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0)
+  const rows = Math.ceil((((first.getDay() + 6) % 7) + last.getDate()) / 7)
+  return (
+    <div data-slot="calendar-loading" aria-busy="true" className="w-62 p-3">
+      <div className="mb-4 flex h-8 items-center justify-between">
+        <Skeleton className="size-6 rounded-full motion-reduce:animate-none" />
+        <Skeleton className="h-6 w-24 motion-reduce:animate-none" />
+        <Skeleton className="size-6 rounded-full motion-reduce:animate-none" />
+      </div>
+      <div className="grid grid-cols-7 justify-items-center gap-y-2">
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton key={index} className="h-4 w-4 motion-reduce:animate-none" />
+        ))}
+        {Array.from({ length: rows * 7 }, (_, index) => (
+          <Skeleton key={index + 7} className="size-8 rounded-full motion-reduce:animate-none" />
+        ))}
+      </div>
+    </div>
+  )
+}
 
 // Calendar month and weekday names; every one of these starts the week on Monday.
 const CALENDAR_LOCALES: Record<string, typeof enGB> = { en: enGB, sv, de }
@@ -61,7 +128,11 @@ export function DatePicker({
   const locale = useUiLocale()
   const valueId = useId()
   const [open, setOpen] = useState(false)
+  const { Calendar, failed, retry } = useCalendar(open)
   const selected = toLocalDate(value)
+  const firstAllowed = toLocalDate(min)
+  const lastAllowed = toLocalDate(max)
+  const month = selected ?? toLocalDate(defaultMonth) ?? firstAllowed ?? new Date()
   const shown = value
     ? new Intl.DateTimeFormat(locale, {
         weekday: "short",
@@ -89,15 +160,17 @@ export function DatePicker({
         </span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto gap-0 p-0">
-        <Suspense fallback={<div className="h-72 w-62" />}>
+        {Calendar ? (
           <Calendar
             mode="single"
             locale={CALENDAR_LOCALES[locale] ?? enGB}
             selected={selected}
-            defaultMonth={selected ?? toLocalDate(defaultMonth) ?? toLocalDate(min)}
+            defaultMonth={month}
+            startMonth={firstAllowed}
+            endMonth={lastAllowed}
             disabled={[
-              ...(min ? [{ before: toLocalDate(min) as Date }] : []),
-              ...(max ? [{ after: toLocalDate(max) as Date }] : [])
+              ...(firstAllowed ? [{ before: firstAllowed }] : []),
+              ...(lastAllowed ? [{ after: lastAllowed }] : [])
             ]}
             onSelect={(day) => {
               if (!day) return
@@ -105,7 +178,15 @@ export function DatePicker({
               setOpen(false)
             }}
           />
-        </Suspense>
+        ) : failed ? (
+          <div className="flex min-h-32 w-62 items-center justify-center p-3">
+            <Button type="button" variant="outline" onClick={retry}>
+              {labels.retryLoadMore}
+            </Button>
+          </div>
+        ) : (
+          <CalendarLoading month={month} />
+        )}
         {clearable && value ? (
           <div className="flex justify-end px-3 pb-3">
             <Button
