@@ -1,6 +1,6 @@
 import type { EventAttendanceInput } from "@csk-hub/api-client"
 import { compareVoices } from "@csk-hub/shared/features/voice/model"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { Check, CircleAlert, ClipboardCheck, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -8,13 +8,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { recordAttendanceMutation } from "../mutations"
-import {
-  eventAttendanceQuery,
-  eventPageQuery,
-  eventResponsesQuery,
-  type EventPage,
-  type EventAttendanceRoster
-} from "../queries"
+import { eventAttendanceQuery, eventResponsesQuery, type EventPage, type EventAttendanceRoster } from "../queries"
 import { useEventErrorMessage } from "../errors"
 import { differingResponse } from "./attendance-response"
 import { FieldError } from "@/shared/ui/base/field"
@@ -24,9 +18,9 @@ type Attendance = NonNullable<EventPage["attendance"]>
 export function AttendanceRow({ eventId, attendance }: { eventId: string; attendance: Attendance }) {
   const t = useTranslations("Events.attendance")
   const errorMessage = useEventErrorMessage()
-  const save = useMutation(recordAttendanceMutation)
+  const save = useMutation(recordAttendanceMutation(eventId))
   // Shows the choice while it saves; a refused one falls back to what was saved before.
-  const current = save.isPending ? save.variables.input.status : (attendance.own?.status ?? null)
+  const current = save.isPending ? save.variables.status : (attendance.own?.status ?? null)
   // The page renders this only for the viewer’s own attendance.
   return (
     <section className="rounded-3xl border border-primary/20 bg-primary/5 px-4 py-4 text-sm space-y-3">
@@ -45,7 +39,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
                 variant={current === "Present" ? "default" : "outline"}
                 size="sm"
                 aria-pressed={current === "Present"}
-                onClick={() => save.mutate({ eventId, input: { kind: "self", status: "Present" } })}
+                onClick={() => save.mutate({ kind: "self", status: "Present" })}
               >
                 <Check aria-hidden="true" />
                 {t("yes")}
@@ -55,7 +49,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
                 variant={current === "Absent" ? "default" : "outline"}
                 size="sm"
                 aria-pressed={current === "Absent"}
-                onClick={() => save.mutate({ eventId, input: { kind: "self", status: "Absent" } })}
+                onClick={() => save.mutate({ kind: "self", status: "Absent" })}
               >
                 <X aria-hidden="true" />
                 {t("no")}
@@ -82,7 +76,6 @@ export function AttendanceDialog({
 }) {
   const t = useTranslations("Events.attendance")
   const [open, setOpen] = useState(false)
-  const queryClient = useQueryClient()
   const query = useQuery({ ...eventAttendanceQuery(eventId), enabled: open })
   const responses = useQuery({ ...eventResponsesQuery(eventId), enabled: open && canViewResponses })
   const answers = new Map(
@@ -96,14 +89,7 @@ export function AttendanceDialog({
     a === null ? 1 : b === null ? -1 : compareVoices(a, b)
   )
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen)
-        // The manager's own record may be among those that changed.
-        if (!nextOpen) void queryClient.refetchQueries({ queryKey: eventPageQuery(eventId).queryKey, stale: true })
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button size="sm" />}>
         <ClipboardCheck aria-hidden="true" />
         {t(readOnly ? "viewAttendance" : "manageAttendance")}
@@ -170,12 +156,12 @@ function AttendanceMember({
 }) {
   const t = useTranslations("Events.attendance")
   const errorMessage = useEventErrorMessage()
-  const save = useMutation(recordAttendanceMutation)
+  const save = useMutation(recordAttendanceMutation(eventId, member.userId))
   const answers = useTranslations("Events.answers")
-  const status = save.isPending ? save.variables.input.status : member.status
+  const status = save.isPending ? save.variables.status : member.status
   const statuses = ["Present", "Absent", "Excused"] as const
   function set(status: Extract<EventAttendanceInput, { kind: "management" }>["status"]) {
-    save.mutate({ eventId, input: { kind: "management", subjectId: member.userId, status } })
+    save.mutate({ kind: "management", subjectId: member.userId, status })
   }
   return (
     <li className="py-2 flex flex-wrap items-center justify-between gap-2">
