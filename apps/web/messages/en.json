@@ -951,6 +951,7 @@
       "message-too-long": "Messages can be at most 4,000 characters.",
       "sign-in-required": "Sign in to use Messages.",
       "recipient-required": "Choose a recipient.",
+      "mention-outside-conversation": "You can only mention people in this conversation.",
       "idempotency-key-required": "Unable to complete this request. Please try again.",
       "idempotency-key-reused": "This request was already used with different details. Please try again.",
       "self-recipient": "You cannot start a conversation with yourself.",

@@ -1,19 +1,18 @@
-import { internalPage, mentionedMember, messageParts } from "@csk-hub/shared/features/references"
+import { internalPage, messageParts } from "@csk-hub/shared/features/references"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { referenceQuery } from "./queries"
+import { mentionLabel, referenceQuery, useMemberNames } from "./queries"
 
-function Member({ id, plain }: { id: string; plain?: boolean }) {
+/** A member's current name. One who is erased, deactivated or otherwise unavailable has none to show. */
+export function MemberMention({ id, plain = false }: { id: string; plain?: boolean }) {
   const t = useTranslations("References")
-  const { data, isError } = useQuery(referenceQuery(sessionScope(useSession()), "members", id))
-  if (!data || isError) return t("unknown")
-  const label = "@" + data.name
-  return plain ? (
-    label
-  ) : (
+  const name = useMemberNames([id]).get(id)
+  const label = mentionLabel(name, t("unknown"))
+  if (plain || !name) return label
+  return (
     <Link className="font-semibold underline underline-offset-2" to="/members/$memberId" params={{ memberId: id }}>
       {label}
     </Link>
@@ -68,20 +67,11 @@ function Page({
   )
 }
 
-export function Reference({
-  href,
-  children,
-  card = false,
-  plain = false
-}: {
-  href: string
-  children: ReactNode
-  card?: boolean
-  plain?: boolean
-}) {
-  const id = mentionedMember(href)
-  if (id) return <Member id={id} plain={plain} />
-  if (plain) return children
+/**
+ * A link that opens Posts and Events in Hub, as a card when asked for. One that the viewer can't see stays the
+ * link somebody wrote, whether it is hidden or gone.
+ */
+export function Reference({ href, children, card = false }: { href: string; children: ReactNode; card?: boolean }) {
   const page = internalPage(href, globalThis.location?.origin ?? "")
   if (page)
     return (
@@ -96,30 +86,15 @@ export function Reference({
   )
 }
 
-export function MessageText({
-  text,
-  participants,
-  plain
-}: {
-  text: string
-  participants?: { id: string }[]
-  plain?: boolean
-}) {
+/** A Message with its mentions and links. Plain text suits a preview that is itself a link. */
+export function MessageText({ text, plain = false }: { text: string; plain?: boolean }) {
   return messageParts(text).map((part, index) => {
-    if (part.member) {
-      if (participants && !participants.some(({ id }) => id === part.member)) return <UnknownMember key={index} />
-      return <Member key={index} id={part.member} plain={plain} />
-    }
-    if (part.href && !plain)
-      return (
-        <Reference key={index} href={part.href} card>
-          {part.text}
-        </Reference>
-      )
-    return part.text
+    if (part.member) return <MemberMention key={index} id={part.member} plain={plain} />
+    if (!part.href || plain) return part.text
+    return (
+      <Reference key={index} href={part.href} card>
+        {part.text}
+      </Reference>
+    )
   })
-}
-
-function UnknownMember() {
-  return useTranslations("References")("unknown")
 }

@@ -9,6 +9,7 @@ export const messagingErrorKinds = [
   "idempotency-key-required",
   "idempotency-key-reused",
   "self-recipient",
+  "mention-outside-conversation",
   "conversation-send-forbidden",
   "group-management-forbidden",
   "conversation-recipient-deactivated",

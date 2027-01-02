@@ -1,25 +1,53 @@
 import { expect, test } from "@playwright/test"
-import { fixtures, signIn } from "./support"
+import { fixtures, signIn, sql } from "./support"
 
-test("keyboard selection inserts a stable profile link into a Post", async ({ page }) => {
+async function publishedEvent(title: string) {
+  const { rows } = await sql(
+    `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
+     values ($1, 'Meeting', 'Published', 'None', true, now() + interval '1 day', now() + interval '2 days')
+     returning id`,
+    [title]
+  )
+  return rows[0].id as string
+}
+
+test("a Post mentions a member chosen by keyboard and shows a linked Event as a card", async ({ page }) => {
   const { alto, tenor } = fixtures
+  const title = `Autumn plans ${crypto.randomUUID()}`
+  const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
+  const eventId = await publishedEvent(eventTitle)
   await signIn(page, alto)
   await page.goto("/news/new?publisher=personal")
-  const body = page.getByRole("textbox", { name: "Post" })
+  await page.getByLabel("Title").fill(title)
+  const body = page.getByRole("textbox", { name: "Post", exact: true })
   await body.click()
-  await page.keyboard.type("@" + tenor.username)
-  const choice = page.getByRole("option", { name: new RegExp(tenor.username) })
-  await expect(choice).toBeVisible()
+  await page.keyboard.type(`@${tenor.username}`)
+  await expect(page.getByRole("option", { name: new RegExp(tenor.username) })).toBeVisible()
   await page.keyboard.press("Enter")
-  await expect(body.locator("a")).toHaveAttribute("href", "/members/" + tenor.id + "#mention")
   await expect(body.locator("[data-mention]")).toHaveAttribute("data-mention", tenor.name)
+  await page.keyboard.type("has the details.")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type(`${new URL(page.url()).origin}/events/${eventId} `)
+  await page.getByRole("button", { name: "Save draft" }).click()
+  await expect(page.getByText("Draft saved")).toBeVisible()
+
+  await sql("update post set status = 'Published', audience_all = true, published_at = now() where title = $1", [title])
+  await page.goto("/news")
+  const feedCard = page.getByRole("link", { name: new RegExp(title) })
+  await expect(feedCard).toContainText(`@${tenor.name} has the details.`)
+  await feedCard.click()
+  await expect(page.getByRole("link", { name: `@${tenor.name}` })).toHaveAttribute("href", `/members/${tenor.id}`)
+  const card = page.getByRole("link", { name: new RegExp(eventTitle) })
+  await expect(card).toContainText("Meeting")
+  await card.click()
+  await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
 })
 
 test("phone picker only offers the other participant and the sent mention opens their profile", async ({ page }) => {
   const { alto, tenor } = fixtures
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
-  await page.goto("/members/" + tenor.id)
+  await page.goto(`/members/${tenor.id}`)
   await page.getByRole("button", { name: "Message" }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByLabel("First message").fill("@")
@@ -28,8 +56,43 @@ test("phone picker only offers the other participant and the sent mention opens 
   await expect(options).toHaveText(tenor.name)
   await options.click()
   await dialog.getByRole("button", { name: "Send message" }).click()
-  const link = page.getByRole("link", { name: "@" + tenor.name })
+  const link = page.getByRole("link", { name: `@${tenor.name}` })
   await expect(link).toBeVisible()
   await link.click()
-  await expect(page).toHaveURL(new RegExp("/members/" + tenor.id + "$"))
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+})
+
+test("a Message shows a live Event, and a link the reader can't open stays a link", async ({ page }) => {
+  const { alto, tenor } = fixtures
+  const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
+  const draftTitle = `Secret meeting ${crypto.randomUUID()}`
+  const eventId = await publishedEvent(eventTitle)
+  const { rows } = await sql(
+    `insert into post (title, body, author_id, audience_all, status)
+     values ($1, '{"type":"doc","content":[]}', $2, true, 'Draft') returning id`,
+    [draftTitle, tenor.id]
+  )
+  await signIn(page, alto)
+  await page.goto(`/members/${tenor.id}`)
+  await page.getByRole("button", { name: "Message" }).click()
+  const { origin } = new URL(page.url())
+  const hidden = `${origin}/news/${rows[0].id}`
+  const missing = `${origin}/news/${crypto.randomUUID()}`
+  const external = `https://outside.example/events/${eventId}`
+  const dialog = page.getByRole("dialog")
+  await dialog
+    .getByLabel("First message")
+    .fill(`See ${origin}/events/${eventId} and ${hidden} and ${missing} and ${external}`)
+  await dialog.getByRole("button", { name: "Send message" }).click()
+
+  const timeline = page.locator("section[data-full-screen]")
+  const card = timeline.getByRole("link", { name: new RegExp(eventTitle) })
+  await expect(card).toContainText("Published")
+  await expect(timeline.getByRole("link", { name: hidden })).toHaveText(hidden)
+  await expect(timeline.getByRole("link", { name: missing })).toHaveText(missing)
+  await expect(timeline).not.toContainText(draftTitle)
+  await expect(timeline.getByRole("link", { name: external })).toHaveAttribute("target", "_blank")
+  await sql("update event set status = 'Cancelled' where id = $1", [eventId])
+  await page.reload()
+  await expect(card).toContainText("Cancelled")
 })

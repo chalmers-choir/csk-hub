@@ -2464,6 +2464,7 @@
               "IDEMPOTENCY_KEY_REQUIRED",
               "IDEMPOTENCY_KEY_REUSED",
               "SELF_RECIPIENT",
+              "MENTION_OUTSIDE_CONVERSATION",
               "CONVERSATION_SEND_FORBIDDEN",
               "GROUP_MANAGEMENT_FORBIDDEN",
               "CONVERSATION_RECIPIENT_DEACTIVATED",
@@ -12124,7 +12125,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `MENTION_OUTSIDE_CONVERSATION`, `READ_POSITION_INVALID`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12410,7 +12411,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `MENTION_OUTSIDE_CONVERSATION`, `READ_POSITION_INVALID`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12531,7 +12532,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `MENTION_OUTSIDE_CONVERSATION`, `READ_POSITION_INVALID`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12632,7 +12633,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `MENTION_OUTSIDE_CONVERSATION`, `READ_POSITION_INVALID`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12749,7 +12750,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `MENTION_OUTSIDE_CONVERSATION`, `READ_POSITION_INVALID`.",
             "content": {
               "application/json": {
                 "schema": {

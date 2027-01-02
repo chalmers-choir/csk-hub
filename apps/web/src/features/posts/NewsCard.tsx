@@ -1,3 +1,5 @@
+import { documentMentions } from "@csk-hub/shared/features/references"
+import { mentionLabel, useMemberNames } from "@/features/references"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -10,6 +12,8 @@ import type { NewsFeedItem } from "./queries"
 export function NewsCard({ entry }: { entry: NewsFeedItem }) {
   const t = useTranslations("Posts")
   const namedTargets = useNamedTargets()
+  const names = useMemberNames([...documentMentions(entry.body)])
+  const tReferences = useTranslations("References")
 
   return (
     <Link to="/news/$postId" params={{ postId: entry.id }} className="group block focus-visible:outline-none">
@@ -40,7 +44,9 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          <p className="line-clamp-4 text-sm leading-relaxed break-words">{postPreview(entry.body)}</p>
+          <p className="line-clamp-4 text-sm leading-relaxed break-words">
+            {postPreview(entry.body, (id) => mentionLabel(names.get(id), tReferences("unknown")))}
+          </p>
         </CardContent>
       </Card>
     </Link>

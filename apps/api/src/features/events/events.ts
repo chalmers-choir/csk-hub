@@ -161,12 +161,12 @@ export function updateEvent(
       await fillFreedPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
     }
     const readers = await eventRefreshRecipients(tx, selection)
-    const refresh =
-      current.status === "Published" && actorId
-        ? await queueEventMentions(tx, readers, eventId, actorId, values.description, current.description)
-        : readers
-    const active = new Set(readers)
-    await queueEventRefresh(tx, [...previousReaders.filter((id) => !active.has(id)), ...refresh])
+    if (current.status === "Published" && actorId) {
+      const { title, description } = values
+      const edited = { id: eventId, title, description, previous: current.description }
+      await queueEventMentions(tx, edited, { actorId, readers })
+    }
+    await queueEventRefresh(tx, [...previousReaders, ...readers])
   })
 }
 

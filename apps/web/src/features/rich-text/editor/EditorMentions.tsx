@@ -53,11 +53,10 @@ export function EditorLabels({ editor, ids }: { editor: Editor; ids: string[] })
           decorations({ doc }) {
             const labels: Decoration[] = []
             doc.descendants((node, pos) => {
-              const id = mentionedMember(node.marks.find((mark) => mark.type.name === "link")?.attrs.href)
-              if (id)
-                labels.push(
-                  Decoration.inline(pos, pos + node.nodeSize, { "data-mention": names.get(id) ?? t("unknown") })
-                )
+              const id = mentionedMember(node.toJSON())
+              if (!id || !names.has(id)) return
+              const name = names.get(id) ?? t("unknown")
+              labels.push(Decoration.inline(pos, pos + node.nodeSize, { "data-mention": name }))
             })
             return DecorationSet.create(doc, labels)
           }

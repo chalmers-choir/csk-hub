@@ -86,7 +86,10 @@ function EditorSurface({
     // rerender the editor and its toolbar on every keystroke for nothing.
     onUpdate: ({ editor: current }) => {
       const document = current.getJSON()
-      setIds([...documentMentions(document)])
+      const mentions = [...documentMentions(document)]
+      setIds((previous) =>
+        previous.length === mentions.length && previous.every((id, i) => id === mentions[i]) ? previous : mentions
+      )
       const written = field.current
       if (written) written.value = JSON.stringify(document)
       onChange?.(document)

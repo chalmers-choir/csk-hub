@@ -22,6 +22,7 @@ const statusOf: Record<MessagingErrorKind, 400 | 401 | 403 | 404 | 409> = {
   "message-too-long": 400,
   "recipient-required": 400,
   "idempotency-key-required": 400,
+  "mention-outside-conversation": 400,
   "self-recipient": 400,
   "read-position-invalid": 400,
   "sign-in-required": 401,

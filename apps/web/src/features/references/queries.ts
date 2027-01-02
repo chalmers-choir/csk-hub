@@ -34,13 +34,23 @@ export function referenceQuery<K extends Kind>(scope: string | null | undefined,
       return (visible[kind] as VisibleReferences[K][number][]).find((item) => item.id === id) ?? null
     },
     retry: false,
-    staleTime: 15000,
-    refetchInterval: 60000
+    staleTime: 15_000
   })
 }
 
+/** Each member's current name: null when they have none to show, and nothing until it has loaded. */
 export function useMemberNames(ids: string[]) {
   const scope = sessionScope(useSession())
   const results = useQueries({ queries: ids.map((id) => referenceQuery(scope, "members", id)) })
-  return new Map(results.flatMap(({ data, isError }) => (data && !isError ? [[data.id, data.name] as const] : [])))
+  const names = new Map<string, string | null>()
+  results.forEach(({ data, isPending, isError }, index) => {
+    if (!isPending) names.set(ids[index], isError ? null : (data?.name ?? null))
+  })
+  return names
+}
+
+/** How a mention reads wherever it isn't a link. */
+export function mentionLabel(name: string | null | undefined, unknown: string) {
+  if (name === undefined) return "@"
+  return name === null ? unknown : `@${name}`
 }

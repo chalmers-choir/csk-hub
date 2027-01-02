@@ -1,25 +1,35 @@
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
-import { eventPath, postPath } from "@csk-hub/shared/core/navigation/site"
 import type { Transaction } from "@/core/db"
 import { groupUsersByLocale } from "@/core/preferences"
 import { queueActivity } from "./outbox"
 
-export const mentionNotice: Record<Locale, string> = {
+const MENTIONED: Record<Locale, string> = {
   en: "You were mentioned",
-  sv: "Du har blivit omnämnd",
+  sv: "Du nämndes",
   de: "Du wurdest erwähnt"
 }
 
+const MENTIONED_BY: Record<Locale, (name: string) => string> = {
+  en: (name) => `${name} mentioned you`,
+  sv: (name) => `${name} nämnde dig`,
+  de: (name) => `${name} hat dich erwähnt`
+}
+
+/** Leave out the name where the reader may not learn who wrote it. */
+export function mentionNotice(locale: Locale, name?: string | null) {
+  return name ? MENTIONED_BY[locale](name) : MENTIONED[locale]
+}
+
+/** Tells readers that a Post or an Event mentions them. The caller has checked that each may read it. */
 export async function queueMentions(
   tx: Transaction,
   readers: string[],
-  kind: "posts.changed" | "events.changed",
-  id: string
+  item: { kind: "posts.changed" | "events.changed"; title: string; href: string; mentionedBy?: string | null }
 ) {
-  if (!readers.length) return
-  const href = kind === "posts.changed" ? postPath(id) : eventPath(id)
+  if (readers.length === 0) return
+  const { kind, title, href, mentionedBy } = item
   for (const [locale, recipients] of await groupUsersByLocale(tx, readers)) {
-    const title = mentionNotice[locale]
-    await queueActivity(tx, recipients, { kind, toast: { title } }, { href, body: title })
+    const body = mentionNotice(locale, mentionedBy)
+    await queueActivity(tx, recipients, { kind, toast: { title: body, description: title } }, { title, body, href })
   }
 }

@@ -91,7 +91,7 @@ export function MentionPicker({
             onClick={() => onSelect(candidate)}
           >
             {candidate.name}
-            {candidate.username ? " · " + candidate.username : null}
+            {candidate.username ? ` · ${candidate.username}` : null}
           </button>
         ))}
       </div>

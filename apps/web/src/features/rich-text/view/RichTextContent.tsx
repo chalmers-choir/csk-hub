@@ -1,5 +1,5 @@
-import { Reference } from "@/features/references"
-import { internalPage } from "@csk-hub/shared/features/references"
+import { MemberMention, Reference } from "@/features/references"
+import { internalPage, mentionedMember } from "@csk-hub/shared/features/references"
 import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import {
   type JSONMarkType,
@@ -120,7 +120,9 @@ const nodeMapping = {
 const markMapping = {
   bold: ({ children }) => <strong>{children}</strong>,
   italic: ({ children }) => <em>{children}</em>,
-  link: ({ mark, children }) => {
+  link: ({ mark, node, children }) => {
+    const member = mentionedMember(node)
+    if (member) return <MemberMention id={member} />
     const href = safeLinkHref(mark.attrs?.href)
     // Drop the unsafe destination, keep the words it was wrapped around.
     if (!href) return <Fragment>{children}</Fragment>
@@ -151,11 +153,10 @@ const renderDocumentWithoutLinks = renderJSONContentToReactElement({
   nodeMapping: { ...nodeMapping, paragraph: ({ children }) => <p>{children}</p> },
   markMapping: {
     ...markMapping,
-    link: ({ mark, children }) => (
-      <Reference href={mark.attrs?.href ?? ""} plain>
-        {children}
-      </Reference>
-    )
+    link: ({ node, children }) => {
+      const member = mentionedMember(node)
+      return member ? <MemberMention id={member} plain /> : <Fragment>{children}</Fragment>
+    }
   },
   ...unhandled,
   unhandledMark: ({ children }) => <Fragment>{children}</Fragment>

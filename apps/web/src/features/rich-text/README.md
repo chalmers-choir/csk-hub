@@ -101,3 +101,18 @@ implementation kept in step by hand. Plain nodes first; decoration is its own de
 **Search reads the document in SQL.** The posts schema's generated `body_search` column
 extracts text nodes with `jsonb_path_query_array(body, 'strict $.**.text')`. A new node
 whose words live anywhere but `text` nodes is invisible to it.
+
+## References
+
+`features/references` draws links to Hub's own content, in documents and in Messages.
+
+- **A Post or an Event** is an ordinary link. Alone in its paragraph it becomes a live card, so one link per
+  paragraph makes a list. Within a sentence it stays a link. Messages show a card for every such link.
+- **A member** is the single character `@` linked to `/members/<id>#mention`. An editor that doesn't know mentions
+  keeps the link, and a link with words of its own is never a mention. The name is looked up when the document is
+  shown, so it stays current and searching the text doesn't find it.
+- **In a Message** a mention is `@[<id>]` inside the encrypted text. The API refuses one of somebody outside the
+  Conversation.
+
+`POST /references/resolve` returns only what the viewer may see. Anything else is left out without a reason: the link
+stays as written, and the mention reads "Unknown member".

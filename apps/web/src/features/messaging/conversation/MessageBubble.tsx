@@ -6,10 +6,8 @@ import type { Conversation } from "../queries"
 
 export function MessageBubble({
   message,
-  participants,
   showsAuthor
 }: {
-  participants: { id: string }[]
   message: Conversation["messages"][number]
   showsAuthor: boolean
 }) {
@@ -28,7 +26,7 @@ export function MessageBubble({
           title={sentAt}
         >
           <p className="whitespace-pre-wrap wrap-break-word">
-            <MessageText text={message.text} participants={participants} />
+            <MessageText text={message.text} />
           </p>
         </div>
         <time className="sr-only" dateTime={message.sentAt.toISOString()}>

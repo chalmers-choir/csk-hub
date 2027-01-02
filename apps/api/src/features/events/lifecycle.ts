@@ -16,7 +16,7 @@ export function changeEventStatus(
 ) {
   return runEventCommand(database, async (tx) => {
     const [row] = await tx
-      .select({ status: event.status, description: event.description })
+      .select({ status: event.status, title: event.title, description: event.description })
       .from(event)
       .where(eq(event.id, eventId))
       .for("update")
@@ -26,11 +26,9 @@ export function changeEventStatus(
     await tx.update(event).set({ status }).where(selection)
     if (status === "Published") await fillFreedPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
     const readers = await eventRefreshRecipients(tx, selection)
-    const refresh =
-      row.status === "Draft" && status === "Published" && actorId
-        ? await queueEventMentions(tx, readers, eventId, actorId, row.description)
-        : readers
-    await queueEventRefresh(tx, refresh)
+    const isFirstPublication = row.status === "Draft" && status === "Published"
+    if (isFirstPublication && actorId) await queueEventMentions(tx, { id: eventId, ...row }, { actorId, readers })
+    await queueEventRefresh(tx, readers)
   })
 }
 

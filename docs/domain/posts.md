@@ -196,7 +196,10 @@ A new announcement should be a new Post.
 
 Publishing, editing or recalling a published Post sends a content-free refresh to active
 Members allowed to read it before or after the change. Readers who lose access still refresh
-so the Post disappears from their open feed. Only the members a Post is for are notified of a new one.
+so the Post disappears from their open feed. The audience receives a publication notice.
+A reader mentioned with `@` gets a mention notice instead, even if they can only read through
+extra visibility. Editing a published Post notifies only newly mentioned readers. Recall and
+republication stay silent. Nobody is notified of a mention in their own Post. A mention never changes the audience or grants access.
 
 Memberships and appointments use Stockholm calendar dates. A term starts on its
 start date and ends before its end date. An annual Group can be newly selected as

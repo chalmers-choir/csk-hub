@@ -1,9 +1,19 @@
 import { expect, test } from "bun:test"
+import { mentionLink } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { postPreview } from "./post-preview"
+
+const preview = (document: RichTextDocument) => postPreview(document, (id) => `@name of ${id}`)
+
+test("a preview names the mentioned member, never their ID or a bare @", () => {
+  const mention = { type: "text", text: "@", marks: [{ type: "link", attrs: { href: mentionLink("ada") } }] }
+  const content = [{ type: "text", text: "Ask " }, mention, { type: "text", text: " first" }]
+  expect(preview({ type: "doc", content: [{ type: "paragraph", content }] })).toBe("Ask @name of ada first")
+})
 
 test("post previews preserve words across blocks and inline formatting", () => {
   expect(
-    postPreview({
+    preview({
       type: "doc",
       content: [
         { type: "heading", content: [{ type: "text", text: "Concert" }] },
@@ -26,6 +36,6 @@ test("post previews preserve words across blocks and inline formatting", () => {
 
 test("long previews are bounded without splitting emoji", () => {
   expect(
-    postPreview({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "😀".repeat(500) }] }] })
+    preview({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "😀".repeat(500) }] }] })
   ).toBe(`${"😀".repeat(450)}…`)
 })

@@ -1,6 +1,7 @@
+import { mentionToken } from "@csk-hub/shared/features/references"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { type ComponentProps, useState } from "react"
-import { MentionPicker, mentionQuery, type Candidate } from "@/features/references"
+import { MentionPicker, mentionQuery, type Candidate } from "@/features/references/MentionPicker"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { mentionText } from "./mention-text"
 
@@ -41,7 +42,7 @@ export function MessageField({
           onClose={() => setCursor(undefined)}
           onSelect={({ id, name }) => {
             const start = cursor.end - cursor.query.length - 1
-            const next = slice(0, start) + "@[" + id + "] " + slice(cursor.end, display.length)
+            const next = `${slice(0, start)}${mentionToken(id)} ${slice(cursor.end, display.length)}`
             if (next.length > MAX_MESSAGE_BODY_LENGTH) return
             onChange(next)
             setCursor(undefined)

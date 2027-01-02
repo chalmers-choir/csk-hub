@@ -1,5 +1,5 @@
 import { messageParts } from "@csk-hub/shared/features/references"
-import type { Candidate } from "@/features/references"
+import type { Candidate } from "@/features/references/MentionPicker"
 
 /** Textarea offsets count display characters. Editing inside a name turns it back into ordinary text. */
 export function mentionText(value: string, participants: Candidate[]) {
@@ -12,7 +12,7 @@ export function mentionText(value: string, participants: Candidate[]) {
       continue
     }
     const start = display.length
-    display += "@" + member.name
+    display += `@${member.name}`
     mentions.push({ start, end: display.length, token: part.text })
   }
   function slice(from: number, to: number) {
