@@ -37,6 +37,7 @@ bun run pr
 | `bun lint` and `bun run format` | Oxlint's checks with Oxfmt's, and Oxfmt's formatting |
 | `bun typecheck` | TypeScript |
 | `bun run check:generated` | Whether the committed contract and client match the routes. If not, run `bun run api:generate`. |
+| `bun run test:e2e:smoke` | The essential browser journeys tagged `@smoke` |
 | `bun run pr:full` | `bun run pr` with nothing skipped, then every browser journey |
 
 The [shared CI](https://github.com/chalmers-choir/.github/blob/main/docs/continuous-integration.md) runs all
@@ -83,6 +84,7 @@ Playwright journeys in [`e2e/`](../../e2e) run against the real API and web app.
 
 ```bash
 bun --env-file=.env run test:e2e                      # API + built web app on a disposable database
+bun --env-file=.env run test:e2e:smoke                # only the essential browser journeys
 bun --env-file=.env run test:e2e shell                # only the files matching "shell"
 bun --env-file=.env run test:e2e --last-failed        # only the journeys that failed last run
 bun --env-file=.env run test:e2e --headed             # any other Playwright argument passes through
@@ -106,6 +108,15 @@ stack's HTTPS origin. Each run seeds fresh addresses, but a freshly reset stack 
 start for journeys that create domain data or expect an empty collection. Users and email tokens
 created by the per-journey `users` fixture are cleaned up after the journey in either mode. Sign-in rate limits stay on in the stack,
 so `submitLogin` waits out a 429.
+
+### Smoke coverage
+
+Use Playwright's `@smoke` tag for a small set of tests that exercise the important user journeys end
+to end through the real web app and API: sign-in, access boundaries, mobile navigation, member
+lookup, publishing and reading content, event participation and registration, private messaging,
+discussions, and invitation/erasure. Tag the necessary earlier journeys in serial files as well.
+Keep other targeted browser regressions in the full suite. A tag is not a substitute for a lower-level
+authorization, validation, or data-integrity test.
 
 ### Adding a journey
 

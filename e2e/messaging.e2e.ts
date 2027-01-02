@@ -47,42 +47,49 @@ async function select(dialog: Locator, user: { name: string; username: string })
   await dialog.getByRole("button", { name: new RegExp(user.username) }).click()
 }
 
-test("a member starts a Direct Conversation from a profile, and the unread badge clears once it is read", async () => {
-  const opening = `Can you sing T2 on Sunday? ${Date.now()}`
-  await reading.goto("/")
-  await mark(reading)
+test(
+  "a member starts a Direct Conversation from a profile, and the unread badge clears once it is read",
+  { tag: "@smoke" },
+  async () => {
+    const opening = `Can you sing T2 on Sunday? ${Date.now()}`
+    await reading.goto("/")
+    await mark(reading)
 
-  await writing.goto(`/members/${reader.id}`)
-  await writing.getByRole("button", { name: "Message" }).click()
-  const dialog = writing.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Start conversation" }).click()
-  await expect(writing).toHaveURL(/\/messages\/[0-9a-f-]+$/)
-  direct = new URL(writing.url()).pathname
-  const sent = writing.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      new URL(response.url()).pathname.endsWith(`/conversations/${direct.split("/").at(-1)}/messages`)
-  )
-  await send(writing, opening)
-  expect((await sent).ok()).toBe(true)
-  await expect(timelineMessage(writing, opening)).toBeVisible()
+    await writing.goto(`/members/${reader.id}`)
+    await writing.getByRole("button", { name: "Message" }).click()
+    const dialog = writing.getByRole("dialog")
+    await dialog.getByRole("button", { name: "Start conversation" }).click()
+    await expect(writing).toHaveURL(/\/messages\/[0-9a-f-]+$/)
+    direct = new URL(writing.url()).pathname
+    const sent = writing.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname.endsWith(`/conversations/${direct.split("/").at(-1)}/messages`)
+    )
+    await send(writing, opening)
+    expect((await sent).ok()).toBe(true)
+    await expect(timelineMessage(writing, opening)).toBeVisible()
 
-  // Without Redis nothing is pushed to the open page; opening it again reads the new state.
-  if (!realtime) await reading.reload()
-  await expect(messagesLink(reading)).toContainText("1 unread", { timeout: 20_000 })
-  if (!realtime) await mark(reading)
-  await messagesLink(reading).click()
-  const row = reading.getByRole("listitem").filter({ hasText: opening })
-  await expect(row.getByText("1 unread")).toBeVisible()
+    // Without Redis nothing is pushed to the open page; opening it again reads the new state.
+    if (!realtime) await reading.reload()
+    await expect(messagesLink(reading)).toContainText("1 unread", { timeout: 20_000 })
+    if (!realtime) await mark(reading)
+    await messagesLink(reading).click()
+    const row = reading.getByRole("listitem").filter({ hasText: opening })
+    await expect(row.getByText("1 unread")).toBeVisible()
 
-  await row.getByRole("link").click()
-  await expect(timelineMessage(reading, opening)).toBeVisible()
-  await expect(messagesLink(reading)).not.toContainText("unread")
-  await reading.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Messages" }).click()
-  await expect(row).toBeVisible()
-  await expect(row.getByText(/unread/)).toHaveCount(0)
-  expect(await marker(reading)).toBe("same document")
-})
+    await row.getByRole("link").click()
+    await expect(timelineMessage(reading, opening)).toBeVisible()
+    await expect(messagesLink(reading)).not.toContainText("unread")
+    await reading
+      .getByRole("navigation", { name: "Primary navigation" })
+      .getByRole("link", { name: "Messages" })
+      .click()
+    await expect(row).toBeVisible()
+    await expect(row.getByText(/unread/)).toHaveCount(0)
+    expect(await marker(reading)).toBe("same document")
+  }
+)
 
 test("the direct inbox row uses the existing thumbnail or the counterpart's initials", async () => {
   const path = `/api/v1/members/${reader.id}/avatar/${crypto.randomUUID()}`

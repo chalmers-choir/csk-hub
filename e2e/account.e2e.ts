@@ -125,18 +125,22 @@ test("the built app offers no demo sign-in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Local development" })).toHaveCount(0)
 })
 
-test("a member with an authenticator app completes sign-in with its code", async ({ page, users }) => {
-  const secure = await users.withTotp("Secure Sam")
-  await chooseLocale(page, "en")
-  await page.goto("/login")
-  await submitLogin(page, secure.email)
+test(
+  "a member with an authenticator app completes sign-in with its code",
+  { tag: "@smoke" },
+  async ({ page, users }) => {
+    const secure = await users.withTotp("Secure Sam")
+    await chooseLocale(page, "en")
+    await page.goto("/login")
+    await submitLogin(page, secure.email)
 
-  await expect(page).toHaveURL(/\/two-factor/)
-  await page.getByLabel("Security code").fill(totp(secure.totpSecret))
-  await page.getByRole("button", { name: "Verify", exact: true }).click()
+    await expect(page).toHaveURL(/\/two-factor/)
+    await page.getByLabel("Security code").fill(totp(secure.totpSecret))
+    await page.getByRole("button", { name: "Verify", exact: true }).click()
 
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${secure.name.split(" ")[0]}` })).toBeVisible()
-})
+    await expect(page.getByRole("heading", { level: 1, name: `Hi ${secure.name.split(" ")[0]}` })).toBeVisible()
+  }
+)
 
 test("an invited member activates their account from a valid link", async ({ page, users }) => {
   const invitee = await users.create("Invited Ines", { invited: true })

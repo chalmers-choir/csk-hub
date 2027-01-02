@@ -6,7 +6,7 @@ import { test } from "./user-fixtures"
 const { alto, tenor, admin } = fixtures
 
 // Sign-in is rate limited in the stack, so each journey covers what one sign-in can.
-test("a member searches the directory and opens another member's profile", async ({ page }) => {
+test("a member searches the directory and opens another member's profile", { tag: "@smoke" }, async ({ page }) => {
   await signIn(page, alto)
   await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
   const heading = page.getByRole("heading", { level: 1 })

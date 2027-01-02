@@ -20,6 +20,7 @@
     "lint": "oxlint --deny-warnings . && oxfmt --check .",
     "typecheck": "bun run --filter './packages/*' --filter './apps/*' typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e && tsc --noEmit -p tools",
     "test:e2e": "bun tools/test-storage.ts bun e2e/run.ts",
+    "test:e2e:smoke": "bun run test:e2e --grep @smoke",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "ops": "bun run --cwd apps/api ops",

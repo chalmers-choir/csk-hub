@@ -85,7 +85,7 @@ async function choose(page: Page, label: string, option: string, which = 0) {
   await page.getByRole("option", { name: option, exact: true }).click()
 }
 
-test("an organiser creates and publishes an Event, and only its audience sees it", async () => {
+test("an organiser creates and publishes an Event, and only its audience sees it", { tag: "@smoke" }, async () => {
   await organising.goto("/events")
   await organising.getByRole("button", { name: "New Event" }).click()
   const organisers = organising.getByRole("dialog", { name: "Organising as:" })
@@ -187,22 +187,26 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })
 
-test("an Event opens from the calendar with its title, time and place, and its RSVP follows", async () => {
-  const pagePath = managementPath.replace("/manage", "")
-  const main = singing.getByRole("main")
-  const yes = main.getByRole("button", { name: "Yes", exact: true })
+test(
+  "an Event opens from the calendar with its title, time and place, and its RSVP follows",
+  { tag: "@smoke" },
+  async () => {
+    const pagePath = managementPath.replace("/manage", "")
+    const main = singing.getByRole("main")
+    const yes = main.getByRole("button", { name: "Yes", exact: true })
 
-  await singing.goto("/events")
-  const answer = await holdBack(singing, `/api/v1${pagePath}`)
-  await singing.locator(`a[href="${pagePath}"]`).click()
-  await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(main.getByText("Main entrance", { exact: true })).toBeVisible()
-  await expect(skeletons(singing).first()).toBeVisible()
-  await expect(yes).toHaveCount(0)
-  answer()
-  await expect(yes).toBeVisible()
-  await expect(skeletons(singing)).toHaveCount(0)
-})
+    await singing.goto("/events")
+    const answer = await holdBack(singing, `/api/v1${pagePath}`)
+    await singing.locator(`a[href="${pagePath}"]`).click()
+    await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+    await expect(main.getByText("Main entrance", { exact: true })).toBeVisible()
+    await expect(skeletons(singing).first()).toBeVisible()
+    await expect(yes).toHaveCount(0)
+    answer()
+    await expect(yes).toBeVisible()
+    await expect(skeletons(singing)).toHaveCount(0)
+  }
+)
 
 test("a member answers No with an Absence reason, which only they and the organisers see", async () => {
   await singing.goto("/events")
