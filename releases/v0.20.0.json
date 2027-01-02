@@ -1,0 +1,69 @@
+{
+  "version": "0.20.0",
+  "date": "2027-01-02",
+  "locales": {
+    "en": {
+      "summary": "Join the discussion on posts and events, enjoy a refreshed messaging experience and choose which notifications you receive.",
+      "changes": [
+        {
+          "title": "Comments and reactions",
+          "description": "Comment on posts and events, reply to comments, and react to posts and comments with emojis. Event discussion is separate from your private message to the organiser."
+        },
+        {
+          "title": "Messages",
+          "description": "Start chats with a simpler recipient picker, and enjoy larger message text, sender avatars and refined reactions and timestamps."
+        },
+        {
+          "title": "Notifications",
+          "description": "Settings now guides you to enable device notifications and lets you independently choose alerts for Messages and Posts."
+        },
+        {
+          "title": "Navigation and profiles",
+          "description": "Returning from links, opening filters and reselecting tabs feels smoother. Your avatar stays visible while your profile loads, and voice audience badges are more compact."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Delta i diskussioner om inlägg och evenemang, använd ett förfinat meddelandegränssnitt och välj vilka notiser du får.",
+      "changes": [
+        {
+          "title": "Kommentarer och reaktioner",
+          "description": "Kommentera inlägg och evenemang, svara på kommentarer och reagera på inlägg och kommentarer med emojier. Diskussionen om ett evenemang är skild från ditt privata meddelande till arrangören."
+        },
+        {
+          "title": "Meddelanden",
+          "description": "Starta konversationer med en smidigare mottagarväljare och ta del av större meddelandetext, avsändarnas profilbilder och förfinade reaktioner och tidsangivelser."
+        },
+        {
+          "title": "Notiser",
+          "description": "Inställningar hjälper dig nu att aktivera notiser på din enhet och låter dig välja notiser för Meddelanden och Inlägg var för sig."
+        },
+        {
+          "title": "Navigering och profiler",
+          "description": "Det är smidigare att gå tillbaka från länkar, öppna filter och trycka på en redan vald flik. Din profilbild syns medan profilen laddas, och stämbaserade målgruppsmärken är mer kompakta."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Beteilige dich an Diskussionen zu Beiträgen und Veranstaltungen, nutze die überarbeitete Nachrichtenansicht und wähle deine Benachrichtigungen.",
+      "changes": [
+        {
+          "title": "Kommentare und Reaktionen",
+          "description": "Kommentiere Beiträge und Veranstaltungen, antworte auf Kommentare und reagiere mit Emojis auf Beiträge und Kommentare. Veranstaltungsdiskussionen sind von deiner privaten Nachricht an die Veranstalter getrennt."
+        },
+        {
+          "title": "Nachrichten",
+          "description": "Starte Chats mit einer einfacheren Empfängerauswahl und nutze größere Nachrichtentexte, Absenderbilder und überarbeitete Reaktionen und Zeitangaben."
+        },
+        {
+          "title": "Benachrichtigungen",
+          "description": "Die Einstellungen helfen dir, Gerätebenachrichtigungen zu aktivieren. Du kannst Benachrichtigungen für Nachrichten und Beiträge unabhängig voneinander auswählen."
+        },
+        {
+          "title": "Navigation und Profile",
+          "description": "Die Rückkehr von Links, das Öffnen von Filtern und das erneute Antippen ausgewählter Tabs fühlen sich flüssiger an. Dein Profilbild bleibt beim Laden sichtbar und Zielgruppenabzeichen für Stimmgruppen sind kompakter."
+        }
+      ]
+    }
+  }
+}
