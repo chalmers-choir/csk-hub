@@ -941,6 +941,7 @@
   "Messages": {
     "read": "Läst",
     "readBy": "Läst av {count}",
+    "readByNames": "Läst av {names}",
     "reply": "Svara",
     "replying": "Svar på",
     "cancelReply": "Avbryt svar",

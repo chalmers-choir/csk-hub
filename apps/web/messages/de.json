@@ -941,6 +941,7 @@
   "Messages": {
     "read": "Gelesen",
     "readBy": "Gelesen von {count}",
+    "readByNames": "Gelesen von {names}",
     "reply": "Antworten",
     "replying": "Antwort auf",
     "cancelReply": "Antwort abbrechen",
