@@ -42,6 +42,9 @@ const tenorsDirectory = `/members?query=${tenor.username}`
 const profileLink = (page: Page) => page.locator(`a[href="/members/${tenor.id}"]`)
 const profile = (page: Page) => page.getByRole("heading", { level: 1, name: tenor.name })
 
+/** After this long, opening a list again reads it again. */
+const UNTIL_STALE_MS = 31_000
+
 test("filtering the directory keeps focus and previous results while the search is slow", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
@@ -73,16 +76,22 @@ test("opening a member right after typing is not undone by the search", async ({
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 })
 
-test("revisiting a page while its API response is slow shows the cached page and refreshes it", async ({ page }) => {
+test("revisiting a page shows the cached page at once, and refreshes it only after a while", async ({ page }) => {
+  await page.clock.install()
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
   await expect(profileLink(page)).toBeVisible()
 
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
-  // Suspense queries count as fresh for their first second; after that a revisit refreshes them.
-  await page.waitForTimeout(1_500)
   const refreshes = await slowDown(page, "/api/v1/members")
+  await page.goBack()
+  await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
+  await page.goForward()
+  await expect(profile(page)).toBeVisible()
+  expect(refreshes.count).toBe(0)
+
+  await page.clock.fastForward(UNTIL_STALE_MS)
   await page.goBack()
 
   await expect(directory(page)).toBeVisible({ timeout: 1_000 })
@@ -230,6 +239,7 @@ test("switching accounts in another tab refreshes the session and cached profile
 })
 
 test("Home opens instantly from News while the Home reads refresh", async ({ page }) => {
+  await page.clock.install()
   const homeReads = followReads(page, ["/api/v1/posts/latest", "/api/v1/events"])
   await signIn(page, alto)
   const latestNews = page.getByRole("heading", { name: "Latest news", exact: true })
@@ -239,9 +249,9 @@ test("Home opens instantly from News while the Home reads refresh", async ({ pag
   await page.getByRole("main").getByRole("link", { name: "All news" }).click()
   await expect(newsHeading).toBeVisible()
   // Another journey's Event can make Home read again just before the click above. Home wouldn't refresh
-  // while that read runs, nor in the first second after its answer.
+  // while that read runs, nor while its answer is fresh.
   await homeReads.answered()
-  await page.waitForTimeout(1_500)
+  await page.clock.fastForward(UNTIL_STALE_MS)
 
   const latestReads = await slowDown(page, "/api/v1/posts/latest")
   const eventsReads = await slowDown(page, "/api/v1/events")
@@ -415,10 +425,10 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   await slowDown(page, inbox)
   await slowDown(page, news)
   const bar = page.getByRole("navigation", { name: "Quick access" })
-  await bar.getByRole("link", { name: /^Messages/ }).click()
+  await bar.getByRole("link", { name: /Messages$/ }).click()
   await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
-  await bar.getByRole("link", { name: /^News/ }).click()
+  await bar.getByRole("link", { name: /News$/ }).click()
   await expect(page.getByRole("heading", { name: "News", level: 1 })).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
 

@@ -114,7 +114,6 @@ describe("web server routes", () => {
     expect(caddyfile.indexOf("try_files {path} /index.html")).toBeGreaterThan(caddyfile.indexOf("handle @api"))
     // A missing asset or file answers 404 rather than the page.
     expect(caddyfile).toMatch(/@file path_regexp [^\n]*\\\.\[/)
-    expect(caddyfile).not.toMatch(/\bencode\b/)
   })
 
   test("the API learns the client's address only from configured proxies, none by default", () => {
@@ -134,10 +133,18 @@ describe("web server routes", () => {
     }
   })
 
+  test("static files and the data API are compressed; sign-in answers and event streams are not", () => {
+    expect(read("Dockerfile")).toContain("bun deploy/precompress.ts apps/web/dist")
+    expect(caddyfile.match(/file_server \{\s*precompressed br gzip/g)).toHaveLength(2)
+    expect(caddyfile.match(/^\s*encode\b.*$/gm)?.map((line) => line.trim())).toEqual(["encode @data gzip"])
+    expect(caddyfile).toContain("@data path /api/v1/*")
+  })
+
   test("event streams reach the API unbuffered, with a read timeout above the 15-second keep-alive", () => {
     const realtime = caddyfile.match(/handle \/api\/realtime\/\* \{([\s\S]*?)\n\t\}/)?.[1] ?? ""
     expect(realtime).toMatch(/reverse_proxy api:3000/)
     expect(realtime).toMatch(/flush_interval -1/)
+    expect(realtime).not.toMatch(/\bencode\b/)
     expect(Number(realtime.match(/read_timeout (\d+)s/)?.[1])).toBeGreaterThan(15)
   })
 })

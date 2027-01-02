@@ -154,7 +154,11 @@ Hashed `/assets/*` are cached as immutable. The SPA's page and `/service-worker.
 cached, each have a content security policy. The page's policy allows its inline theme script by hash,
 so a change to that script needs a new hash in `deploy/Caddyfile`; a test compares them.
 Every response carries `X-Content-Type-Options`, `X-Frame-Options` and
-`Referrer-Policy`. Nothing is compressed or buffered. `/api/realtime/*` has a 60-second upstream
+`Referrer-Policy`.
+
+The image build compresses the SPA's text files with `deploy/precompress.ts`, and `web` sends the finished
+Brotli or gzip file. It compresses `/api/v1/*` answers as it sends them, but not sign-in answers, which
+carry session tokens. `/api/realtime/*` is neither compressed nor buffered. It has a 60-second upstream
 read timeout, above the event stream's 15-second keep-alive.
 
 `web` tells the API the client's address in `X-Forwarded-For`, which Better Auth rate-limits
