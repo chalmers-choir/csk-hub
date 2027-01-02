@@ -63,7 +63,8 @@ test("a phone starts a chat from the recipient picker, reopens it without a writ
   await page.getByLabel("Message", { exact: true }).fill(opening)
   const sent = page.waitForResponse(
     (response) =>
-      response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`/conversations/${direct.split("/").at(-1)}/messages`)
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith(`/conversations/${direct.split("/").at(-1)}/messages`)
   )
   await page.getByRole("button", { name: "Send message" }).click()
   expect((await sent).ok()).toBe(true)
