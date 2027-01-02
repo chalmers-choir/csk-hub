@@ -16,11 +16,22 @@ export function nodeReference(node: Parameters<typeof mentionedMember>[0], origi
   return typeof href === "string" && node.text === href ? internalPage(href, origin) : null
 }
 
-export function documentReferences(document: RichTextDocument | null | undefined, origin: string) {
+export function documentReferences(
+  document: RichTextDocument | null | undefined,
+  origin: string,
+  includeCards = false
+) {
   const found = new Map<string, ReferenceTarget>()
   function visit(node: RichTextDocument) {
     const target = nodeReference(node, origin)
     if (target) found.set(referenceKey(target), target)
+    // The detail renderer expands a standalone internal link into a card, even with an authored label.
+    if (includeCards && node.type === "paragraph") {
+      const written = node.content?.filter(({ type, text }) => type !== "text" || text?.trim()) ?? []
+      const href = written.length === 1 ? written[0].marks?.find(({ type }) => type === "link")?.attrs?.href : null
+      const card = typeof href === "string" ? internalPage(href, origin) : null
+      if (card) found.set(referenceKey(card), card)
+    }
     node.content?.forEach(visit)
   }
   if (document) visit(document)

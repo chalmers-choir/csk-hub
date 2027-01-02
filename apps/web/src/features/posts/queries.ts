@@ -21,8 +21,10 @@ import { useEffect } from "react"
 import { z } from "zod"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
+import { prefetchDocumentReferences, prefetchReferenceTargets } from "@/features/references/queries"
 import { sessionQuery, sessionScope } from "@/core/auth/session"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
+import { postPreviewReferences } from "./post-preview"
 
 /** Every Posts read, so a Posts change refreshes them together. */
 export const postsQueryKey = ["posts"] as const
@@ -175,8 +177,17 @@ export function newsFeedQuery(query: string, scope: "personal" | "all" = "person
     staleTime: BRIEFLY_FRESH,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal, client }) => {
+      const account = scopeOf(client)
       const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope }, signal }))
       const result = { ...page, items: page.items.map(published), pinnedItems: (page.pinnedItems ?? []).map(published) }
+      if (account && !signal.aborted && scopeOf(client) === account)
+        prefetchReferenceTargets(
+          client,
+          account,
+          [...result.items, ...result.pinnedItems].flatMap(({ body }) =>
+            postPreviewReferences(body, globalThis.location?.origin ?? "")
+          )
+        )
       const ids = pending(client)
       return ids?.size ? markPageRead(result, ids) : result
     },
@@ -239,7 +250,13 @@ export function latestPostsQueryFromCache(queryClient: QueryClient) {
 export function postQuery(postId: string) {
   return queryOptions({
     queryKey: [...postsQueryKey, "post", postId],
-    queryFn: async () => published(await read(getPost({ path: { postId } })))
+    queryFn: async ({ client, signal }) => {
+      const account = scopeOf(client)
+      const post = published(await read(getPost({ path: { postId }, signal })))
+      if (account && !signal.aborted && scopeOf(client) === account)
+        prefetchDocumentReferences(client, account, [post.body], true)
+      return post
+    }
   })
 }
 

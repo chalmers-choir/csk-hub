@@ -2,6 +2,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { DocumentReferenceGate } from "@/features/references/DocumentReferenceGate"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -82,7 +83,10 @@ function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; c
         <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
       </header>
       {controls}
-      <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
+      <DocumentReferenceGate document={post.body}>
+        <PostReadMarker postId={post.id} />
+        <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
+      </DocumentReferenceGate>
     </article>
   )
 }
@@ -94,7 +98,6 @@ export function PostScreen({ postId }: { postId: string }) {
 
   return (
     <ContentPage>
-      <PostReadMarker postId={post.id} />
       <PostArticle
         post={post}
         controls={
@@ -125,8 +128,7 @@ export function PostScreenSkeleton({ postId }: { postId: string }) {
     )
   return (
     <ContentPage busy>
-      {/* The whole text is on screen, so a reader who leaves before the page's own read answers has read it. */}
-      <PostReadMarker postId={postId} />
+      {/* A cached article still marks itself read when its body is ready to display. */}
       <PostArticle post={known} />
     </ContentPage>
   )

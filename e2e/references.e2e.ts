@@ -76,8 +76,16 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await sql("update post set status = 'Published', published_at = now(), first_published_at = now() where title = $1", [
     title
   ])
+  const releaseFeedLabels = await holdBack(page, "/api/v1/references/resolve")
   await page.goto("/news")
   const feedCard = page.getByRole("link", { name: new RegExp(title) })
+  try {
+    await expect(feedCard.locator("[data-post-preview-loading]")).toBeVisible()
+    await expect(feedCard).not.toContainText("has the details.")
+    await expect(feedCard).not.toContainText(eventId)
+  } finally {
+    releaseFeedLabels()
+  }
   await expect(feedCard).toContainText(`@${tenor.username} has the details.`)
   await expect(feedCard).toContainText(eventTitle)
   await expect(feedCard).not.toContainText(eventId)
@@ -90,6 +98,37 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
   await expect(page).toHaveURL(postUrl)
+
+  const releaseBodyLabels = await holdBack(page, "/api/v1/references/resolve")
+  try {
+    await page.goto(postUrl)
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible()
+    await expect(page.locator("[data-document-references-loading]")).toBeVisible()
+    await expect(page.getByText("has the details.", { exact: false })).toHaveCount(0)
+  } finally {
+    releaseBodyLabels()
+  }
+  await expect(page.getByRole("link", { name: `@${tenor.username}` })).toBeVisible()
+
+  const eventDescription = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: postUrl, marks: [{ type: "link", attrs: { href: postUrl } }] }]
+      }
+    ]
+  }
+  await sql("update event set description = $1::jsonb where id = $2", [JSON.stringify(eventDescription), eventId])
+  const releaseEventLabels = await holdBack(page, "/api/v1/references/resolve")
+  try {
+    await page.goto(`/events/${eventId}`)
+    await expect(page.getByRole("heading", { name: eventTitle, level: 1 })).toBeVisible()
+    await expect(page.locator("[data-document-references-loading]")).toBeVisible()
+  } finally {
+    releaseEventLabels()
+  }
+  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible()
 })
 
 test("phone picker searches all members and an outside mention opens their profile", async ({ page, users }) => {

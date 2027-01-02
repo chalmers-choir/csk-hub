@@ -24,6 +24,8 @@ import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions
 import { z } from "zod"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { type QueryData, read } from "@/core/api-client/result"
+import { sessionQuery, sessionScope } from "@/core/auth/session"
+import { prefetchDocumentReferences } from "@/features/references/queries"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 type Dated<T> = Omit<T, "startsAt" | "endsAt"> & { startsAt: Date; endsAt: Date }
@@ -104,8 +106,11 @@ export function eventFromCalendar(queryClient: QueryClient, eventId: string) {
 export function eventPageQuery(eventId: string) {
   return queryOptions({
     queryKey: [...eventsQueryKey, "page", eventId],
-    queryFn: async () => {
-      const page = await read(getEventPage({ path: { eventId } }))
+    queryFn: async ({ client, signal }) => {
+      const account = sessionScope(client.getQueryData(sessionQuery.queryKey))
+      const page = await read(getEventPage({ path: { eventId }, signal }))
+      if (account && !signal.aborted && sessionScope(client.getQueryData(sessionQuery.queryKey)) === account)
+        prefetchDocumentReferences(client, account, [page.description as RichTextDocument | null], true)
       const { responses, registration } = page
       return {
         ...dated(page),

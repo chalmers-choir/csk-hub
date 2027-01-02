@@ -105,6 +105,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                         message={item}
                         conversationId={conversationId}
                         group={conversation.kind === "group"}
+                        otherMemberName={conversation.otherMemberName}
                         readers={receipts.get(item.sequence)}
                         readPositions={conversation.receipts}
                         onJump={jumpTo}
@@ -148,6 +149,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             conversationId={conversationId}
             readOnly={!conversation.canSend}
             reply={conversation.messages.find((item) => item.sequence === reply)}
+            otherMemberName={conversation.kind === "direct" ? conversation.otherMemberName : null}
             clearReply={() => setReply(undefined)}
           />
         </div>

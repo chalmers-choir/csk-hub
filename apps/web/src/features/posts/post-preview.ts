@@ -1,36 +1,62 @@
-import { mentionedMember } from "@csk-hub/shared/features/references"
-import { nodeReference, type ReferenceTarget } from "@/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { nodeReference, referenceKey, type ReferenceTarget } from "@/features/references/labels"
 
 const PREVIEW_LENGTH = 450
 
-type MentionLabel = (memberId: string) => string
+type PreviewPart = string | ReferenceTarget
 
-function textOf(
-  node: RichTextDocument,
-  label: MentionLabel,
-  pageLabel: (target: ReferenceTarget) => string,
-  origin: string
-): string {
+/** Walk the visible order lazily, with exactly the separators used by the preview. */
+function* partsOf(node: RichTextDocument, origin: string): Generator<PreviewPart> {
   if (node.type === "text") {
-    const id = mentionedMember(node)
-    if (id) return label(id)
-    const page = nodeReference(node, origin)
-    return page ? pageLabel(page) : (node.text ?? "")
+    yield nodeReference(node, origin) ?? node.text ?? ""
+    return
   }
-  if (node.type === "hardBreak") return " "
+  if (node.type === "hardBreak") {
+    yield " "
+    return
+  }
   const separator = node.type === "paragraph" || node.type === "heading" ? "" : " "
-  return (node.content ?? []).map((child) => textOf(child, label, pageLabel, origin)).join(separator)
+  for (const [index, child] of (node.content ?? []).entries()) {
+    if (index) yield separator
+    yield* partsOf(child, origin)
+  }
 }
 
-/** `label` names a mentioned member. Plain text keeps large headings, lists and tables from dominating the feed. */
+function normalized(text: string) {
+  return text.replace(/\s+/gu, " ").trimStart()
+}
+
+/** A reference's visible label is at least one character. Stop at the shortest possible preview prefix. */
+export function postPreviewReferences(document: RichTextDocument, origin = ""): ReferenceTarget[] {
+  const targets = new Map<string, ReferenceTarget>()
+  let prefix = ""
+  for (const part of partsOf(document, origin)) {
+    if ([...prefix].length >= PREVIEW_LENGTH) break
+    if (typeof part === "string") prefix = normalized(prefix + part)
+    else {
+      targets.set(referenceKey(part), part)
+      prefix += "x"
+    }
+  }
+  return [...targets.values()]
+}
+
+/** Plain text keeps large headings, lists and tables from dominating the feed. */
 export function postPreview(
   document: RichTextDocument,
-  label: MentionLabel,
+  label: (memberId: string) => string,
   pageLabel: (target: ReferenceTarget) => string,
   origin = ""
 ): string {
-  const text = textOf(document, label, pageLabel, origin).replace(/\s+/gu, " ").trim()
-  const characters = [...text]
-  return characters.length > PREVIEW_LENGTH ? `${characters.slice(0, PREVIEW_LENGTH).join("").trimEnd()}…` : text
+  let text = ""
+  for (const part of partsOf(document, origin)) {
+    text = normalized(
+      text + (typeof part === "string" ? part : part.kind === "members" ? label(part.id) : pageLabel(part))
+    )
+    if ([...text.trimEnd()].length > PREVIEW_LENGTH) break
+  }
+  const characters = [...text.trimEnd()]
+  return characters.length > PREVIEW_LENGTH
+    ? `${characters.slice(0, PREVIEW_LENGTH).join("").trimEnd()}…`
+    : characters.join("")
 }

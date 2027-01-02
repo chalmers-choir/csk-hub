@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query"
 import { ArrowUpIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { MessageText } from "@/features/references"
+import { MessagePreview } from "@/features/references"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { MessageField } from "../composer/MessageField"
@@ -18,11 +18,13 @@ export function MessageComposer({
   conversationId,
   readOnly,
   reply,
+  otherMemberName,
   clearReply
 }: {
   conversationId: string
   readOnly: boolean
   reply?: Conversation["messages"][number]
+  otherMemberName: string | null
   clearReply: () => void
 }) {
   const t = useTranslations("Messages")
@@ -70,15 +72,23 @@ export function MessageComposer({
       className="grid gap-3"
     >
       {reply && (
-        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-l-2 border-primary bg-muted px-3 py-1">
-          <p className="min-w-0 truncate text-sm">
-            <strong>{t("replying")}</strong> <MessageText text={reply.text} plain />
-          </p>
+        <div className="flex min-w-0 items-center justify-between gap-3 border-t px-1 pt-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">
+              {reply.isOwnMessage
+                ? t("replyingToYourself")
+                : t("replyingTo", { name: reply.authorName ?? otherMemberName ?? t("erasedMember") })}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              <MessagePreview text={reply.text} />
+            </p>
+          </div>
           <Button
             type="button"
             size="icon-sm"
             variant="ghost"
             aria-label={t("cancelReply")}
+            className="rounded-full bg-muted"
             disabled={pending}
             onClick={clearReply}
           >

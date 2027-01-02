@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 import { MessageText } from "@/features/references"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { cn } from "@/shared/utils"
 import { Message, MessageContent } from "@/shared/ui/base/message"
 import { formatMessageSentAt } from "../message-timestamp"
 import type { Conversation } from "../queries"
@@ -18,6 +19,7 @@ export function MessageBubble({
   readers,
   readPositions,
   group,
+  otherMemberName,
   onReply,
   onJump
 }: {
@@ -28,6 +30,7 @@ export function MessageBubble({
   readers?: Conversation["receipts"]
   readPositions: Conversation["receipts"]
   group: boolean
+  otherMemberName: string | null
   onReply?: () => void
   onJump: (sequence: number) => void
 }) {
@@ -51,26 +54,36 @@ export function MessageBubble({
       className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-primary data-[jump-highlight]:outline-2 data-[jump-highlight]:outline-primary"
     >
       <MessageContent className="w-fit! max-w-[min(85%,calc(100%-5rem))] gap-1">
-        {showsAuthor ? (
+        {showsAuthor && replyToSequence === null ? (
           <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
         <div className="relative flex max-w-full flex-col gap-1 self-start group-data-[align=end]/message:self-end">
           <SwipeToReply anchor={bubble} onReply={onReply} onLongPress={() => setReactionOpen(true)}>
-            <div
-              className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
-              title={sentAt}
-              onClick={(event) => {
-                if (!canShowReadDetails || (event.target instanceof Element && event.target.closest("a, button")))
-                  return
-                toggleReadDetails()
-              }}
-            >
+            <div className={cn("flex max-w-full flex-col items-start", message.isOwnMessage && "items-end")}>
               {replyToSequence !== null && (
-                <QuotedMessage original={message.original} onJump={() => onJump(replyToSequence)} />
+                <QuotedMessage
+                  original={message.original}
+                  own={message.isOwnMessage}
+                  author={group ? message.authorName : otherMemberName}
+                  onJump={() => onJump(replyToSequence)}
+                />
               )}
-              <p ref={visibleText} className="whitespace-pre-wrap wrap-break-word">
-                <MessageText text={message.text} />
-              </p>
+              <div
+                className={cn(
+                  "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground",
+                  replyToSequence !== null && "-mt-2"
+                )}
+                title={sentAt}
+                onClick={(event) => {
+                  if (!canShowReadDetails || (event.target instanceof Element && event.target.closest("a, button")))
+                    return
+                  toggleReadDetails()
+                }}
+              >
+                <p ref={visibleText} className="whitespace-pre-wrap wrap-break-word">
+                  <MessageText text={message.text} />
+                </p>
+              </div>
             </div>
           </SwipeToReply>
           <MessageActions

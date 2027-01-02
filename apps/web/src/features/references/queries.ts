@@ -1,9 +1,10 @@
 import { resolveReferences, type VisibleReferences } from "@csk-hub/api-client"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { messageParts } from "@csk-hub/shared/features/references"
 import { type QueryClient, queryOptions, useQueries } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 import { sessionScope, useSession } from "@/core/auth/session"
-import { messageReferences, referenceKey, type ReferenceTarget } from "./labels"
+import { documentReferences, messageReferences, referenceKey, type ReferenceTarget } from "./labels"
 
 type Kind = keyof VisibleReferences
 type Batch = { scope: string; ids: Record<Kind, string[]>; result: Promise<VisibleReferences> }
@@ -48,7 +49,28 @@ export function prefetchMessageReferences(client: QueryClient, scope: string, pr
     if (!preview) continue
     for (const target of messageReferences(messageParts(preview), origin)) targets.set(referenceKey(target), target)
   }
-  for (const { kind, id } of targets.values()) void client.prefetchQuery(referenceQuery(scope, kind, id))
+  prefetchReferenceTargets(client, scope, [...targets.values()])
+}
+
+/** Warm only the reference entries that a loaded feed or detail actually renders, in the same batched cache. */
+export function prefetchDocumentReferences(
+  client: QueryClient,
+  scope: string,
+  documents: readonly (RichTextDocument | null | undefined)[],
+  includeCards = false
+) {
+  const origin = globalThis.location?.origin ?? ""
+  const targets = new Map<string, ReferenceTarget>()
+  for (const document of documents) {
+    for (const target of documentReferences(document, origin, includeCards)) targets.set(referenceKey(target), target)
+  }
+  prefetchReferenceTargets(client, scope, [...targets.values()])
+}
+
+/** Each target uses the same scoped cache; duplicates and simultaneous subscribers share a request. */
+export function prefetchReferenceTargets(client: QueryClient, scope: string, targets: ReferenceTarget[]) {
+  const unique = new Map(targets.map((target) => [referenceKey(target), target]))
+  for (const { kind, id } of unique.values()) void client.prefetchQuery(referenceQuery(scope, kind, id))
 }
 
 /** Resolved names/titles have the same session and permission boundary as cards. */
@@ -56,8 +78,8 @@ export function useReferenceNames(targets: ReferenceTarget[]) {
   const scope = sessionScope(useSession())
   const results = useQueries({ queries: targets.map(({ kind, id }) => referenceQuery(scope, kind, id)) })
   const names = new Map<string, string | null>()
-  results.forEach(({ data, isPending, isError }, index) => {
-    if (!isPending)
+  results.forEach(({ data, isPending, isError, fetchStatus }, index) => {
+    if (!isPending || fetchStatus === "paused" || !scope)
       names.set(
         referenceKey(targets[index]),
         isError || !data ? null : "name" in data ? memberReferenceName(data) : data.title
