@@ -17,8 +17,11 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
       )}
       {...props}
     >
-      <RadioPrimitive.Indicator data-slot="radio-group-indicator" className="flex size-4 items-center justify-center">
-        <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground dark:size-2.5" />
+      <RadioPrimitive.Indicator
+        data-slot="radio-group-indicator"
+        className="flex size-full items-center justify-center motion-safe:transition-[opacity,scale] motion-safe:duration-120 motion-safe:ease-out motion-safe:data-starting-style:scale-75 motion-safe:data-starting-style:opacity-0 motion-safe:data-ending-style:scale-75 motion-safe:data-ending-style:opacity-0"
+      >
+        <span className="size-2 rounded-full bg-primary-foreground dark:size-2.5" />
       </RadioPrimitive.Indicator>
     </RadioPrimitive.Root>
   )

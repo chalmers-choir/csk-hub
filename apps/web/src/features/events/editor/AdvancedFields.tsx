@@ -47,7 +47,7 @@ export const AdvancedFields = withForm({
           </div>
           <ChevronDown
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            className="size-4 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out"
           />
         </summary>
         <div className="flex flex-col gap-4 border-t px-4 py-4">
