@@ -12837,7 +12837,7 @@
     "/api/v1/conversations/{conversationId}": {
       "get": {
         "operationId": "getConversation",
-        "summary": "A window of up to 50 Messages, oldest first, ending before `before` when given.",
+        "summary": "A window of up to `limit` Messages, 50 by default, oldest first, ending before `before` when given.",
         "tags": [
           "messaging"
         ],
@@ -12857,6 +12857,14 @@
             },
             "required": false,
             "name": "before",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "required": false,
+            "name": "limit",
             "in": "query"
           }
         ],

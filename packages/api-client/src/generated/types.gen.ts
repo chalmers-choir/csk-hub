@@ -3921,6 +3921,7 @@ export type GetConversationData = {
     };
     query?: {
         before?: number;
+        limit?: number;
     };
     url: '/api/v1/conversations/{conversationId}';
 };

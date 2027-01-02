@@ -36,7 +36,7 @@ export function MessageActions({
   picker: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
 }) {
   const t = useTranslations("Messages")
-  const reaction = useMutation(reactMutation(conversationId, message.id))
+  const reaction = useMutation(reactMutation(conversationId, message))
   const reactions = reaction.isPending ? optimisticReaction(message.reactions, reaction.variables) : message.reactions
   const hasReactions = reactions.length > 0
   const copy = async () => {

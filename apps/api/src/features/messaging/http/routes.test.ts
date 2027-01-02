@@ -555,6 +555,11 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(latest.data?.messages).toHaveLength(50)
     expect(older.data).toMatchObject({ hasOlder: false, nextBeforeSequence: null, newestSequence: 2 })
     expect(older.data?.messages.map((item) => item.text)).toEqual(["1", "2"])
+
+    const read = (limit: number) =>
+      getConversation({ client: recipient.client, path: { conversationId }, query: { before: 31, limit } })
+    expect((await read(1)).data?.messages.map((item) => item.text)).toEqual(["30"])
+    expect((await read(51)).response?.status).toBe(400)
   })
 
   test("keeps an Erased User's Messages in a Group's history, without their identity", async () => {

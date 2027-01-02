@@ -109,5 +109,5 @@ app's [`features/messaging`](../../apps/web/src/features/messaging), and the rul
   propagate and are logged.
 - Reads take no locks. A Group Conversation's page is read from one snapshot, so the point where the viewer
   left can't move during the read.
-- Reactions and receipts refresh only the affected Conversation. Neither changes the inbox order
-  or sends a notification.
+- A reaction refreshes only its Message, and a receipt only the read positions of its Conversation. Neither
+  changes the inbox order or sends a notification.
