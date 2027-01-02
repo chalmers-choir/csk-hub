@@ -1,17 +1,23 @@
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type SubmitEvent, useState } from "react"
 import { authClient } from "@/core/auth/auth-client"
+import { sessionQuery, sessionScope, useSession } from "@/core/auth/session"
+import { memberProfileQuery } from "@/features/members/queries"
 import { useTranslations } from "@/core/i18n/translations"
-import { usernameAvailabilityQuery } from "../queries"
+import { accountSessionQuery, usernameAvailabilityQuery } from "../queries"
 
 export type UsernameAvailability = "idle" | "checking" | "available" | "unavailable"
 
 export function useUsernameSettings(initialUsername: string) {
   const t = useTranslations("AccountSettings")
+  const client = useQueryClient()
+  const session = useSession()
+  const account = sessionScope(session)
   const [currentUsername, setCurrentUsername] = useState(initialUsername)
   const [username, setUsername] = useState(initialUsername)
   const [isEditing, setIsEditing] = useState(false)
+  const [submitted, setSubmitted] = useState<string | null>(null)
   const { availability, message: availabilityMessage } = useAvailability(username, {
     enabled: isEditing && username !== currentUsername
   })
@@ -20,14 +26,33 @@ export function useUsernameSettings(initialUsername: string) {
       const { error } = await authClient.updateUser({ username: next })
       if (error) throw new Error("Changing the username failed.")
     },
-    onSuccess: (_, next) => {
+    onSuccess: async (_, next) => {
       setCurrentUsername(next)
+      setSubmitted(null)
       setIsEditing(false)
+      const sameSession = () => account && account === sessionScope(client.getQueryData(sessionQuery.queryKey))
+      if (!sameSession()) return
+      await client.cancelQueries({ queryKey: accountSessionQuery.queryKey, exact: true })
+      if (!sameSession()) return
+      // A tab change should not restore the old username from the settings preload.
+      client.setQueryData(
+        accountSessionQuery.queryKey,
+        (current) => current && { ...current, user: { ...current.user, username: next } }
+      )
+      void client.invalidateQueries({ queryKey: accountSessionQuery.queryKey, exact: true })
+      if (session)
+        void client.invalidateQueries({ queryKey: memberProfileQuery(session.user.id).queryKey, exact: true })
+    },
+    onError: () => {
+      setSubmitted(null)
+      setIsEditing(true)
     }
   })
-  const canSave = username !== currentUsername && availability === "available" && !rename.isPending
+  const pending = submitted !== null || rename.isPending
+  const canSave = username !== currentUsername && availability === "available" && !pending
 
   function edit() {
+    if (pending) return
     setUsername(currentUsername)
     rename.reset()
     setIsEditing(true)
@@ -46,7 +71,10 @@ export function useUsernameSettings(initialUsername: string) {
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (canSave) rename.mutate(username)
+    if (!canSave) return
+    setSubmitted(username)
+    setIsEditing(false)
+    rename.mutate(username)
   }
 
   return {
@@ -55,11 +83,11 @@ export function useUsernameSettings(initialUsername: string) {
     canSave,
     cancel,
     changeUsername,
-    currentUsername,
+    currentUsername: submitted ?? currentUsername,
     edit,
     error: rename.isError ? t("usernameUpdateFailed") : undefined,
     isEditing,
-    isPending: rename.isPending,
+    isPending: pending,
     message: rename.isSuccess ? t("usernameUpdated") : undefined,
     save,
     username

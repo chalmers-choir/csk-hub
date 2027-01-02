@@ -572,12 +572,16 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   }
 })
 
-test("Support and Privacy reveal on app links but not native history traversal", async ({ page, browser }) => {
+test("Support, Privacy and Release history reveal on app links but not native history traversal", async ({
+  page,
+  browser
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
   for (const [name, path] of [
     ["Support", "/support"],
-    ["Privacy policy", "/privacy"]
+    ["Privacy policy", "/privacy"],
+    ["Release history", "/changelog"]
   ] as const) {
     await page.getByRole("link", { name, exact: true }).click()
     await expect(page).toHaveURL(path)

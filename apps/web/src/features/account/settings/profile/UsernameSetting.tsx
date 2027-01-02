@@ -1,6 +1,6 @@
 import { CircleCheckIcon, CircleXIcon, Loader2Icon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Alert, AlertDescription } from "@/shared/ui/base/alert"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Button } from "@/shared/ui/base/button"
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/base/input-group"
@@ -15,56 +15,56 @@ export function UsernameSetting({ initialUsername }: { initialUsername: string }
     <div>
       <dt className="text-sm font-medium">{t("username")}</dt>
       <dd className="mt-1">
-        {state.isEditing ? (
-          <form onSubmit={state.save}>
-            <div className="mt-1 flex flex-col gap-2">
-              <Field>
-                <FieldLabel className="sr-only" htmlFor="settings-username">
-                  {t("username")}
-                </FieldLabel>
-                <InputGroup>
-                  <InputGroupInput
-                    id="settings-username"
-                    value={state.username}
-                    onChange={(event) => state.changeUsername(event.target.value)}
-                    required
-                  />
-                  <UsernameAvailabilityIndicator
-                    availability={state.availability}
-                    message={state.availabilityMessage}
-                  />
-                </InputGroup>
-                <FieldError>{state.error}</FieldError>
-              </Field>
-              <div className="flex items-center gap-3">
-                <Button type="submit" disabled={!state.canSave}>
-                  {state.isPending ? t("saving") : t("saveUsername")}
-                </Button>
-                <Button type="button" variant="outline" onClick={state.cancel} disabled={state.isPending}>
-                  {common("cancel")}
-                </Button>
+        <Reveal key={state.isEditing ? "editing" : `view-${state.currentUsername}`}>
+          {state.isEditing ? (
+            <form onSubmit={state.save}>
+              <div className="mt-1 flex flex-col gap-2">
+                <Field>
+                  <FieldLabel className="sr-only" htmlFor="settings-username">
+                    {t("username")}
+                  </FieldLabel>
+                  <InputGroup>
+                    <InputGroupInput
+                      id="settings-username"
+                      value={state.username}
+                      onChange={(event) => state.changeUsername(event.target.value)}
+                      required
+                    />
+                    <UsernameAvailabilityIndicator
+                      availability={state.availability}
+                      message={state.availabilityMessage}
+                    />
+                  </InputGroup>
+                  <FieldError>{state.error}</FieldError>
+                </Field>
+                <div className="flex items-center gap-3">
+                  <Button type="submit" disabled={!state.canSave}>
+                    {state.isPending ? t("saving") : t("saveUsername")}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={state.cancel} disabled={state.isPending}>
+                    {common("cancel")}
+                  </Button>
+                </div>
               </div>
+            </form>
+          ) : state.currentUsername ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-muted-foreground">
+                {t("usernameHandle", { username: state.currentUsername })}
+              </span>
+              <Button type="button" variant="outline" size="sm" onClick={state.edit} disabled={state.isPending}>
+                {common("edit")}
+              </Button>
             </div>
-          </form>
-        ) : state.currentUsername ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-muted-foreground">
-              {t("usernameHandle", { username: state.currentUsername })}
-            </span>
-            <Button type="button" variant="outline" size="sm" onClick={state.edit}>
-              {common("edit")}
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={state.edit} disabled={state.isPending}>
+              {t("addUsername")}
             </Button>
-          </div>
-        ) : (
-          <Button type="button" variant="outline" size="sm" onClick={state.edit}>
-            {t("addUsername")}
-          </Button>
-        )}
-        {state.message ? (
-          <Alert className="mt-4 py-2">
-            <AlertDescription>{state.message}</AlertDescription>
-          </Alert>
-        ) : null}
+          )}
+        </Reveal>
+        <p role="status" className="sr-only">
+          {state.message}
+        </p>
       </dd>
     </div>
   )
