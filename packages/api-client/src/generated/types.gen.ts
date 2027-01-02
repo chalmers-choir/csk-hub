@@ -621,7 +621,7 @@ export type ConversationPage = {
          */
         idempotencyKey: string | null;
         reactions: Array<{
-            emoji: '👍' | '❤️' | '😂' | '🎉' | '😮' | '🙏';
+            emoji: string;
             count: number;
             mine: boolean;
         }>;
@@ -4128,7 +4128,7 @@ export type RemoveMessageReactionResponse = RemoveMessageReactionResponses[keyof
 
 export type SetMessageReactionData = {
     body: {
-        emoji: '👍' | '❤️' | '😂' | '🎉' | '😮' | '🙏';
+        emoji: string;
     };
     path: {
         conversationId: string;

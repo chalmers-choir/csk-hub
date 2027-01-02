@@ -1,5 +1,5 @@
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
-import { REACTIONS } from "@csk-hub/shared/shared/reactions"
+import { isReaction } from "@csk-hub/shared/shared/reactions"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, jsonBody, requireMember } from "@/core/http"
 import { changeReaction, signalTyping } from "../sending"
@@ -18,7 +18,7 @@ const putReaction = createRoute({
   method: "put",
   operationId: "setMessageReaction",
   summary: "Sets or replaces the caller’s reaction to a Message.",
-  request: { params, ...jsonBody(z.object({ emoji: z.enum(REACTIONS) })) }
+  request: { params, ...jsonBody(z.object({ emoji: z.string().max(64).refine(isReaction) })) }
 })
 const removeReaction = createRoute({
   ...reactionRoute,

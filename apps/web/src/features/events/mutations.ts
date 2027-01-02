@@ -33,9 +33,10 @@ import {
 } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EVENT_VIOLATIONS } from "@csk-hub/shared/features/events/model"
-import { mutationOptions } from "@tanstack/react-query"
+import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { command } from "@/core/api-client/command"
 import type { ApiResult } from "@/core/api-client/result"
+import { sessionQuery } from "@/core/auth/session"
 import type { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { eventAttendanceQuery, eventPageQuery, eventsQueryKey } from "./queries"
@@ -92,12 +93,15 @@ export const publishRehearsalDraftsMutation = eventMutation((body: PublishRehear
  */
 export type ResponseInput = { eventId: string; reason?: string } & Omit<EventResponseInput, "absenceReasonId">
 
-// The buttons stay usable while an answer saves, so the last tap must also be the last one saved.
-const savedInOrder = { id: "event-answers" }
+/** The API knows something the page doesn't, such as that staff have recorded the attendance meanwhile. */
+function refreshRefused(error: CommandError<EventCommandError>, { client }: MutationFunctionContext) {
+  if (error.kind !== "unexpected") void client.invalidateQueries({ queryKey: eventsQueryKey })
+}
 
 /** The page shows the saved Response at once; who else is coming follows when the reads have refreshed. */
 export const respondMutation = mutationOptions<EventResponseSaved, CommandError<EventCommandError>, ResponseInput>({
-  scope: savedInOrder,
+  // The buttons stay usable while an answer saves, so the last tap must also be the last one saved.
+  scope: { id: "event-response" },
   mutationFn: ({ eventId, answer, comment, reason, reasonText }) => {
     const picked = optionalText(reason)
     return eventCommand(
@@ -118,43 +122,45 @@ export const respondMutation = mutationOptions<EventResponseSaved, CommandError<
       page?.responses ? { ...page, responses: { ...page.responses, own } } : page
     )
     void client.invalidateQueries({ queryKey: eventsQueryKey })
-  }
+  },
+  onError: (error, _input, _context, context) => refreshRefused(error, context)
 })
 
 /**
  * Writes the saved record into the page or the roster. The other Events reads load again when they are next
  * opened, so a roll call doesn't reload the whole list for every member.
  */
-export const recordAttendanceMutation = mutationOptions<
-  EventAttendanceSaved,
-  CommandError<EventCommandError>,
-  { eventId: string; input: EventAttendanceInput }
->({
-  scope: savedInOrder,
-  mutationFn: ({ eventId, input }) => eventCommand(recordEventAttendance({ path: { eventId }, body: input })),
-  onSuccess: async (saved, { eventId, input }, _context, { client }) => {
-    // In both cases, a read that started before the save would put the old status back.
-    if (input.kind === "self") {
-      await client.cancelQueries(eventPageQuery(eventId))
-      client.setQueryData(eventPageQuery(eventId).queryKey, (page) =>
-        page?.attendance ? { ...page, attendance: { ...page.attendance, own: saved } } : page
-      )
-    } else {
-      await client.cancelQueries(eventAttendanceQuery(eventId))
-      client.setQueryData(
-        eventAttendanceQuery(eventId).queryKey,
-        (roster) =>
-          roster && {
-            ...roster,
-            members: roster.members.map((member) =>
-              member.userId === input.subjectId ? { ...member, ...saved } : member
-            )
-          }
-      )
-    }
-    void client.invalidateQueries({ queryKey: eventsQueryKey, refetchType: "none" })
-  }
-})
+export const recordAttendanceMutation = (eventId: string, subjectId = "self") =>
+  mutationOptions<EventAttendanceSaved, CommandError<EventCommandError>, EventAttendanceInput>({
+    // The last tap for a member must be the last one saved, but members don't wait for each other.
+    scope: { id: `attendance:${eventId}:${subjectId}` },
+    mutationFn: (input) => eventCommand(recordEventAttendance({ path: { eventId }, body: input })),
+    onSuccess: async (saved, input, _context, { client }) => {
+      const page = eventPageQuery(eventId)
+      const roster = eventAttendanceQuery(eventId)
+      // In both cases, a read that started before the save would put the old status back.
+      if (input.kind === "self") {
+        await client.cancelQueries(page)
+        client.setQueryData(page.queryKey, (shown) =>
+          shown?.attendance ? { ...shown, attendance: { ...shown.attendance, own: saved } } : shown
+        )
+      } else {
+        await client.cancelQueries(roster)
+        client.setQueryData(
+          roster.queryKey,
+          (shown) =>
+            shown && {
+              ...shown,
+              members: shown.members.map((member) => (member.userId === subjectId ? { ...member, ...saved } : member))
+            }
+        )
+      }
+      void client.invalidateQueries({ queryKey: eventsQueryKey, refetchType: "none" })
+      // The page behind the roster shows the manager's own attendance.
+      if (subjectId === client.getQueryData(sessionQuery.queryKey)?.user.id) void client.invalidateQueries(page)
+    },
+    onError: (error, _input, _context, context) => refreshRefused(error, context)
+  })
 
 /**
  * The signed-in User's Registration form: one value per question, text for Text, `checked` for

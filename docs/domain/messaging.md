@@ -32,7 +32,8 @@ older Messages. Unread counts still work.
 **Replies and reactions.** Only people who can send a Message can reply or react. A reply points
 to an earlier sequence in the same Conversation. The preview comes from the original on each
 read, so Erasure removes its author's name there too. Each participant can leave one reaction
-per Message, replace it or remove it. A former participant sees only remaining reactions made
+per Message, replace it or remove it. Any single standard Unicode emoji is valid; the quick
+choices are shortcuts, not an allowlist. A former participant sees only remaining reactions made
 before leaving.
 
 **Being an Admin gives no access** to Conversations they aren't in.

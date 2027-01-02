@@ -492,14 +492,35 @@ test("a member finds recent events and records actual attendance; a manager can 
   await expect(singing.getByRole("alert")).toBeVisible()
   await expect(yes).toHaveAttribute("aria-pressed", "false")
   await singing.unroute(attendancePath)
-  const save = await holdBack(singing, `/api/v1/events/${eventId}/attendance`)
+  // Of two quick taps, the first is saved and the second isn't.
+  const no = singing.getByRole("button", { name: "No", exact: true })
+  const firstTap = Promise.withResolvers<void>()
+  await singing.route(attendancePath, async (route) => {
+    if (route.request().postDataJSON().status === "Absent") return route.abort()
+    await firstTap.promise
+    await route.continue()
+  })
   await yes.click()
   await expect(yes).toHaveAttribute("aria-pressed", "true")
-  save()
+  await no.click()
+  await expect(no).toHaveAttribute("aria-pressed", "true")
+  firstTap.resolve()
+  await expect(singing.getByRole("alert")).toBeVisible()
   await expect
     .poll(async () => (await sql(`select status from event_attendance where event_id = $1`, [eventId])).rows)
     .toEqual([{ status: "Present" }])
   await expect(yes).toHaveAttribute("aria-pressed", "true")
+  await singing.unroute(attendancePath)
+
+  // Once staff have recorded it, a tap is refused and the page shows their record instead.
+  const recordedBy = (userId: string) =>
+    sql(`update event_attendance set recorded_by = $2 where event_id = $1`, [eventId, userId])
+  await recordedBy(admin.id)
+  await no.click()
+  await expect(singing.getByText("Recorded by staff", { exact: true })).toBeVisible()
+  await expect(singing.getByRole("alert")).toBeVisible()
+  await expect(no).toHaveCount(0)
+  await recordedBy(singer.id)
   await expect(singing.getByRole("region", { name: "Manage participation" })).toHaveCount(0)
   await singing.goto("/")
   await expect(widget.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
@@ -529,6 +550,30 @@ test("a member finds recent events and records actual attendance; a manager can 
   await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
   await widget.getByRole("link", { name: "All Events" }).click()
   await expect(singing.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+})
+
+test("a manager's own attendance reaches the page when the roster closes before it is saved", async () => {
+  const { rows } = await sql(
+    `with gig as (select id from "group" where name = $2), past as (
+       insert into event (title, type, status, participation_mode, audience_all, organiser_group_id, starts_at, ends_at)
+       select $1, 'Concert', 'Published', 'ResponseRequiredStrict', false, id, now() - interval '3 hours', now() - interval '1 hour'
+       from gig returning id
+     )
+     insert into event_target (event_id, group_id) select past.id, gig.id from past, gig returning event_id`,
+    [`Own attendance ${run}`, gigName]
+  )
+  const eventId = rows[0].event_id
+  await organising.goto(`/events/${eventId}`)
+  await organising.getByRole("button", { name: "Manage attendance", exact: true }).click()
+  const row = organising.getByRole("dialog").getByRole("listitem").filter({ hasText: organiser.name })
+  const save = await holdBack(organising, `/api/v1/events/${eventId}/attendance`)
+  await row.getByRole("button", { name: "Present", exact: true }).click()
+  await organising.keyboard.press("Escape")
+  await expect(organising.getByRole("dialog")).toHaveCount(0)
+  const yes = organising.getByRole("button", { name: "Yes", exact: true })
+  await expect(yes).toHaveAttribute("aria-pressed", "false")
+  save()
+  await expect(yes).toHaveAttribute("aria-pressed", "true")
 })
 
 test("both calendar periods are prefetched and scroll through further pages with filters", async () => {
