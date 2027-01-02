@@ -1,8 +1,15 @@
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { useVisibleViewport } from "@/shared/hooks/use-visible-viewport"
 import { DetailFooterSlot } from "@/shared/layouts/DetailFooter"
-import { revealPage } from "@/app/page-movement"
+import {
+  finishSkeletonArrival,
+  pageSkeleton,
+  revealPage,
+  showPageSkeleton,
+  subscribePageSkeleton
+} from "@/app/page-movement"
+import { PagePendingContext } from "@/app/PagePending"
 import { pageHasFullScreenDetail } from "@/core/navigation/breadcrumbs"
 import { RevealPageContext } from "@/shared/ui/Reveal"
 
@@ -25,6 +32,21 @@ export function PageScroller({ children }: { children: ReactNode }) {
   useVisibleViewport(viewport, mobileDetail)
   const router = useRouter()
   const entryKey = useLocation({ select: (location) => location.state.__TSR_key })
+  const locationPath = useLocation({ select: (location) => location.pathname })
+  const pendingPath = useMatches({
+    select: (matches) => (matches.some(({ status }) => status === "pending") ? matches.at(-1)?.pathname : undefined)
+  })
+  const skeleton = useSyncExternalStore(
+    (notify) => subscribePageSkeleton(router, notify),
+    () => pageSkeleton(router)
+  )
+  const showSkeleton = (pathname: string) => {
+    if (pathname.replace(/\/$/, "") === locationPath.replace(/\/$/, "")) showPageSkeleton(router, entryKey)
+  }
+  // TanStack publishes route pending UI before its final view transition. Animate that first paint instead.
+  useLayoutEffect(() => {
+    if (pendingPath?.replace(/\/$/, "") === locationPath.replace(/\/$/, "")) showPageSkeleton(router, entryKey)
+  }, [pendingPath, locationPath, router, entryKey])
   return (
     <DetailFooterSlot.Provider value={mobileDetail ? { target: footer } : null}>
       <div ref={viewport} className="contents" data-detail-viewport={mobileDetail ? "" : undefined}>
@@ -32,9 +54,15 @@ export function PageScroller({ children }: { children: ReactNode }) {
           style={names as CSSProperties}
           data-scroll-restoration-id={PAGE_SCROLLER_ID}
           data-full-screen-detail={fullScreenDetail ? "" : undefined}
+          data-page-skeleton-arrival={skeleton?.key === entryKey ? skeleton?.arrival : undefined}
+          onAnimationEnd={(event) => {
+            if (entryKey && event.animationName === "pending-page-arrive") finishSkeletonArrival(router, entryKey)
+          }}
           className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
         >
-          <RevealPageContext.Provider value={revealPage(router, entryKey)}>{children}</RevealPageContext.Provider>
+          <PagePendingContext.Provider value={showSkeleton}>
+            <RevealPageContext.Provider value={revealPage(router, entryKey)}>{children}</RevealPageContext.Provider>
+          </PagePendingContext.Provider>
         </div>
         {mobileDetail ? <div ref={setFooter} data-detail-footer="" /> : null}
       </div>

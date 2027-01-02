@@ -112,6 +112,10 @@ async function recordPageMoves(page: Page, typed = true) {
   await page.addInitScript(
     ({ typed }) => {
       const moves: string[] = []
+      const loadingArrivals: string[] = []
+      document.addEventListener("animationstart", (event) => {
+        if (event.animationName === "pending-page-arrive") loadingArrivals.push(event.animationName)
+      })
       const start = document.startViewTransition.bind(document)
       document.startViewTransition = (options) => {
         if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
@@ -125,18 +129,24 @@ async function recordPageMoves(page: Page, typed = true) {
         CSS.supports = (...args: [string] | [string, string]) =>
           args[0] === "selector(:active-view-transition-type(a))" ? false : supports(...(args as [string, string]))
       }
-      Object.assign(window, { moves })
+      Object.assign(window, { moves, loadingArrivals })
     },
     { typed }
   )
   return {
     moves: () => page.evaluate(() => (window as Window & { moves?: string[] }).moves),
-    forget: () => page.evaluate(() => (window as Window & { moves?: string[] }).moves?.splice(0))
+    loadingArrivals: () => page.evaluate(() => (window as Window & { loadingArrivals?: string[] }).loadingArrivals),
+    forget: () =>
+      page.evaluate(() => {
+        const recorded = window as Window & { moves?: string[]; loadingArrivals?: string[] }
+        recorded.moves?.splice(0)
+        recorded.loadingArrivals?.splice(0)
+      })
   }
 }
 
 test("only app navigations move pages; browser Back and Forward don't animate twice", async ({ page }) => {
-  const { moves, forget } = await recordPageMoves(page)
+  const { moves, loadingArrivals, forget } = await recordPageMoves(page)
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
   // Warm both routes so a loading state does not stand in for the page.
@@ -179,8 +189,34 @@ test("only app navigations move pages; browser Back and Forward don't animate tw
   await page.getByRole("main").getByRole("button", { name: "Post actions" }).click()
   await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
   await expect(skeletons(page).first()).toBeVisible()
+  await expect.poll(async () => (await loadingArrivals())?.length).toBe(1)
   await expect(page.getByLabel("Title")).toBeVisible({ timeout: 2 * SLOW_API_MS })
   expect(await moves()).toEqual([])
+  expect(await loadingArrivals()).toEqual(["pending-page-arrive"])
+})
+
+test("a cold member profile arrives once, then replaces its skeleton without revealing again", async ({
+  page,
+  users
+}) => {
+  const member = await users.create("Cold profile")
+  const { moves, loadingArrivals, forget } = await recordPageMoves(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  const hold = await holdBack(page, `/api/v1/members/${member.id}`)
+  try {
+    await page.goto(`/members?query=${member.username}`)
+    await forget()
+    await page.locator(`a[href="/members/${member.id}"]`).click()
+    await expect(page.locator('main[aria-busy="true"]')).toBeVisible()
+    await expect.poll(async () => ((await moves()) ?? []).length + ((await loadingArrivals()) ?? []).length).toBe(1)
+  } finally {
+    hold()
+  }
+  const heading = page.getByRole("heading", { level: 1, name: member.name })
+  await expect(heading).toBeVisible()
+  await expect(page.locator("main [data-reveal-motion]").first()).toHaveAttribute("data-reveal-motion", "none")
+  expect(((await moves()) ?? []).length + ((await loadingArrivals()) ?? []).length).toBe(1)
 })
 
 test("own profile History keeps the Profile tab active and slides only on app navigation", async ({ page }) => {
