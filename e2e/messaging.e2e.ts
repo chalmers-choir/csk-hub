@@ -313,7 +313,20 @@ test("two members exchange Messages live", async () => {
   await expect(bubble(reading).getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
   await expect(bubble(writing).getByRole("button", { name: "🌭 1", pressed: false })).toBeVisible()
   for (const page of [reading, writing]) {
-    await expect(bubble(page).locator("[data-message-reactions]")).toHaveCSS("align-self", "flex-end")
+    const reactions = bubble(page).locator("[data-message-reactions]")
+    await expect(reactions).toBeVisible()
+    // CSSOM may report the logical equivalent "flow-end" rather than "flex-end".
+    // Check the visible alignment against the row it belongs to instead.
+    await expect
+      .poll(() =>
+        reactions.evaluate((element) =>
+          Math.abs(
+            element.getBoundingClientRect().right -
+              (element.parentElement?.getBoundingClientRect().right ?? Number.POSITIVE_INFINITY)
+          )
+        )
+      )
+      .toBeLessThanOrEqual(1)
   }
   await bubble(reading).getByRole("button", { name: "Reply", exact: true }).click()
   await expect(reading.getByText("Replying to")).toBeVisible()
