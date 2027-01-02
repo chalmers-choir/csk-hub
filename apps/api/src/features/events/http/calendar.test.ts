@@ -49,7 +49,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       const deliveries = await t.db.select().from(activityDelivery)
       expect(deliveries.map(({ userId }) => userId).sort()).toEqual(readers.sort())
       for (const { change, href, body, pushAfter } of deliveries) {
-        expect(change).toEqual({ kind: "events.changed" })
+        expect(change).toEqual({ kind: "events.changed", eventId })
         expect([href, body, pushAfter]).toEqual([null, null, null])
       }
       await t.db.delete(activityDelivery)

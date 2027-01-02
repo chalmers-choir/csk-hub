@@ -257,6 +257,20 @@ export function eventRegistrationsQuery(eventId: string) {
 
 export type EventRegistrations = QueryData<ReturnType<typeof eventRegistrationsQuery>>
 
+/** Every read that lists Events. */
+export const eventListReads = [
+  calendarQueryKey,
+  upcomingEventsQuery.queryKey,
+  [...eventsQueryKey, "managed"],
+  [...eventsQueryKey, "rehearsal-schedule"]
+]
+
+/** Every read about one Event. */
+export const singleEventReads = (eventId: string) =>
+  [eventPageQuery, eventEditorQuery, eventResponsesQuery, eventAttendanceQuery, eventRegistrationsQuery].map(
+    (query) => query(eventId).queryKey
+  )
+
 export const locationsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "locations"],
   queryFn: async () => (await read(listLocations())).items

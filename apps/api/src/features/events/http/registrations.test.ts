@@ -698,6 +698,18 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     expect(statuses.map(({ status }) => status).sort()).toEqual(["Registered", "Waitlisted", "Waitlisted"])
   })
 
+  test("several sign-ups at once cost each reader one refresh of that Event", async () => {
+    const { eventId, choir, questions } = await sittning({ capacity: 5 })
+    const users = [await member(choir, "Ada"), await member(choir, "Bo")]
+    const deliveries = await withOutbox(async () => {
+      for (const { cookie } of users) expect((await register(eventId, cookie, allergies(questions))).ok).toBe(true)
+    })
+    for (const { member: reader } of users) {
+      const changes = deliveries.filter(({ userId }) => userId === reader.id).map(({ change }) => change)
+      expect(changes).toEqual([{ kind: "events.registrations.changed", eventId }])
+    }
+  })
+
   test("only managers read the roster and download confirmed Registrations as a safe CSV", async () => {
     const { eventId, choir, organiser, questions } = await sittning({
       capacity: 1,

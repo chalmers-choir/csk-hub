@@ -72,7 +72,7 @@ export async function markPostRead(
       .values({ userId, postId })
       .onConflictDoNothing()
       .returning({ postId: postRead.postId })
-    if (inserted.length) await queueActivity(tx, [userId], { kind: "unread.changed" })
+    if (inserted.length) await queueActivity(tx, [userId], { kind: "posts.unread.changed" })
     return inserted.length > 0
   })
 }

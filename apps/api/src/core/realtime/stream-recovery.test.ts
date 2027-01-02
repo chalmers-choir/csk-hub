@@ -5,9 +5,6 @@ import type { ActivityDeliveryPolicy } from "./delivery-access"
 mock.module("./access", () => ({
   isActivitySessionActive: async () => true
 }))
-mock.module("./delivery-access", () => ({
-  isDeliveryAllowed: async () => true
-}))
 const connect = mock()
 const { streamActivity } = await import("./stream")
 const policy: ActivityDeliveryPolicy = {

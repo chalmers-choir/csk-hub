@@ -373,7 +373,10 @@ if (!database || !redis) {
       const rows = await testDatabase.db.select().from(activityDelivery)
       expect(rows).toHaveLength(2)
       expect(rows.filter((row) => row.userId === recipient.userId)).toHaveLength(1)
-      expect(rows.find((row) => row.userId === sender.userId)?.body).toBeNull()
+      // The sender's other tabs learn of the Message without a notification.
+      const own = rows.find((row) => row.userId === sender.userId)
+      expect(own?.change).toEqual({ kind: "message.created", conversationId: sent.conversationId, sequence: 1 })
+      expect([own?.body, own?.pushAfter]).toEqual([null, null])
     })
 
     test("the database holds a Message's text only encrypted", async () => {
@@ -789,7 +792,9 @@ if (!database || !redis) {
       expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeGreaterThan(Date.now())
       await markPostRead(testDatabase.db, { userId: member.userId, postId: post.id })
       expect(
-        (await testDatabase.db.select().from(activityDelivery)).some((row) => row.change.kind === "unread.changed")
+        (await testDatabase.db.select().from(activityDelivery)).some(
+          (row) => row.change.kind === "posts.unread.changed"
+        )
       ).toBe(true)
       expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeNull()
       await unpublishPost(testDatabase.db, post.id)

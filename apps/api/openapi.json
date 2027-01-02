@@ -120,7 +120,9 @@
                       "conversation.receipts.changed",
                       "unread.changed",
                       "posts.changed",
+                      "posts.unread.changed",
                       "events.changed",
+                      "events.registrations.changed",
                       "notification.created"
                     ]
                   },
@@ -132,6 +134,10 @@
                     "type": "integer",
                     "minimum": 0,
                     "exclusiveMinimum": true
+                  },
+                  "eventId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "toast": {
                     "type": "object",
