@@ -245,6 +245,37 @@ on success. Its optional `onSuccess` runs after that, such as leaving a deleted 
 `commandState(mutation)` reads a mutation as the `CommandState` that `CommandDialog`, `EventForm`
 and the other command forms show.
 
+### Optimistic interactions
+
+Design immediate feedback as part of the write, not as a later performance improvement. Reactions,
+read markers, predictable toggles and simple edits should reflect the Member's intent in the same
+interaction. New Messages and comments should appear as pending rows immediately. Do not wait for
+a successful command, a refetch or a live event to show these changes. The API is still authoritative.
+
+- Use TanStack Query's mutation state for pending rows or an optimistic overlay, or update the
+  affected query data in `onMutate`. Cancel conflicting in-flight reads before patching the cache.
+  Preserve unrelated rows, pages and summaries; update the corresponding badge or count as well.
+- Reconcile with the command's authoritative response or a targeted read. Prefer returning the
+  changed row or summary when that avoids a redundant round trip. A background refresh or live
+  event must not undo a newer pending intent, duplicate a newly created row or briefly restore
+  the old state. Serialize conflicting writes to the same record or reconcile them by identity.
+- On failure, undo only the failed intent, preserve later changes and show the error. A failed
+  send keeps its text and retry identity, rather than silently disappearing or creating duplicates.
+  Discard pending state on identity changes; never use an optimistic cache entry as authorization.
+- For contested outcomes (capacity, registration, permissions or concurrent revisions), show the
+  pending intent immediately but wait for the API before claiming that it succeeded. Keep the
+  current read until it returns; do not predict a server decision.
+
+Follow the existing [Message send](../../apps/web/src/features/messaging/mutations.ts) and
+[Post read marker](../../apps/web/src/features/posts/unread/PostReadMarker.tsx) patterns rather
+than inventing another cache or state-management layer.
+
+For an optimistic interaction, test with a deliberately delayed response: the visible state must
+change before it completes, remain stable when the authoritative state arrives, and recover on
+failure. Cover repeated input, overlapping live updates and paging when they affect the result.
+For actions that must wait for the server, test that the pending UI stays responsive without
+claiming success early.
+
 ### Forms
 
 Forms use TanStack Form, through `useAppForm` from `shared/forms/Form.tsx`. Its `defaultValues`
