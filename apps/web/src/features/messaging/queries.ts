@@ -309,6 +309,6 @@ export function useConversationUnreadCount() {
 export function recipientSearchQuery(query: string) {
   return queryOptions({
     queryKey: ["message-recipients", query],
-    queryFn: async () => (await read(searchMessageRecipients({ query: { query } }))).items
+    queryFn: async ({ signal }) => (await read(searchMessageRecipients({ query: { query }, signal }))).items
   })
 }

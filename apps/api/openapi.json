@@ -2373,6 +2373,10 @@
                   "type": "string",
                   "nullable": true
                 },
+                "image": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "associationStatus": {
                   "type": "string",
                   "nullable": true,
@@ -2388,6 +2392,7 @@
                 "id",
                 "name",
                 "username",
+                "image",
                 "associationStatus"
               ]
             }

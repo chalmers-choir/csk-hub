@@ -120,6 +120,7 @@ const searchMessageRecipientsRoute = createRoute({
               id: z.string(),
               name: z.string(),
               username: z.string().nullable(),
+              image: z.string().nullable(),
               associationStatus: z.enum(ASSOCIATION_STATUS_VALUES).nullable()
             })
           )

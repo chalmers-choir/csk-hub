@@ -4,7 +4,10 @@ import { test } from "./user-fixtures"
 
 async function selectMember(page: Page, user: { username: string }) {
   await page.getByRole("dialog").getByLabel("Search members").fill(user.username)
-  await page.getByRole("option", { name: new RegExp(user.username) }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: new RegExp(user.username) })
+    .click()
 }
 
 async function userMenu(page: Page, name: string, action: string) {
