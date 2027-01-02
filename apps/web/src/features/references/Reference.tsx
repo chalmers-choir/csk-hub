@@ -55,7 +55,7 @@ function Page({
   ) : (
     children
   )
-  const className = item ? "block no-underline hover:opacity-80" : "underline underline-offset-2"
+  const className = item ? "block text-inherit! no-underline! hover:opacity-80" : "underline underline-offset-2"
   return page.kind === "posts" ? (
     <Link className={className} to="/news/$postId" params={{ postId: page.id }}>
       {label}

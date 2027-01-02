@@ -64,6 +64,16 @@ function headingTag(level: unknown): string {
   return `h${Number.isInteger(parsed) ? Math.min(Math.max(parsed, 1), 6) : 1}`
 }
 
+/** The link to a Post or an Event that is all a paragraph holds, apart from space typed around it. */
+function linkAlone(paragraph: JSONNodeType) {
+  const written = (paragraph.content ?? []).filter(({ type, text }) => type !== "text" || text?.trim())
+  if (written.length !== 1) return null
+  const [{ text, marks }] = written
+  const href: unknown = marks?.find((mark) => mark.type === "link")?.attrs?.href
+  if (typeof href !== "string" || !internalPage(href, globalThis.location?.origin ?? "")) return null
+  return { href, text }
+}
+
 /**
  * How each node the module supports is drawn. The mapping is an allowlist, not a
  * fallback: a node with no entry keeps its words and loses its markup, and nothing is
@@ -72,17 +82,15 @@ function headingTag(level: unknown): string {
 const nodeMapping = {
   doc: ({ children }) => <Fragment>{children}</Fragment>,
   paragraph: ({ node, children }) => {
-    const only = node.content?.length === 1 ? node.content[0] : undefined
-    const href = only?.marks?.find((mark) => mark.type === "link")?.attrs?.href
-    if (only?.type === "text" && typeof href === "string" && internalPage(href, globalThis.location?.origin ?? ""))
-      return (
-        <p>
-          <Reference href={href} card>
-            {only.text}
-          </Reference>
-        </p>
-      )
-    return <p>{children}</p>
+    const link = linkAlone(node)
+    if (!link) return <p>{children}</p>
+    return (
+      <p>
+        <Reference href={link.href} card>
+          {link.text}
+        </Reference>
+      </p>
+    )
   },
   text: ({ node }) => node.text ?? null,
   heading: ({ node, children }) => createElement(headingTag(node.attrs?.level), null, children),

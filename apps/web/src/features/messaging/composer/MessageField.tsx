@@ -1,6 +1,7 @@
 import { mentionToken } from "@csk-hub/shared/features/references"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { type ComponentProps, useState } from "react"
+import { flushSync } from "react-dom"
 import { MentionPicker, mentionQuery, type Candidate } from "@/features/references/MentionPicker"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { mentionText } from "./mention-text"
@@ -44,13 +45,14 @@ export function MessageField({
             const start = cursor.end - cursor.query.length - 1
             const next = `${slice(0, start)}${mentionToken(id)} ${slice(cursor.end, display.length)}`
             if (next.length > MAX_MESSAGE_BODY_LENGTH) return
-            onChange(next)
-            setCursor(undefined)
-            const offset = start + name.length + 2
-            requestAnimationFrame(() => {
-              cursor.anchor.focus()
-              cursor.anchor.setSelectionRange(offset, offset)
+            // The caret can only move once the name is in the field, and must move before anything more is typed.
+            flushSync(() => {
+              onChange(next)
+              setCursor(undefined)
             })
+            const offset = start + name.length + 2
+            cursor.anchor.focus()
+            cursor.anchor.setSelectionRange(offset, offset)
           }}
         />
       ) : null}

@@ -1,21 +1,36 @@
-import { expect, test } from "@playwright/test"
-import { fixtures, signIn, sql } from "./support"
+import { expect } from "@playwright/test"
+import { signIn, sql } from "./support"
+import { test } from "./user-fixtures"
 
-async function publishedEvent(title: string) {
-  const { rows } = await sql(
-    `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
-     values ($1, 'Meeting', 'Published', 'None', true, now() + interval '1 day', now() + interval '2 days')
-     returning id`,
-    [title]
+/** A Group of its own, so that what a journey publishes stays out of everyone else's News and calendar. */
+async function groupOf(userId: string) {
+  const { rows } = await sql(`insert into "group" (name, type) values ($1, 'gig-group') returning id`, [
+    `References ${crypto.randomUUID()}`
+  ])
+  await sql(
+    `insert into direct_membership (user_id, group_id, start_date, voice) values ($1, $2, '2020-01-01', 'B2')`,
+    [userId, rows[0].id]
   )
   return rows[0].id as string
 }
 
-test("a Post mentions a member chosen by keyboard and shows a linked Event as a card", async ({ page }) => {
-  const { alto, tenor } = fixtures
+async function publishedEvent(title: string, groupId: string) {
+  const { rows } = await sql(
+    `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
+     values ($1, 'Meeting', 'Published', 'None', false, now() + interval '1 day', now() + interval '2 days')
+     returning id`,
+    [title]
+  )
+  await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [rows[0].id, groupId])
+  return rows[0].id as string
+}
+
+test("a Post mentions a member chosen by keyboard and shows a linked Event as a card", async ({ page, users }) => {
+  const alto = await users.create("Mentioning Alto")
+  const tenor = await users.create("Mentioned Tenor")
   const title = `Autumn plans ${crypto.randomUUID()}`
   const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
-  const eventId = await publishedEvent(eventTitle)
+  const eventId = await publishedEvent(eventTitle, await groupOf(alto.id))
   await signIn(page, alto)
   await page.goto("/news/new?publisher=personal")
   await page.getByLabel("Title").fill(title)
@@ -29,9 +44,16 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await page.keyboard.press("Enter")
   await page.keyboard.type(`${new URL(page.url()).origin}/events/${eventId} `)
   await page.getByRole("button", { name: "Save draft" }).click()
-  await expect(page.getByText("Draft saved")).toBeVisible()
+  await expect(
+    page
+      .getByRole("button", { name: "Edit draft" })
+      .or(page.getByText(/^Saved/u))
+      .first()
+  ).toBeVisible()
 
-  await sql("update post set status = 'Published', audience_all = true, published_at = now() where title = $1", [title])
+  await sql("update post set status = 'Published', published_at = now(), first_published_at = now() where title = $1", [
+    title
+  ])
   await page.goto("/news")
   const feedCard = page.getByRole("link", { name: new RegExp(title) })
   await expect(feedCard).toContainText(`@${tenor.name} has the details.`)
@@ -43,18 +65,25 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
 })
 
-test("phone picker only offers the other participant and the sent mention opens their profile", async ({ page }) => {
-  const { alto, tenor } = fixtures
+test("phone picker only offers the other participant and the sent mention opens their profile", async ({
+  page,
+  users
+}) => {
+  const alto = await users.create("Mentioning Alto")
+  const tenor = await users.create("Mentioned Tenor")
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
   await page.goto(`/members/${tenor.id}`)
   await page.getByRole("button", { name: "Message" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.getByLabel("First message").fill("@")
+  const message = dialog.getByLabel("First message")
+  await message.fill("@")
   const options = dialog.getByRole("listbox", { name: "Mention a member" }).getByRole("option")
   await expect(options).toHaveCount(1)
   await expect(options).toHaveText(tenor.name)
   await options.click()
+  await message.pressSequentially("are you coming?")
+  await expect(message).toHaveValue(`@${tenor.name} are you coming?`)
   await dialog.getByRole("button", { name: "Send message" }).click()
   const link = page.getByRole("link", { name: `@${tenor.name}` })
   await expect(link).toBeVisible()
@@ -62,11 +91,12 @@ test("phone picker only offers the other participant and the sent mention opens 
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 })
 
-test("a Message shows a live Event, and a link the reader can't open stays a link", async ({ page }) => {
-  const { alto, tenor } = fixtures
+test("a Message shows a live Event, and a link the reader can't open stays a link", async ({ page, users }) => {
+  const alto = await users.create("Mentioning Alto")
+  const tenor = await users.create("Mentioned Tenor")
   const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
   const draftTitle = `Secret meeting ${crypto.randomUUID()}`
-  const eventId = await publishedEvent(eventTitle)
+  const eventId = await publishedEvent(eventTitle, await groupOf(alto.id))
   const { rows } = await sql(
     `insert into post (title, body, author_id, audience_all, status)
      values ($1, '{"type":"doc","content":[]}', $2, true, 'Draft') returning id`,
