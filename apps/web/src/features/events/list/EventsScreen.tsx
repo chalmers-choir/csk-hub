@@ -6,6 +6,8 @@ import { useTranslations } from "@/core/i18n/translations"
 import { OFFICIAL_EVENT_PAGES } from "@/core/navigation/official-event-pages"
 import { useActingGroupLabel, useTargetGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/ContentPage"
+import { ListToolbar } from "@/shared/layouts/ListToolbar"
+import { PullToRefresh } from "@/shared/ui/PullToRefresh"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { choirColor } from "@/shared/ui/choir-colors"
@@ -27,24 +29,32 @@ export function EventsScreen({
   adminType?: OfficialEventType | null
 }) {
   const {
-    data: { items, permissions }
+    data: { items, permissions },
+    refetch
   } = useSuspenseQuery(managedEventsQuery(filters))
   const t = useTranslations("Events.list")
   const canCreate = adminType ? permissions.createOfficial.includes(adminType) : true
 
   return (
-    <ContentPage>
-      <EventsHeader canCreate={canCreate} adminType={adminType} />
-      <EventFilters filters={filters} fixedType={adminType !== null} />
-      {items.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{t(filters.when === "past" ? "noPast" : "noUpcoming")}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <EventCalendarList animate events={items} renderEvent={(row) => <EventRow row={row} />} />
-      )}
+    <ContentPage stickyToolbar>
+      <ListToolbar>
+        <EventsHeader canCreate={canCreate} adminType={adminType} />
+        <EventFilters filters={filters} fixedType={adminType !== null} />
+      </ListToolbar>
+      <PullToRefresh
+        key={JSON.stringify(filters)}
+        onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
+      >
+        {items.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>{t(filters.when === "past" ? "noPast" : "noUpcoming")}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <EventCalendarList animate events={items} renderEvent={(row) => <EventRow row={row} />} />
+        )}
+      </PullToRefresh>
     </ContentPage>
   )
 }
@@ -128,17 +138,19 @@ function EventRow({ row }: { row: ManagedEvent }) {
   )
 }
 
-export function EventsScreenSkeleton() {
+export function EventsScreenSkeleton({ adminType = null }: { adminType?: OfficialEventType | null } = {}) {
   return (
-    <ContentPage busy>
-      <EventsHeader canCreate={false} loading />
-      <div className="flex flex-wrap items-center justify-between gap-2" aria-hidden="true">
-        <div className="flex gap-1">
-          <Skeleton className="h-8 w-24 rounded-full" />
-          <Skeleton className="h-8 w-16 rounded-full" />
+    <ContentPage busy stickyToolbar>
+      <ListToolbar>
+        <EventsHeader canCreate={false} loading adminType={adminType} />
+        <div className="flex flex-wrap items-center justify-between gap-2" aria-hidden="true">
+          <div className="flex gap-1">
+            <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-8 w-16 rounded-full" />
+          </div>
+          <Skeleton className="size-8 rounded-full" />
         </div>
-        <Skeleton className="size-8 rounded-full" />
-      </div>
+      </ListToolbar>
       <EventCalendarListSkeleton managed />
     </ContentPage>
   )

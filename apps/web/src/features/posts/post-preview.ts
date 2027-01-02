@@ -1,5 +1,5 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { nodeReference, referenceKey, type ReferenceTarget } from "@/features/references/labels"
+import { nodeReference, referenceKey, type ReferenceTarget } from "@/features/references"
 
 const PREVIEW_LENGTH = 450
 

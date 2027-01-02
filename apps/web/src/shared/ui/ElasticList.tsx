@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react"
 import { cn } from "@/shared/utils"
 import { elasticDistance } from "./elastic-distance"
+import { SCROLL_EDGE_TOLERANCE } from "./scroll-top"
 
 const EDGE = 24
 const SLOP = 8
@@ -17,13 +18,25 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
     let direction = 0
     let frame = 0
     let distance = 0
+    let listening = false
+    function syncMove() {
+      if (!scroller) return
+      const edge =
+        scroller.scrollTop <= SCROLL_EDGE_TOLERANCE ||
+        scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= SCROLL_EDGE_TOLERANCE
+      const needed = Boolean(start) || edge
+      if (needed === listening) return
+      listening = needed
+      if (needed) scroller.addEventListener("touchmove", touchMove, { passive: false })
+      else scroller.removeEventListener("touchmove", touchMove)
+    }
 
     function reset() {
       start = null
       direction = 0
       if (frame) cancelAnimationFrame(frame)
       frame = 0
-      scroller?.removeEventListener("touchmove", touchMove)
+      syncMove()
       if (!element) return
       element.dataset.elasticList = "idle"
       element.style.removeProperty("transform")
@@ -40,11 +53,11 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
         return
       const touch = event.touches[0]
       if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
-      const top = scroller.scrollTop <= 1
-      const bottom = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1
+      const top = scroller.scrollTop <= SCROLL_EDGE_TOLERANCE
+      const bottom = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= SCROLL_EDGE_TOLERANCE
       if (!top && !bottom) return
       start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, top, bottom }
-      scroller.addEventListener("touchmove", touchMove, { passive: false })
+      syncMove()
     }
 
     function touchMove(event: TouchEvent) {
@@ -75,12 +88,15 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
         })
     }
 
+    syncMove()
+    scroller.addEventListener("scroll", syncMove, { passive: true })
     scroller.addEventListener("touchstart", touchStart, { passive: true })
     scroller.addEventListener("touchend", reset)
     scroller.addEventListener("touchcancel", reset)
     return () => {
       reset()
       scroller.removeEventListener("touchstart", touchStart)
+      scroller.removeEventListener("scroll", syncMove)
       scroller.removeEventListener("touchmove", touchMove)
       scroller.removeEventListener("touchend", reset)
       scroller.removeEventListener("touchcancel", reset)

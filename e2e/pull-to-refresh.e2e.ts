@@ -120,12 +120,41 @@ for (const { name, address, matches } of lists) {
       await end()
       expect(reads).toBe(initialReads + 1)
       await expect(list).toHaveAttribute("data-pull-to-refresh", "refreshing")
+
+      // Once the first refresh finishes, an entirely new gesture can refresh again.
+      release.resolve()
+      hold = false
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+      await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(original.y, 0)
+      await start()
+      await move(170)
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
+      await end()
+      await expect.poll(() => reads).toBe(initialReads + 2)
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+      await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(original.y, 0)
+
+      // Pulling upward from blank space at the bottom should bounce, not refresh.
+      const pane = page.locator('[data-scroll-restoration-id="page"]')
+      await pane.evaluate((element) => {
+        element.scrollTop = element.scrollHeight
+      })
+      const paneBounds = await pane.boundingBox()
+      const bottomOriginal = await content.boundingBox()
+      if (!paneBounds || !bottomOriginal) throw new Error("Missing pane or list")
+      const bottomY = paneBounds.y + paneBounds.height - 100
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: bottomY }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: bottomY - 130 }] })
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "bouncing")
+      expect((await content.boundingBox())?.y).toBeLessThan(bottomOriginal.y - 40)
+      await expect(list.locator("[data-slot=spinner]")).toHaveCount(0)
+      await end()
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+      expect(reads).toBe(initialReads + 2)
     } finally {
       release.resolve()
       await touch.detach()
     }
-    await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
-    await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(original.y, 0)
     await expect(page).toHaveURL(address)
   })
 }
@@ -153,6 +182,57 @@ test("messages and members bounce without moving their toolbar or refreshing", a
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
       await expect(content).toHaveAttribute("data-elastic-list", "idle")
       await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(rows.y, 0)
+      const pane = page.locator('[data-scroll-restoration-id="page"]')
+      await pane.evaluate((element) => {
+        element.scrollTop = element.scrollHeight
+      })
+      const paneBounds = await pane.boundingBox()
+      const bottomRows = await content.boundingBox()
+      if (!paneBounds || !bottomRows) throw new Error("Missing pane or rows")
+      const bottomY = paneBounds.y + paneBounds.height - 100
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: bottomY }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: bottomY - 130 }] })
+      await expect(content).toHaveAttribute("data-elastic-list", "pulling")
+      expect((await content.boundingBox())?.y).toBeLessThan(bottomRows.y - 40)
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+      await expect(content).toHaveAttribute("data-elastic-list", "idle")
+    }
+  } finally {
+    await touch.detach()
+  }
+})
+
+test("managed, official, schedule and all-admin event and post lists use the same pull gesture", async ({ page }) => {
+  await signIn(page, fixtures.admin)
+  await page.route("**/api/realtime/events", (route) => route.abort())
+  const touch = await page.context().newCDPSession(page)
+  try {
+    for (const [address, endpoint] of [
+      ["/admin/all-posts", "/api/v1/posts"],
+      ["/admin/all-events", "/api/v1/events"],
+      ["/events/manage", "/api/v1/events/managed"],
+      ["/admin/official-events/concerts", "/api/v1/events/managed"],
+      ["/admin/rehearsals", "/api/v1/events/rehearsal-schedule"]
+    ]) {
+      await page.goto(address)
+      const list = page.locator("[data-pull-to-refresh]")
+      const toolbar = page.locator("[data-list-toolbar]")
+      await expect(list).toBeVisible()
+      const bounds = await list.boundingBox()
+      const header = await toolbar.boundingBox()
+      if (!bounds || !header) throw new Error("Missing refreshable list or toolbar")
+      const x = bounds.x + bounds.width - 35
+      const y = Math.min(bounds.y + 5, 600)
+      const refreshed = page.waitForRequest(
+        (request) => new URL(request.url()).pathname === endpoint && request.method() === "GET"
+      )
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 160 }] })
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
+      expect((await toolbar.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+      await refreshed
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
     }
   } finally {
     await touch.detach()

@@ -4,13 +4,14 @@ import { Button } from "./base/button"
 import { Spinner } from "./base/spinner"
 import { toast } from "./base/toast"
 import { useUiLabels } from "./UiLabelsProvider"
-import { atScrollBottom, atScrollTop } from "./scroll-top"
+import { atScrollBottom, atScrollTop, SCROLL_EDGE_TOLERANCE } from "./scroll-top"
 import { elasticDistance } from "./elastic-distance"
 
 const THRESHOLD = 64
 const REFRESH_DISTANCE = 52
 const EDGE = 24
 const SLOP = 8
+const REFRESH_TIMEOUT = 15_000
 
 type Phase = "idle" | "pulling" | "armed" | "refreshing" | "bouncing"
 
@@ -42,18 +43,43 @@ export function PullToRefresh({
   async function refresh() {
     const element = ref.current
     if (!element || running.current || disabled) return
+    const pane = element.closest<HTMLElement>(".page-scroller")
+    // A refresh begins at the top. Do not let the changing list anchor the viewport partway down it.
+    const pinTop = pane && atScrollTop(element)
+    let scrolledAway = false
+    const trackScroll = () => {
+      if (pane && pane.scrollTop > 16) scrolledAway = true
+    }
+    if (pinTop) {
+      pane.style.overflowAnchor = "none"
+      pane.addEventListener("scroll", trackScroll, { passive: true })
+    }
     running.current = true
     setPhase("refreshing")
     paintPull(REFRESH_DISTANCE)
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
       if (!navigator.onLine) throw new Error("Offline")
       // Give the indicator a perceptible lifetime even when the cached network response is very fast.
-      await Promise.all([onRefresh(), new Promise((resolve) => setTimeout(resolve, 250))])
+      await Promise.race([
+        Promise.all([onRefresh(), new Promise((resolve) => setTimeout(resolve, 250))]),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Refresh timed out")), REFRESH_TIMEOUT)
+        })
+      ])
     } catch {
       if (ref.current === element) toast.add({ type: "error", title: labels.refreshFailed })
     } finally {
+      clearTimeout(timer)
       running.current = false
       paintPull(0)
+      if (pinTop) {
+        pane.removeEventListener("scroll", trackScroll)
+        if (ref.current === element) {
+          if (!scrolledAway) pane.scrollTop = 0
+          pane.style.removeProperty("overflow-anchor")
+        }
+      }
       if (ref.current === element) setPhase("idle")
     }
   }
@@ -65,14 +91,29 @@ export function PullToRefresh({
   useEffect(() => {
     const element = ref.current
     if (!element) return
+    // The page pane includes the blank gutter/spacer below a short or fully scrolled list.
+    const pane = element.closest<HTMLElement>(".page-scroller") ?? element
     let start: { x: number; y: number; id: number; top: boolean; bottom: boolean } | null = null
     let direction = 0
     let distance = 0
     let dragPhase: Phase = "idle"
     let frame = 0
+    let listening = false
 
-    function stopMove() {
-      element?.removeEventListener("touchmove", touchMove)
+    function syncMove() {
+      // Safari can latch a touch to native scrolling before a listener installed in touchstart
+      // is recognized. Keep the listener installed at the edges, but remove it during ordinary scrolling.
+      const edge =
+        pane.scrollTop <= SCROLL_EDGE_TOLERANCE ||
+        pane.scrollHeight - pane.clientHeight - pane.scrollTop <= SCROLL_EDGE_TOLERANCE
+      const needed = Boolean(start) || edge
+      if (needed === listening) return
+      listening = needed
+      if (needed) pane.addEventListener("touchmove", touchMove, { passive: false })
+      else pane.removeEventListener("touchmove", touchMove)
+    }
+
+    function cancelFrame() {
       if (frame) cancelAnimationFrame(frame)
       frame = 0
     }
@@ -81,19 +122,26 @@ export function PullToRefresh({
       start = null
       direction = 0
       distance = 0
-      stopMove()
+      cancelFrame()
+      syncMove()
       content.current?.removeAttribute("data-dragging")
-      if (!running.current && dragPhase !== "idle") {
+      if (!running.current) {
         paint(0)
-        setPhase("idle")
+        if (dragPhase !== "idle") setPhase("idle")
+        pane.style.removeProperty("overflow-anchor")
       }
       dragPhase = "idle"
     }
 
     function touchStart(event: TouchEvent) {
       reset()
-      if (!canPull() || event.touches.length !== 1 || !element) return
-      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))
+      if (!canPull() || event.touches.length !== 1 || !element?.getClientRects().length) return
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          "[data-list-toolbar], [data-slot=breadcrumb], input, textarea, select, button, [contenteditable=true]"
+        )
+      )
         return
       const touch = event.touches[0]
       // Keep the browser's left/right edge navigation gestures untouched.
@@ -102,8 +150,7 @@ export function PullToRefresh({
       const bottom = atScrollBottom(element)
       if (!top && !bottom) return
       start = { x: touch.clientX, y: touch.clientY, id: touch.identifier, top, bottom }
-      // Do not install a blocking touchmove listener for ordinary scrolling away from either edge.
-      element.addEventListener("touchmove", touchMove, { passive: false })
+      syncMove()
     }
 
     function touchMove(event: TouchEvent) {
@@ -127,6 +174,7 @@ export function PullToRefresh({
         }
         direction = Math.sign(dy)
         content.current?.setAttribute("data-dragging", "")
+        pane.style.overflowAnchor = "none"
       }
       event.preventDefault()
       distance = direction * elasticDistance(Math.max(0, direction * dy))
@@ -143,20 +191,26 @@ export function PullToRefresh({
         })
     }
 
-    function touchEnd() {
+    function touchEnd(event: TouchEvent) {
+      if (direction && event.cancelable) event.preventDefault()
       const shouldRefresh = direction > 0 && distance >= THRESHOLD && canPull()
       reset()
       if (shouldRefresh) refreshFromTouch()
     }
 
-    element.addEventListener("touchstart", touchStart, { passive: true })
-    element.addEventListener("touchend", touchEnd)
-    element.addEventListener("touchcancel", reset)
+    syncMove()
+    pane.addEventListener("scroll", syncMove, { passive: true })
+    pane.addEventListener("touchstart", touchStart, { passive: true })
+    pane.addEventListener("touchend", touchEnd, { passive: false })
+    pane.addEventListener("touchcancel", reset)
     return () => {
-      element.removeEventListener("touchstart", touchStart)
-      stopMove()
-      element.removeEventListener("touchend", touchEnd)
-      element.removeEventListener("touchcancel", reset)
+      pane.removeEventListener("touchstart", touchStart)
+      pane.removeEventListener("scroll", syncMove)
+      pane.removeEventListener("touchmove", touchMove)
+      cancelFrame()
+      pane.removeEventListener("touchend", touchEnd)
+      pane.removeEventListener("touchcancel", reset)
+      pane.style.removeProperty("overflow-anchor")
     }
   }, [])
 
