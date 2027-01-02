@@ -1,3 +1,4 @@
+import { MessageText } from "@/features/references"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
@@ -98,7 +99,11 @@ export function MessagesLayout() {
                                 unread && "text-foreground"
                               )}
                             >
-                              {conversation.preview ?? t("noMessages")}
+                              {conversation.preview ? (
+                                <MessageText text={conversation.preview} plain />
+                              ) : (
+                                t("noMessages")
+                              )}
                             </p>
                             {conversation.unreadCount ? (
                               <Badge className="h-5 min-w-5 px-1.5">

@@ -145,6 +145,7 @@ test("two members exchange Messages live", async () => {
   await expect(bubble(writing).getByRole("button", { name: "👍 1", pressed: false })).toBeVisible()
   await bubble(reading).getByRole("button", { name: "Reply", exact: true }).click()
   await expect(reading.getByText("Replying to")).toBeVisible()
+  await expect(reading.getByRole("textbox", { name: "Message", exact: true })).toBeFocused()
   const answer = `The north one ${Date.now()}`
   await reading.getByLabel("Message", { exact: true }).fill(answer)
   await expect(writing.getByText(/is typing…/)).toBeVisible()
@@ -178,10 +179,10 @@ test("a failed send keeps the text, and sending it again stores one Message unde
 
   await send(writing, text)
   await expect(writing.getByRole("alert")).toHaveText("Unable to send your message. Please try again.")
-  await expect(writing.getByLabel("Message", { exact: true })).toHaveValue(text)
+  await expect(writing.getByLabel("Message", { exact: true })).toHaveText(text)
   await writing.getByRole("button", { name: "Send message" }).click()
 
-  await expect(writing.getByLabel("Message", { exact: true })).toHaveValue("")
+  await expect(writing.getByLabel("Message", { exact: true })).toHaveText("")
   await expect(writing.getByRole("alert")).toHaveCount(0)
   await expect(timelineMessage(writing, text)).toHaveCount(1)
   expect(keys).toHaveLength(2)

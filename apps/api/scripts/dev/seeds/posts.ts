@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
+import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import type { JSONContent } from "@tiptap/core"
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { CURRENT_MEMBERS, SEED_USERS, type SeedDatabase, seedId } from "./data"
+import { demoMention, demoPostLink, linkNode, paragraph, textNode } from "./references"
 import { runSeed } from "./run"
 
 // Fictional announcements, not actual CSK event information.
@@ -262,8 +264,7 @@ export async function seedPosts(database: SeedDatabase) {
     let created = 0
     for (const [index, [title, introduction, items]] of ANNOUNCEMENTS.entries()) {
       const publishedAt = publishedDaysAgo(2 + (ANNOUNCEMENTS.length - 1 - index) * 18, index % 2 ? 30 : 0)
-      const paragraph = (text: string): JSONContent => ({ type: "paragraph", content: [{ type: "text", text }] })
-      const content: JSONContent[] = [paragraph(introduction)]
+      const content: JSONContent[] = [paragraph(textNode(introduction))]
       if (index % 5 !== 0) {
         if (index % 3 === 0) {
           content.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Inför nästa träff" }] })
@@ -271,17 +272,25 @@ export async function seedPosts(database: SeedDatabase) {
         content.push({
           type: index % 3 === 0 ? "orderedList" : "bulletList",
           ...(index % 3 === 0 ? { attrs: { start: 1, type: null } } : {}),
-          content: items.map((text) => ({ type: "listItem", content: [paragraph(text)] }))
+          content: items.map((text) => ({ type: "listItem", content: [paragraph(textNode(text))] }))
         })
       } else {
-        content.push(paragraph(items.join(" ")))
+        content.push(paragraph(textNode(items.join(" "))))
       }
       if (index % 7 === 0)
         content.push({
           type: "paragraph",
           content: [{ type: "text", text: "Fiktivt exempel i demomiljön.", marks: [{ type: "italic" }] }]
         })
-      const body: JSONContent = { type: "doc", content }
+      if (title === "Stämföräldrar: närvaron inför terminsslutet") {
+        const secretary = await demoMention(tx, "csk-seed-singer-013")
+        const meeting = await demoPostLink(tx, seedId("post:Föräldramötet samlar Stämföräldrarna"))
+        if (secretary)
+          content.push(paragraph(textNode("Frågor om sammanställningen? Kontakta "), secretary, textNode(".")))
+        if (meeting) content.push(paragraph(textNode("Se även "), linkNode(meeting, meeting), textNode(".")))
+      }
+      const body = postDocument.normalize({ type: "doc", content })
+      if (!body) throw new Error(`Invalid demo Post: ${title}`)
       const rows = await tx
         .insert(post)
         .values({

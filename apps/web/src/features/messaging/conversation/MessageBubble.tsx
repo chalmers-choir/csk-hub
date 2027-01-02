@@ -1,3 +1,4 @@
+import { MessageText } from "@/features/references"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Message, MessageContent } from "@/shared/ui/base/message"
 import { formatMessageSentAt } from "../message-timestamp"
@@ -49,7 +50,9 @@ export function MessageBubble({
             {replyToSequence !== null && (
               <QuotedMessage original={message.original} onJump={() => onJump(replyToSequence)} />
             )}
-            <p className="whitespace-pre-wrap wrap-break-word">{message.text}</p>
+            <p className="whitespace-pre-wrap wrap-break-word">
+              <MessageText text={message.text} />
+            </p>
           </div>
           <MessageActions message={message} conversationId={conversationId} onReply={onReply} />
         </div>

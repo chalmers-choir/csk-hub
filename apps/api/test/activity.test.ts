@@ -1,8 +1,10 @@
+import { mentionToken } from "@csk-hub/shared/features/references"
 import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase, skipWithout } from "@test/database"
 import { captureLogs } from "@test/logs"
+import { mentioning } from "@test/mentions"
 import { connectTestRedis, testRedisUrl } from "@test/redis"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
@@ -73,10 +75,10 @@ if (!database || !redis) {
   const { MAX_DELIVERY_ATTEMPTS, dispatchActivity, nextActivityDelay, pendingActivityStats, pruneActivity } =
     await import("@/core/realtime/dispatch")
   const { startActivityWorker } = await import("@/core/realtime/worker")
-  const { conversationActivityPolicy } = await import("@/features/messaging/activity")
+  const { activityPolicy } = await import("@/api/activity-policy")
   const connectBroker = () => connectActivityBroker(testRedisUrl)
-  /** What the host gives outbox delivery: this database, Messaging's policy and local Redis. */
-  const outbox = { database: testDatabase.db, policy: conversationActivityPolicy, connectBroker }
+  /** What the host gives outbox delivery: this database, the application's policy and local Redis. */
+  const outbox = { database: testDatabase.db, policy: activityPolicy, connectBroker }
   // Streams and acknowledgements go through the real API, signed in through Better Auth.
   const { createApiHarness, testOrigin } = await import("@test/api")
   const harness = createApiHarness(testDatabase, { override: (host) => ({ ...host, connectBroker }) })
@@ -137,6 +139,62 @@ if (!database || !redis) {
     if (!row) throw new Error("Expected a Message delivery")
     return row
   }
+
+  test("a mention replaces the Message's notification, and is stored only in the encrypted text", async () => {
+    const { sender, recipient, sent } = await direct()
+    await testDatabase.db.delete(activityDelivery)
+    const token = mentionToken(recipient.userId)
+    const input = {
+      conversationId: sent.conversationId,
+      text: `${token} ${token}`,
+      idempotencyKey: crypto.randomUUID()
+    }
+    await identity.run(sender, () => sendMessage(input))
+    await identity.run(sender, () => sendMessage(input))
+
+    const rows = await testDatabase.db.select().from(activityDelivery)
+    expect(rows.filter(({ userId }) => userId === recipient.userId)).toHaveLength(1)
+    expect(JSON.stringify(rows)).not.toContain(token)
+    expect(rows.map(({ body }) => body)).toEqual([null, null])
+    const { body, change } = await activityPolicy.withContent(testDatabase.db, await messageDelivery(recipient.userId))
+    expect(body).toEndWith(" nämnde dig")
+    expect(change.toast?.description).toBe(body ?? undefined)
+  })
+
+  test("a notification shows names and words where the Message holds IDs", async () => {
+    const { sender, recipient, sent } = await direct()
+    await testDatabase.db.delete(activityDelivery)
+    const eventLink = `${env.APP_ORIGIN}/events/${crypto.randomUUID()}`
+    const text = `@[todo] ask ${mentionToken(sender.userId)} about ${eventLink}, or ${mentionToken(crypto.randomUUID())}`
+    await identity.run(sender, () =>
+      sendMessage({ conversationId: sent.conversationId, text, idempotencyKey: crypto.randomUUID() })
+    )
+
+    const [author] = await testDatabase.db.select().from(user).where(eq(user.id, sender.userId))
+    const { body } = await activityPolicy.withContent(testDatabase.db, await messageDelivery(recipient.userId))
+    expect(body).toBe(`@[todo] ask @${author?.name} about [Evenemang], or Okänd medlem`)
+  })
+
+  test("a Message can mention another member without delivering outside the Conversation", async () => {
+    const { sender, recipient, sent } = await direct()
+    const outsider = await singer()
+    await testDatabase.db.update(user).set({ username: "other-member" }).where(eq(user.id, outsider.userId))
+    await testDatabase.db.delete(activityDelivery)
+    const text = `Ask ${mentionToken(outsider.userId)}`
+    const send = () => sendMessage({ conversationId: sent.conversationId, text, idempotencyKey: crypto.randomUUID() })
+    const result = await identity.run(sender, send)
+    const rows = await testDatabase.db.select().from(activityDelivery)
+    expect(rows.every(({ userId }) => userId !== outsider.userId)).toBe(true)
+    const { body } = await activityPolicy.withContent(testDatabase.db, await messageDelivery(recipient.userId))
+    expect(body).toBe("Ask @other-member")
+    const [stored] = await testDatabase.db.select().from(message).where(eq(message.id, result.id))
+    expect(stored.text).not.toContain(outsider.userId)
+    expect(stored.text).not.toContain("other-member")
+    const { getConversationPage } = await import("@/features/messaging/read-models/conversation/query")
+    await expect(
+      identity.run(outsider, () => getConversationPage(messaging, { conversationId: sent.conversationId }))
+    ).rejects.toMatchObject({ kind: "conversation-view-forbidden" })
+  })
 
   async function makePushDue() {
     await testDatabase.db
@@ -723,6 +781,31 @@ if (!database || !redis) {
       expect(
         (await testDatabase.db.select().from(activityDelivery)).filter((row) => row.change.kind === "posts.changed")
       ).toHaveLength(2)
+    })
+
+    test("a delayed mention cannot reveal a recalled Post", async () => {
+      const author = await singer()
+      const reader = await singer()
+      const content = {
+        title: "Recalled announcement",
+        body: mentioning(reader.userId),
+        publisherGroupId: null,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
+        audienceAll: true,
+        targets: []
+      }
+      const post = await createPost(testDatabase.db, { authorId: author.userId, content, publish: true })
+      const [notice] = await testDatabase.db
+        .select()
+        .from(activityDelivery)
+        .where(eq(activityDelivery.userId, reader.userId))
+      expect(await activityPolicy.canDeliver(testDatabase.db, notice)).toBe(true)
+      await unpublishPost(testDatabase.db, post.id)
+      expect(await activityPolicy.canDeliver(testDatabase.db, notice)).toBe(false)
+      await makePushDue()
+      await dispatchActivity(outbox)
+      expect(push).not.toHaveBeenCalled()
     })
 
     test("recipient search treats wildcard characters and backslashes literally", async () => {

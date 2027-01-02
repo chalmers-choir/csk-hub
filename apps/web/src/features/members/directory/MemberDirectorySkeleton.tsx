@@ -8,7 +8,10 @@ export function MemberDirectorySkeleton() {
         <Skeleton className="h-8 w-44" />
         <Skeleton className="h-[42px] w-[74px] shrink-0 rounded-lg" />
       </div>
-      <Skeleton className="h-9 w-full" />
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-9 flex-1" />
+        <Skeleton className="h-9 w-16 shrink-0 rounded-3xl" />
+      </div>
       <div className="divide-y divide-border border-y border-border">
         {Array.from({ length: 8 }, (_, index) => (
           <div key={index} className="flex items-center gap-4 py-2">

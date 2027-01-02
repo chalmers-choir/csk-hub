@@ -1,4 +1,5 @@
 import { useTranslations } from "@/core/i18n/translations"
+import { MessageText } from "@/features/references"
 import type { Conversation } from "../queries"
 
 /** The Message a reply answers. Pressing it goes there. */
@@ -20,7 +21,9 @@ export function QuotedMessage({
       {original ? (
         <>
           <strong>{original.authorName ?? t("erasedMember")}</strong>
-          <span className="line-clamp-2">{original.snippet}</span>
+          <span className="line-clamp-2">
+            <MessageText text={original.snippet} plain />
+          </span>
         </>
       ) : (
         t("originalMissing")

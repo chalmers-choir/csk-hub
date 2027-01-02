@@ -1,18 +1,17 @@
 import { signalTyping } from "@csk-hub/api-client"
 import { TYPING_INTERVAL_MS } from "@csk-hub/shared/core/realtime/events"
 import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
-import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { ArrowUpIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { MessageText } from "@/features/references"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { Textarea } from "@/shared/ui/base/textarea"
+import { MessageField } from "../composer/MessageField"
 import { sendMessageMutation } from "../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
-import { submitOnEnter } from "../composer/submit-on-enter"
 import type { Conversation } from "../queries"
 import { FieldError } from "@/shared/ui/base/field"
 
@@ -44,7 +43,8 @@ export function MessageComposer({
   // API has already used the key for another one.
   const form = useAppForm({
     defaultValues: { text: "" },
-    onSubmit: ({ value }) =>
+    onSubmit: ({ value }) => {
+      if (!value.text.trim() || pending) return
       send.mutate(
         { conversationId, idempotencyKey, text: value.text, replyToSequence: reply?.sequence },
         {
@@ -64,6 +64,7 @@ export function MessageComposer({
           }
         }
       )
+    }
   })
 
   if (readOnly) return <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
@@ -79,7 +80,7 @@ export function MessageComposer({
       {reply && (
         <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-l-2 border-primary bg-muted px-3 py-1">
           <p className="min-w-0 truncate text-sm">
-            <strong>{t("replying")}</strong> {reply.text}
+            <strong>{t("replying")}</strong> <MessageText text={reply.text} plain />
           </p>
           <Button
             type="button"
@@ -96,21 +97,18 @@ export function MessageComposer({
       <div className="relative">
         <form.Field name="text">
           {(field) => (
-            <Textarea
-              name={field.name}
+            <MessageField
               value={field.state.value}
-              onChange={(event) => {
-                field.handleChange(event.target.value)
-                if (event.target.value.trim()) typing()
+              onChange={(text) => {
+                field.handleChange(text)
+                if (text.trim()) typing()
               }}
               onBlur={field.handleBlur}
               // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
               className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"
               aria-label={t("messageLabel")}
               placeholder={t("messagePlaceholder")}
-              required
-              maxLength={MAX_MESSAGE_BODY_LENGTH}
-              onKeyDown={(event) => submitOnEnter(event, pending)}
+              sendOnEnter
             />
           )}
         </form.Field>

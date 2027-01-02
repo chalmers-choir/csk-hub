@@ -6,7 +6,7 @@ import {
   type RehearsalKind,
   type RsvpAnswer
 } from "@csk-hub/shared/features/events/model"
-import { and, asc, desc, eq, gt, isNull, lte, ne, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, type SQL } from "drizzle-orm"
 import { SELF_REPORT_DAYS } from "@/core/authz/attendance-policies"
 import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -149,7 +149,12 @@ type VisibleEvent = Awaited<ReturnType<typeof visibleTo>>[number]
 async function readEvents(
   database: Database,
   { viewer: { userId }, when, type }: Calendar,
-  { period, after, limit }: { period: SQL | undefined; after?: CalendarCursor | null; limit?: number }
+  {
+    period,
+    after,
+    limit,
+    snapshot
+  }: { snapshot?: boolean; period: SQL | undefined; after?: CalendarCursor | null; limit?: number }
 ) {
   const rows = database
     .select({
@@ -188,7 +193,7 @@ async function readEvents(
       )
     )
     .orderBy(when === "recent" ? desc(event.startsAt) : asc(event.startsAt), asc(event.title), asc(event.id))
-    .for("share", { of: event })
+  if (!snapshot) rows.for("share", { of: event })
 
   return limit === undefined ? rows : rows.limit(limit)
 }
@@ -261,4 +266,19 @@ function cursorOf(row: EventRow): CalendarCursor {
 
 function earlier(a: string, b: string) {
   return a < b ? a : b
+}
+
+/** In a read-only snapshot, apply the calendar's visibility to a fixed selection, past and future. */
+export async function referencedEvents(database: Database, viewer: Calendar["viewer"], ids: string[]) {
+  const facts = await getGroupAuthorizationFacts(database, viewer.userId)
+  const calendar: Calendar = { viewer, facts, now: new Date(), when: "upcoming", type: undefined }
+  const rows = await readEvents(database, calendar, { period: inArray(event.id, ids), snapshot: true })
+  return (await visibleTo(database, calendar, rows)).map(({ item }) => ({
+    id: item.id,
+    title: item.title,
+    type: item.type,
+    status: item.status,
+    startsAt: item.startsAt.toISOString(),
+    allDay: item.allDay
+  }))
 }

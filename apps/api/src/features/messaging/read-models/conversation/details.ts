@@ -23,7 +23,7 @@ export async function messageDetails<T extends { id: string; replyToSequence: nu
   const previews = new Map(
     originals.map(({ sequence, text, authorName }) => [
       sequence,
-      { authorName, snippet: messageSnippet(decryptMessageText({ conversationId, sequence }, text), 120) }
+      { authorName, snippet: quote(decryptMessageText({ conversationId, sequence }, text)) }
     ])
   )
   const reactions = messages.length
@@ -53,4 +53,9 @@ export async function messageDetails<T extends { id: string; replyToSequence: nu
     original: row.replyToSequence ? (previews.get(row.replyToSequence) ?? null) : null,
     reactions: (byMessage.get(row.id) ?? []).map(({ emoji, count, mine }) => ({ emoji, count, mine }))
   }))
+}
+
+/** The start of a quoted Message, without the half of a mention that the cut may leave. */
+function quote(text: string) {
+  return messageSnippet(text, 120).replace(/@\[[^\]]*…$/u, "…")
 }

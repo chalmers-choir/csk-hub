@@ -25,6 +25,6 @@ export const timelineTopClass = "flex flex-col px-4 pt-4 max-md:pt-[calc(max(0.5
 
 /** The home indicator's room below the composer, dropped while typing: on a phone the keyboard then covers it. */
 export const composerClass =
-  "max-md:px-3 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:has-[textarea:focus]:pb-2 md:px-4 md:pb-4"
+  "max-md:px-3 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:has-[[contenteditable=true]:focus]:pb-2 md:px-4 md:pb-4"
 
 export const paneClass = "min-h-0 flex-1"

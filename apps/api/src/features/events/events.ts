@@ -31,7 +31,7 @@ import {
 } from "@/core/db/schema/events"
 import { listGroupNames, lockGroupForReference } from "@/features/org-structure"
 import { RuleViolation, runEventCommand, optionalText as text } from "./operation"
-import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
+import { eventRefreshRecipients, queueEventRefresh, queueEventMentions } from "./refresh"
 import { type RegistrationQuestionInput, saveRegistrationQuestions } from "./registrations/questions"
 import { countConfirmed, fillFreedPlaces, lockRegistrationEvent } from "./registrations/queue"
 
@@ -123,10 +123,18 @@ export function createEvent(
  * What the Event already had is kept even if it has been archived since: its Location, its
  * Organiser group and its Target groups. Anything newly chosen must be active.
  */
-export function updateEvent(database: Database, { eventId, ...input }: EventInput & { eventId: string }) {
+export function updateEvent(
+  database: Database,
+  { eventId, actorId, ...input }: EventInput & { eventId: string; actorId?: string }
+) {
   return runEventCommand(database, async (tx) => {
     const [current] = await tx
-      .select({ locationId: event.locationId, organiserGroupId: event.organiserGroupId })
+      .select({
+        locationId: event.locationId,
+        organiserGroupId: event.organiserGroupId,
+        description: event.description,
+        status: event.status
+      })
       .from(event)
       .where(eq(event.id, eventId))
       .for("update")
@@ -152,7 +160,13 @@ export function updateEvent(database: Database, { eventId, ...input }: EventInpu
       await saveRegistrationQuestions(tx, eventId, input.registration?.questions ?? [])
       await fillFreedPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
     }
-    await queueEventRefresh(tx, [...previousReaders, ...(await eventRefreshRecipients(tx, selection))])
+    const readers = await eventRefreshRecipients(tx, selection)
+    if (current.status === "Published" && actorId) {
+      const { title, description } = values
+      const edited = { id: eventId, title, description, previous: current.description }
+      await queueEventMentions(tx, edited, { actorId, readers })
+    }
+    await queueEventRefresh(tx, [...previousReaders, ...readers])
   })
 }
 

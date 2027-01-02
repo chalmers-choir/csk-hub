@@ -44,7 +44,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const [reply, setReply] = useState<number>()
   const receipt = latestReceipt(conversation)
   const first = conversation.messages[0]
-
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
 
@@ -112,7 +111,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                           conversation.canSend
                             ? () => {
                                 setReply(item.sequence)
-                                screen.current?.querySelector("textarea")?.focus()
+                                screen.current?.querySelector<HTMLElement>("[role=textbox]")?.focus()
                               }
                             : undefined
                         }

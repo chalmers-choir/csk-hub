@@ -56,7 +56,7 @@ export function PostAudience({
           {label}
         </Badge>
       ))}
-      {audienceMembership ? <AudienceMembership value={audienceMembership} /> : null}
+      {audienceMembership ? <AudienceMembership value={audienceMembership} compact /> : null}
     </div>
   )
 }

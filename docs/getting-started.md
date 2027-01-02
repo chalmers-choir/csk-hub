@@ -72,6 +72,7 @@ The API logs which optional features are on when it starts.
   - _Kubbturnering_ is Cancelled and keeps its roster.
   - _Bastukalas_ starts from what you last wrote about food: sign up as `medlem`.
 - **Messages:** Direct and Group Conversations between the demo accounts, some unread.
+- **References:** member mentions and links to related Posts and Events, in each of the three content areas.
 
 Recent events expose the attendance workflow; historical
 attendance remains accessible from their event pages.

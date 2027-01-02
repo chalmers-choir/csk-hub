@@ -26,7 +26,7 @@ Notify from the feature's server-side write path, and keep these rules:
 - Write the text in each recipient's Language ([ADR 0004](../adr/0004-member-locale-default-with-browser-overrides.md)): group recipients by their locale and send each group its own body.
 - Set `url` to the item's permalink and `tag` to `<feature>:<id>`.
 
-Before notifying on an event the product treats as silent, such as editing or republishing a Post, get the team’s agreement in the issue or PR.
+Before notifying on an event the product treats as silent, such as editing a Post without a new [mention](#mentions) or republishing it, get the team’s agreement in the issue or PR.
 
 ## Sending directly
 
@@ -122,3 +122,18 @@ that sends notifications never does.
 ## Finding subscribed Users
 
 `listUsersWithActiveSubscriptions(database, search)` returns up to 25 active Users with active subscriptions, filtered by name or email. It is intended for an authorized recipient picker. Keep its result inside server-authorized feature flows because it exposes User names and email addresses.
+
+## Mentions
+
+`queueMentions` in `core/realtime/mentions.ts` tells readers that a Post or an Event mentions them. The feature
+passes only those who may read it, and delivery checks that again, for every notification that links to a Post or
+an Event.
+
+- **A first publication** notifies the mentioned readers, in place of the ordinary notice if they would get one.
+- **An edit** of something published notifies only the newly mentioned.
+- **A Draft, a recall and a republication** notify nobody about mentions. Neither does a mention of oneself.
+- **A Post's notice** names its author only for a personal Post that the author saved. A Group's Post never says who
+  wrote it, and an Event's notice names only the Event.
+- **A Message** tells a mentioned participant that they were mentioned, in place of its text. In other
+  notifications a mention shows a name, and a link to a Post or an Event shows only which of the two it is. Both are
+  worked out on delivery, so the outbox holds neither.
