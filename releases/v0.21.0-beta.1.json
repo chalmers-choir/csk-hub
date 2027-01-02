@@ -1,0 +1,69 @@
+{
+  "version": "0.21.0-beta.1",
+  "date": "2027-01-02",
+  "locales": {
+    "en": {
+      "summary": "A smoother Hub experience, with more responsive messages, profile pictures, date pickers and settings.",
+      "changes": [
+        {
+          "title": "Messages and profile pictures",
+          "description": "Messages appear immediately in full colour when sent. Direct chats show member avatars, cached pictures no longer flash initials, and zoomed profile photos become sharper without going blank."
+        },
+        {
+          "title": "More responsive settings",
+          "description": "Notifications loads independently of other settings. Username and voice capability edits give immediate feedback, and the account menu's online indicator stays with your avatar."
+        },
+        {
+          "title": "Polished interactions",
+          "description": "Jump straight to a year in date pickers, hold anywhere on a comment to open its actions, and enjoy subtle motion when using buttons, switches and dialogs."
+        },
+        {
+          "title": "Discussion moderation",
+          "description": "Only authorized organizational managers and administrators can moderate other members' comments; authors can still manage their own."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "En smidigare Hub med snabbare upplevda meddelanden, profilbilder, datumväljare och inställningar.",
+      "changes": [
+        {
+          "title": "Meddelanden och profilbilder",
+          "description": "Meddelanden visas direkt i full färg när de skickas. Direktkonversationer visar medlemmarnas profilbilder, redan laddade bilder blinkar inte längre till med initialer och inzoomade profilbilder blir skarpare utan att försvinna."
+        },
+        {
+          "title": "Smidigare inställningar",
+          "description": "Notiser laddas oberoende av andra inställningar. Ändringar av användarnamn och stämmor ger direkt återkoppling, och kontomenyns onlineindikator följer din profilbild."
+        },
+        {
+          "title": "Förfinade interaktioner",
+          "description": "Hoppa direkt till ett år i datumväljaren, håll var som helst på en kommentar för att öppna dess meny och ta del av diskreta animationer i knappar, reglage och dialoger."
+        },
+        {
+          "title": "Moderering av diskussioner",
+          "description": "Endast behöriga organisationsföreträdare och administratörer kan moderera andra medlemmars kommentarer. Författare kan fortfarande hantera sina egna."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Ein flüssigerer Hub mit reaktionsschnelleren Nachrichten, Profilbildern, Datumsauswahl und Einstellungen.",
+      "changes": [
+        {
+          "title": "Nachrichten und Profilbilder",
+          "description": "Gesendete Nachrichten erscheinen sofort in voller Farbe. Direktchats zeigen Profilbilder, bereits geladene Bilder blitzen nicht mehr als Initialen auf und vergrößerte Profilfotos werden schärfer, ohne zu verschwinden."
+        },
+        {
+          "title": "Reaktionsschnellere Einstellungen",
+          "description": "Benachrichtigungen laden unabhängig von anderen Einstellungen. Änderungen von Benutzernamen und Stimmfähigkeiten werden sofort angezeigt, und die Online-Anzeige bleibt am Profilbild."
+        },
+        {
+          "title": "Verfeinerte Interaktionen",
+          "description": "Springe bei der Datumsauswahl direkt zu einem Jahr, halte einen Kommentar an beliebiger Stelle gedrückt, um seine Aktionen zu öffnen, und nutze dezente Animationen bei Schaltflächen, Schaltern und Dialogen."
+        },
+        {
+          "title": "Moderation von Diskussionen",
+          "description": "Nur berechtigte Organisationsverantwortliche und Administratoren können Kommentare anderer Mitglieder moderieren. Verfasser können ihre eigenen weiterhin verwalten."
+        }
+      ]
+    }
+  }
+}
