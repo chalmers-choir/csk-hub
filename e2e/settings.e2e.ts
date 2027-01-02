@@ -1,7 +1,7 @@
 import { createECDH, randomBytes } from "node:crypto"
 import { expect, type Page } from "@playwright/test"
 import { E2E_PASSWORD } from "./fixtures"
-import { chooseLocale, holdBack, signIn, sql, submitLogin, submitRateLimited } from "./support"
+import { addSection, chooseLocale, holdBack, signIn, sql, submitLogin, submitRateLimited } from "./support"
 import { totp } from "./totp"
 import { test } from "./user-fixtures"
 
@@ -35,6 +35,169 @@ test("a member changes language in settings, and it stays after signing out and 
     submit: "Logga in"
   })
   await expect(page.getByRole("heading", { level: 1, name: `Hallo ${polyglot.name.split(" ")[0]}` })).toBeVisible()
+})
+
+test("editing and saving a username reveals the updated handle without a visible success banner", async ({
+  page,
+  users
+}) => {
+  const member = await users.create("Username editor")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, member)
+  await page.goto("/me/settings")
+  const row = page
+    .locator("dt")
+    .filter({ hasText: /^Username$/ })
+    .locator("..")
+  await expect(row.getByText(`@${member.username}`)).toBeVisible()
+  await row.getByRole("button", { name: "Edit", exact: true }).click()
+  const input = row.getByRole("textbox", { name: "Username" })
+  await expect(input).toBeVisible()
+  await expect(row.locator("[data-reveal-motion]")).toHaveAttribute("data-reveal-motion", "enabled")
+  const next = `updated${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`
+  await input.fill(next)
+  const save = row.getByRole("button", { name: "Save username" })
+  await expect(save).toBeEnabled()
+  const rejected = Promise.withResolvers<void>()
+  await page.route(
+    "**/api/auth/update-user",
+    async (route) => {
+      await rejected.promise
+      await route.fulfill({ status: 400, json: { code: "USERNAME_IS_ALREADY_TAKEN" } })
+    },
+    { times: 1 }
+  )
+  try {
+    await save.click()
+    await expect(row.getByText(`@${next}`)).toBeVisible()
+    await expect(input).toHaveCount(0)
+    expect((await sql('select username from "user" where id=$1', [member.id])).rows[0]?.username).toBe(member.username)
+  } finally {
+    rejected.resolve()
+  }
+  await expect(row.getByText("Unable to update your username right now. Please try again.")).toBeVisible()
+  await expect(input).toHaveValue(next)
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(row.getByText(`@${next}`)).toBeVisible()
+  await expect(row.getByRole("textbox", { name: "Username" })).toHaveCount(0)
+  await expect(row.locator("[data-reveal-motion]")).toHaveAttribute("data-reveal-motion", "enabled")
+  await expect(row.getByRole("status")).toHaveText("Username updated.")
+  await expect(row.getByRole("status")).toHaveClass(/sr-only/)
+  await expect(row.getByRole("alert")).toHaveCount(0)
+  for (const name of ["Security", "Profile"]) {
+    await page.getByRole("tab", { name, exact: true }).click()
+    const panel = page.getByRole("tabpanel", { name, exact: true })
+    await expect(panel).toBeVisible()
+    await expect(panel.locator(":scope > [data-reveal-motion]")).toHaveAttribute("data-reveal-motion", "enabled")
+  }
+  await expect(row.getByText(`@${next}`)).toBeVisible()
+  await page.reload()
+  await expect(row.getByText(`@${next}`)).toBeVisible()
+})
+
+test("voice settings remain read-only until editing and immediately show a saved choice with rollback on error", async ({
+  page,
+  users
+}) => {
+  test.setTimeout(60_000)
+  const member = await users.create("Voice setting singer")
+  const { rows } = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [
+    `KK${crypto.randomUUID().slice(0, 8)}`
+  ])
+  const choirId = rows[0].id
+  await sql("insert into choir (group_id) values ($1)", [choirId])
+  const sectionId = await addSection(choirId, "B")
+  await sql(
+    `with placement as (
+       insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01') returning id
+     )
+     insert into voice_period (placement_id, start_date, section_id, voice)
+     select id, '2020-01-01', $3, 'B2' from placement`,
+    [member.id, choirId, sectionId]
+  )
+  await sql("insert into voice_capability (user_id, voice) values ($1, 'B2') on conflict do nothing", [member.id])
+  const failed = Promise.withResolvers<void>()
+  const saved = Promise.withResolvers<void>()
+  const path = `**/api/v1/members/${member.id}/profile`
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page, member)
+    await page.goto("/me/settings")
+    const card = page.getByRole("region", { name: "Can sing", exact: true })
+    const edit = card.getByRole("button", { name: "Edit", exact: true })
+    const a1 = card.getByRole("checkbox", { name: "A1", exact: true })
+    const b2 = card.getByRole("checkbox", { name: "B2", exact: true })
+    const save = card.getByRole("button", { name: "Save", exact: true })
+    await expect(card.getByRole("checkbox")).toHaveCount(0)
+    await expect(card.getByText("B2: can sing", { exact: true })).toBeVisible()
+    await expect(card.getByText("A1: not reported", { exact: true })).toBeVisible()
+    await edit.click()
+    await expect(b2).toBeChecked()
+    await expect(b2).toBeDisabled()
+    await a1.click()
+    await card.getByRole("button", { name: "Cancel" }).click()
+    await expect(card.getByText("A1: not reported", { exact: true })).toBeVisible()
+
+    await edit.click()
+    await a1.click()
+    await page.route(path, async (route) => {
+      if (route.request().method() !== "PUT") return route.continue()
+      await failed.promise
+      await route.fulfill({ status: 500, json: {} })
+    })
+    await save.click()
+    await expect(card.getByText("A1: can sing", { exact: true })).toBeVisible()
+    await expect(card.getByRole("checkbox")).toHaveCount(0)
+    expect((await sql("select voice from voice_capability where user_id=$1", [member.id])).rows).toEqual([
+      { voice: "B2" }
+    ])
+    failed.resolve()
+    await expect(card.getByText("Your profile could not be saved. Please try again.")).toBeVisible()
+    await expect(a1).toBeChecked()
+    await expect(b2).toBeDisabled()
+    await card.getByRole("button", { name: "Cancel" }).click()
+    await expect(card.getByText("A1: not reported", { exact: true })).toBeVisible()
+    await page.unroute(path)
+
+    await edit.click()
+    await a1.click()
+    await page.route(path, async (route) => {
+      if (route.request().method() === "PUT") await saved.promise
+      await route.continue()
+    })
+    await save.click()
+    await expect(card.getByText("A1: can sing", { exact: true })).toBeVisible()
+    await expect(card.getByText("B2: can sing", { exact: true })).toBeVisible()
+    await expect(card.getByRole("checkbox")).toHaveCount(0)
+    saved.resolve()
+    await expect(edit).toBeEnabled()
+    await expect(card.getByText("Your profile has been saved.")).toHaveCount(0)
+    await expect
+      .poll(async () =>
+        (await sql("select voice from voice_capability where user_id=$1 order by voice", [member.id])).rows.map(
+          (row) => row.voice
+        )
+      )
+      .toEqual(["A1", "B2"])
+    await page.reload()
+    await expect(card.getByText("A1: can sing", { exact: true })).toBeVisible()
+    await expect(card.getByText("B2: can sing", { exact: true })).toBeVisible()
+  } finally {
+    failed.resolve()
+    saved.resolve()
+    await sql("delete from choir_placement where choir_id=$1", [choirId])
+    await sql(
+      `with removed as (delete from section where group_id=$1 returning group_id)
+       delete from "group" where id in (select group_id from removed)`,
+      [sectionId]
+    )
+    await sql(
+      `with removed as (delete from choir where group_id=$1 returning group_id)
+       delete from "group" where id in (select group_id from removed)`,
+      [choirId]
+    )
+  }
 })
 
 test("read receipts are an account preference, not an inbox control", async ({ page, users }) => {

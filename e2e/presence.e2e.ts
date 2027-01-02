@@ -2,6 +2,56 @@ import { expect } from "@playwright/test"
 import { fixtures, signIn } from "./support"
 import { test } from "./user-fixtures"
 
+test("the own-online indicator stays on the avatar when opening and closing its menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, fixtures.author)
+  await page.goto("/me")
+  const button = page.getByRole("button", { name: "My account", exact: true })
+  const panel = page.getByRole("dialog", { name: "My account" })
+  const indicator = page.locator("[data-self-online]")
+  let lookups = 0
+  page.on("request", (request) => {
+    if (request.url().endsWith("/presence/lookup")) lookups++
+  })
+  const checkAnchored = async () => {
+    await expect(indicator).toHaveCount(1)
+    await expect(indicator).toBeVisible()
+    await expect
+      .poll(() =>
+        indicator.evaluate((dot) => {
+          const parent = dot.parentElement?.getBoundingClientRect()
+          const bounds = dot.getBoundingClientRect()
+          return Boolean(
+            parent && Math.abs(parent.right - bounds.right - 2) < 1 && Math.abs(parent.bottom - bounds.bottom - 2) < 1
+          )
+        })
+      )
+      .toBe(true)
+  }
+  await expect(button.locator("[data-self-online]")).toBeVisible()
+  await expect(button).toHaveAccessibleDescription("Online")
+  await checkAnchored()
+  await button.click()
+  await expect(panel.locator("[data-self-online]")).toBeVisible()
+  await expect(panel).toHaveAccessibleDescription("Online")
+  await checkAnchored()
+  await page.context().setOffline(true)
+  await expect(panel.locator("[data-self-online]")).toHaveCount(0)
+  await expect(panel).not.toHaveAttribute("aria-description", "Online")
+  await page.context().setOffline(false)
+  await checkAnchored()
+  // Escape and a tap outside use the same reverse avatar morph.
+  await page.keyboard.press("Escape")
+  await expect(button.locator("[data-self-online]")).toBeVisible()
+  await checkAnchored()
+  await button.click()
+  await expect(panel).toBeVisible()
+  await page.mouse.click(370, 600)
+  await expect(button.locator("[data-self-online]")).toBeVisible()
+  await checkAnchored()
+  expect(lookups).toBe(0)
+})
+
 test("members can see who is online but only an Admin sees the last sign-in", async ({ page, browser, users }) => {
   test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Online presence needs Redis.")
   const member = await users.create("Online Olivia")

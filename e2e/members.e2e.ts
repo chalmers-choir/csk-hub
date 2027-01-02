@@ -255,16 +255,22 @@ test("a member edits their own voices and sees them on their profile", async ({ 
   await page.getByRole("main").getByRole("link", { name: "Account settings" }).click()
   await expect(page).toHaveURL(/\/me\/settings$/)
   await expect(page.getByText(alto.email)).toBeVisible()
-  const voice = page.getByRole("checkbox", { name: "A2" })
+  const card = page.getByRole("region", { name: "Can sing", exact: true })
+  await expect(card.getByRole("checkbox")).toHaveCount(0)
+  await card.getByRole("button", { name: "Edit", exact: true }).click()
+  const voice = card.getByRole("checkbox", { name: "A2", exact: true })
+  await expect(voice).toBeVisible()
   const wanted = !(await voice.isChecked())
   await voice.click()
   const saved = page.waitForResponse(
     (response) =>
       response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/v1/members/${alto.id}/profile`
   )
-  await page.getByRole("button", { name: "Save profile" }).click()
+  await card.getByRole("button", { name: "Save", exact: true }).click()
   expect((await saved).status()).toBe(200)
-  await expect(page.getByRole("status").filter({ hasText: "Your profile has been saved." })).toBeVisible()
+  await expect(card.getByText(wanted ? "A2: can sing" : "A2: not reported", { exact: true })).toBeVisible()
+  await expect(card.getByRole("button", { name: "Edit", exact: true })).toBeEnabled()
+  await expect(card.getByText("Your profile has been saved.")).toHaveCount(0)
 
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "My account" }).click()
   await expect(page).toHaveURL(/\/me$/)

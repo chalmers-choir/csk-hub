@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
 import { NotificationAttentionDot, usePushAttention } from "./notifications"
 import type { AccountSettingsTab } from "./queries"
@@ -40,9 +41,11 @@ export function AccountSettingsTabs({
           {setupNeeded ? <NotificationAttentionDot /> : null}
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="profile">{profile}</TabsContent>
-      <TabsContent value="security" className="flex flex-col gap-3">
-        {security}
+      <TabsContent value="profile">
+        <Reveal>{profile}</Reveal>
+      </TabsContent>
+      <TabsContent value="security">
+        <Reveal className="flex flex-col gap-3">{security}</Reveal>
       </TabsContent>
       <TabsContent value="notifications">{notifications}</TabsContent>
     </Tabs>

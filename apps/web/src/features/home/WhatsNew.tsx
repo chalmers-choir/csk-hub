@@ -3,6 +3,7 @@ import { NewspaperIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { BackToHome } from "@/core/navigation/BackToHome"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { type Release, useReleases } from "./releases"
@@ -34,15 +35,17 @@ export function ChangelogScreen() {
   return (
     <main className="mx-auto w-full max-w-2xl space-y-8 p-6">
       <BackToHome />
-      <h1 className="text-2xl font-semibold">{t("history")}</h1>
-      {history.map((release) => (
-        <article key={release.version} className="space-y-4">
-          <h2 className="text-lg font-medium">
-            <ReleaseHeading release={release} />
-          </h2>
-          <ReleaseNotes release={release} />
-        </article>
-      ))}
+      <Reveal className="space-y-8">
+        <h1 className="text-2xl font-semibold">{t("history")}</h1>
+        {history.map((release) => (
+          <article key={release.version} className="space-y-4">
+            <h2 className="text-lg font-medium">
+              <ReleaseHeading release={release} />
+            </h2>
+            <ReleaseNotes release={release} />
+          </article>
+        ))}
+      </Reveal>
     </main>
   )
 }

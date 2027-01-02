@@ -19,15 +19,22 @@ const itemClass =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3 py-2 text-sm font-medium outline-none hover:bg-foreground/10 focus-visible:bg-foreground/10 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0"
 
 /** Morphs on its own between the button and the open panel. */
-function UserAvatar({ user }: { user: AccountUser }) {
+function UserAvatar({ user, online }: { user: AccountUser; online: boolean }) {
   return (
     <motion.span
       layoutId="account-avatar"
       transition={springs.morph}
       aria-hidden="true"
-      className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground"
+      className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
     >
       <MemberAvatar name={user.name} image={user.image ?? null} className="size-full" />
+      {online ? (
+        <span
+          data-self-online=""
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0.5 bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-background"
+        />
+      ) : null}
     </motion.span>
   )
 }
@@ -73,25 +80,15 @@ export function AccountMenu({ user }: { user: AccountUser }) {
       buttonLabel={t("myAccount")}
       buttonDescription={online ? realtime("online") : undefined}
       panelLabel={t("myAccount")}
-      button={
-        <>
-          <UserAvatar user={user} />
-          {online ? (
-            <span
-              data-self-online=""
-              aria-hidden="true"
-              className="pointer-events-none absolute right-0.5 bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-background"
-            />
-          ) : null}
-        </>
-      }
+      panelDescription={online ? realtime("online") : undefined}
+      button={<UserAvatar user={user} online={online} />}
       buttonClassName="flex items-center justify-center"
       panelClassName="top-0 left-0 w-56 md:-top-2 md:-right-2 md:left-auto"
     >
       {(close) => (
         <>
           <div className="flex flex-col items-center gap-3 px-3 pt-3 pb-2">
-            <UserAvatar user={user} />
+            <UserAvatar user={user} online={online} />
             <motion.p {...reveal} className="max-w-full truncate text-sm font-medium">
               {user.name}
             </motion.p>

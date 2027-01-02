@@ -24,6 +24,7 @@ export interface MorphMenuProps {
   buttonLabel: string
   buttonDescription?: string
   panelLabel: string
+  panelDescription?: string
   button: ReactNode
   buttonClassName?: string
   /** Where the panel opens from, and its width. */
@@ -41,6 +42,7 @@ export function MorphMenu({
   buttonLabel,
   buttonDescription,
   panelLabel,
+  panelDescription,
   button,
   buttonClassName,
   panelClassName,
@@ -84,6 +86,7 @@ export function MorphMenu({
               key="open"
               role="dialog"
               aria-label={panelLabel}
+              aria-description={panelDescription}
               layoutId={layoutId}
               transition={springs.morph}
               style={{ borderRadius: 24 }}
