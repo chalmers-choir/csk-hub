@@ -1,10 +1,4 @@
-/** A composer retains this until a send succeeds. */
+/** Identifies one Message a member means to send, however many attempts that takes. */
 export function createMessageIdempotencyKey(): string {
   return crypto.randomUUID()
-}
-
-export function nextMessageIdempotencyKey(previousKey: string, createKey = createMessageIdempotencyKey) {
-  let nextKey = createKey()
-  while (nextKey === previousKey) nextKey = createKey()
-  return nextKey
 }

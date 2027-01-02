@@ -1,4 +1,4 @@
-import { AVATAR_SIZE, MAX_AVATAR_BYTES } from "@csk-hub/shared/shared/avatar-image"
+import { AVATAR_SIZE, MAX_AVATAR_BYTES, SMALL_AVATAR_SIZE } from "@csk-hub/shared/shared/avatar-image"
 import { avatarFileId, avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { StorageError } from "@chalmers-choir/storage"
 import { and, eq, isNull, or } from "drizzle-orm"
@@ -82,22 +82,31 @@ export async function changeAvatar(
 
 export const memberAvatarReadScope = "api:csk-hub.members.avatar.read"
 
+type AvatarAccess = { viewer: string; version: string } | { viewer?: never; version?: never }
+
+/** The file with the member's current picture, or null if `access` doesn't cover it. */
+export async function currentAvatarFile(database: Database, origin: string, owner: string, access: AvatarAccess) {
+  if (access.viewer) await requireActiveViewer(database, access.viewer)
+  const [record] = await database
+    .select({ image: user.image })
+    .from(user)
+    .where(and(eq(user.id, owner), or(eq(user.banned, false), isNull(user.banned))))
+  const fileId = avatarFileId(record?.image, owner, origin)
+  return access.version && access.version !== fileId ? null : fileId
+}
+
+export function shrinkAvatar(bytes: Uint8Array) {
+  return sharp(bytes).resize(SMALL_AVATAR_SIZE, SMALL_AVATAR_SIZE).webp({ quality: 85 }).toBuffer()
+}
+
 export async function readAvatar(
   database: Database,
   storage: ManagedStorage,
   origin: string,
   owner: string,
-  access: { viewer: string; version: string } | { viewer?: never; version?: never }
+  access: AvatarAccess
 ) {
-  async function current() {
-    if (access.viewer) await requireActiveViewer(database, access.viewer)
-    const [record] = await database
-      .select({ image: user.image })
-      .from(user)
-      .where(and(eq(user.id, owner), or(eq(user.banned, false), isNull(user.banned))))
-    const fileId = avatarFileId(record?.image, owner, origin)
-    return access.version && access.version !== fileId ? null : fileId
-  }
+  const current = () => currentAvatarFile(database, origin, owner, access)
   const fileId = await current()
   if (!fileId) return null
   try {

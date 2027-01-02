@@ -33,6 +33,7 @@ export type {
   RequestResolver,
   ResolvedRequest
 } from "./request-context"
+export { alreadyHas, pictureCaching } from "./picture-caching"
 export { createRequestResolver } from "./resolve-request"
 export {
   answerDomainError,

@@ -5,7 +5,7 @@ export type ClientOptions = {
 };
 
 /**
- * One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`.
+ * One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. Ephemeral `typing` frames have no id and are never replayed. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`.
  */
 export type ActivityStreamFrame = {
     event: 'ready';
@@ -15,12 +15,21 @@ export type ActivityStreamFrame = {
         reset: boolean;
     };
 } | {
+    event: 'typing';
+    data: {
+        conversationId: string;
+        userId: string;
+        expiresAt: number;
+        expiresInMs: number;
+    };
+} | {
     event: 'activity';
     id: string;
     data: {
-        kind: 'message.created' | 'conversation.changed' | 'unread.changed' | 'posts.changed' | 'events.changed' | 'notification.created';
+        kind: 'message.created' | 'conversation.changed' | 'conversation.receipts.changed' | 'unread.changed' | 'posts.changed' | 'posts.unread.changed' | 'events.changed' | 'events.registrations.changed' | 'notification.created';
         conversationId?: string;
         sequence?: number;
+        eventId?: string;
         toast?: {
             title: ActivityToastText;
             description?: string;
@@ -119,6 +128,10 @@ export type CurrentCapabilities = {
          * May administer all Events and Locations.
          */
         administerEvents: boolean;
+        /**
+         * The official Event types whose Admin pages the User may open.
+         */
+        officialEventTypes: Array<'Concert' | 'Gig' | 'Körmöte' | 'Social' | 'Rehearsal' | 'Rephelg'>;
         broadcastNotifications: boolean;
     };
 };
@@ -539,6 +552,7 @@ export type Inbox = {
     items: Array<{
         kind: 'direct' | 'group';
         id: string;
+        otherMemberProfileId: string | null;
         /**
          * The other member, or the Group Conversation's name; null after Erasure.
          */
@@ -587,6 +601,13 @@ export type ConversationPage = {
         id: string;
         name: string;
     }>;
+    receipts: Array<{
+        id: string;
+        name: string;
+        image: string | null;
+        lastReadSequence: number;
+        joinedAt: string | null;
+    }>;
     messages: Array<{
         id: string;
         sequence: number;
@@ -595,6 +616,20 @@ export type ConversationPage = {
         authorUserId: string | null;
         authorName: string | null;
         isOwnMessage: boolean;
+        /**
+         * The key the caller sent the Message with; null on others' Messages.
+         */
+        idempotencyKey: string | null;
+        reactions: Array<{
+            emoji: string;
+            count: number;
+            mine: boolean;
+        }>;
+        replyToSequence: number | null;
+        original: {
+            authorName: string | null;
+            snippet: string;
+        } | null;
     }>;
     hasOlder: boolean;
     nextBeforeSequence: number | null;
@@ -964,6 +999,7 @@ export type VisibleReferences = {
 
 export type ManagedEvents = {
     items: Array<ManagedEvent>;
+    nextCursor: string | null;
     permissions: EventManagementCapabilities;
 };
 
@@ -983,6 +1019,10 @@ export type ManagedEvent = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         archivedOn?: string | null;
     } | null;
+    /**
+     * The member who organises it, in place of a Group.
+     */
+    organiserName: string | null;
     /**
      * For everyone in CSK, and so without targets.
      */
@@ -1010,9 +1050,13 @@ export type ManagedEvent = {
  */
 export type EventManagementCapabilities = {
     /**
-     * May create an Event: an Admin, or an organiser of some Group.
+     * Whether My Events has anything in it, whatever its date.
      */
-    create: boolean;
+    hasOwnEvents: boolean;
+    /**
+     * The official types that the caller may create.
+     */
+    createOfficial: Array<'Concert' | 'Gig' | 'Körmöte' | 'Social' | 'Rehearsal' | 'Rephelg'>;
     /**
      * May administer every Event, the Locations and the Absence reasons.
      */
@@ -1045,13 +1089,26 @@ export type EventFormOptions = {
      */
     pastGroupTypes: Array<'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee'>;
     /**
-     * The Groups offered as the Organiser group.
+     * The Groups offered as the Organiser group of an everyday Event.
      */
     organiserGroupIds: Array<string>;
     /**
-     * Further Groups that the caller may organise only a Concert for.
+     * The Groups an everyday Event may be for under each Organiser group, and under `""` for the caller.
      */
-    concertOrganiserGroupIds: Array<string>;
+    audiencesByOrganiser: {
+        [key: string]: Array<string>;
+    };
+    /**
+     * The Groups offered for each official type. A Rehearsal is one for a whole Choir.
+     */
+    officialOrganiserGroupIds: {
+        Concert: Array<string>;
+        Gig: Array<string>;
+        Körmöte: Array<string>;
+        Social: Array<string>;
+        Rehearsal: Array<string>;
+        Rephelg: Array<string>;
+    };
     /**
      * Emails only for Admins; null for everyone else.
      */
@@ -1172,6 +1229,13 @@ export type EventEditor = {
     id: string;
     title: string;
     status: 'Draft' | 'Published' | 'Cancelled';
+    /**
+     * Organises the Event when no Group does. Null once erased.
+     */
+    creator: {
+        userId: string;
+        name: string;
+    } | null;
     values: EventFormValues;
     options: EventFormOptions;
     /**
@@ -1334,9 +1398,22 @@ export type RehearsalSchedule = {
         endsAt: string;
         locationId: string | null;
         locationText: string | null;
-        seriesName: string;
-        choirGroupId: string;
-        choir: GroupLabel;
+        /**
+         * Null for a single Rehearsal outside any Series.
+         */
+        seriesName: string | null;
+        choirGroupId: string | null;
+        /**
+         * Null for several Choirs, or everyone in CSK.
+         */
+        choir: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
+        } | null;
     }>;
     /**
      * Today in Europe/Stockholm, the earliest day a Series may start.
@@ -1392,6 +1469,11 @@ export type PublishRehearsalDraftsInput = {
 };
 
 export type EventResponseSaved = {
+    answer: 'Yes' | 'No' | 'Maybe';
+    comment: string | null;
+    absenceReasonId: string | null;
+    reasonText: string | null;
+    respondedAt: string;
     late: boolean;
 };
 
@@ -1455,6 +1537,12 @@ export type EventAttendanceRoster = {
         recordedAt: string | null;
         selfReported: boolean;
     }>;
+};
+
+export type EventAttendanceSaved = {
+    status: 'Present' | 'Absent' | 'Excused';
+    recordedAt: string;
+    selfReported: boolean;
 };
 
 export type EventAttendanceInput = {
@@ -1698,6 +1786,10 @@ export type EventPage = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         archivedOn?: string | null;
     } | null;
+    /**
+     * The member who organises it, in place of a Group.
+     */
+    organiserName: string | null;
     details: Array<{
         label: string;
         value: string;
@@ -2485,6 +2577,11 @@ export type AdministeredUser = {
     role: string | null;
     deactivated: boolean | null;
     associationStatus: 'active' | 'passive' | 'former' | null;
+    /**
+     * Null when the time is unknown or they never signed in.
+     */
+    lastSignedInAt: string | null;
+    neverSignedIn: boolean;
     joinedAt: string;
 };
 
@@ -2842,6 +2939,80 @@ export type StreamActivityResponses = {
 };
 
 export type StreamActivityResponse = StreamActivityResponses[keyof StreamActivityResponses];
+
+export type RenewPresenceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/realtime/presence';
+};
+
+export type RenewPresenceErrors = {
+    /**
+     * No own, valid session.
+     */
+    401: unknown;
+    /**
+     * The request did not come from Hub's origin.
+     */
+    403: unknown;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RenewPresenceError = RenewPresenceErrors[keyof RenewPresenceErrors];
+
+export type RenewPresenceResponses = {
+    /**
+     * Heartbeat received.
+     */
+    204: void;
+};
+
+export type RenewPresenceResponse = RenewPresenceResponses[keyof RenewPresenceResponses];
+
+export type OnlineMembersData = {
+    body: {
+        userIds: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/realtime/presence/lookup';
+};
+
+export type OnlineMembersErrors = {
+    /**
+     * Invalid input.
+     */
+    400: ValidationError;
+    /**
+     * No own, valid session.
+     */
+    401: unknown;
+    /**
+     * The request did not come from Hub's origin.
+     */
+    403: unknown;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type OnlineMembersError = OnlineMembersErrors[keyof OnlineMembersErrors];
+
+export type OnlineMembersResponses = {
+    /**
+     * Online members.
+     */
+    200: {
+        userIds: Array<string>;
+    };
+};
+
+export type OnlineMembersResponse = OnlineMembersResponses[keyof OnlineMembersResponses];
 
 export type AcknowledgeActivityData = {
     body: ActivityAcknowledgement;
@@ -3347,11 +3518,20 @@ export type GetAvatarData = {
         memberId: string;
         version: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * For pictures up to 56 px wide
+         */
+        size?: 'small';
+    };
     url: '/api/v1/members/{memberId}/avatar/{version}';
 };
 
 export type GetAvatarErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */
@@ -3775,10 +3955,50 @@ export type GetConversationResponses = {
 
 export type GetConversationResponse = GetConversationResponses[keyof GetConversationResponses];
 
+export type GetConversationReceiptsData = {
+    body?: never;
+    path: {
+        conversationId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/receipts';
+};
+
+export type GetConversationReceiptsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+};
+
+export type GetConversationReceiptsError = GetConversationReceiptsErrors[keyof GetConversationReceiptsErrors];
+
+export type GetConversationReceiptsResponses = {
+    /**
+     * The shared read positions.
+     */
+    200: {
+        receipts: Array<{
+            id: string;
+            name: string;
+            image: string | null;
+            lastReadSequence: number;
+            joinedAt: string | null;
+        }>;
+    };
+};
+
+export type GetConversationReceiptsResponse = GetConversationReceiptsResponses[keyof GetConversationReceiptsResponses];
+
 export type SendMessageData = {
     body: {
         text: string;
         idempotencyKey: string;
+        replyToSequence?: number;
     };
     path: {
         conversationId: string;
@@ -3866,6 +4086,209 @@ export type MarkConversationReadResponses = {
 };
 
 export type MarkConversationReadResponse = MarkConversationReadResponses[keyof MarkConversationReadResponses];
+
+export type RemoveMessageReactionData = {
+    body?: never;
+    path: {
+        conversationId: string;
+        messageId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/messages/{messageId}/reaction';
+};
+
+export type RemoveMessageReactionErrors = {
+    /**
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     */
+    400: ValidationError | MessagingError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+    /**
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
+     */
+    409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RemoveMessageReactionError = RemoveMessageReactionErrors[keyof RemoveMessageReactionErrors];
+
+export type RemoveMessageReactionResponses = {
+    /**
+     * Reaction saved.
+     */
+    204: void;
+};
+
+export type RemoveMessageReactionResponse = RemoveMessageReactionResponses[keyof RemoveMessageReactionResponses];
+
+export type SetMessageReactionData = {
+    body: {
+        emoji: string;
+    };
+    path: {
+        conversationId: string;
+        messageId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/messages/{messageId}/reaction';
+};
+
+export type SetMessageReactionErrors = {
+    /**
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     */
+    400: ValidationError | MessagingError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+    /**
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
+     */
+    409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetMessageReactionError = SetMessageReactionErrors[keyof SetMessageReactionErrors];
+
+export type SetMessageReactionResponses = {
+    /**
+     * Reaction saved.
+     */
+    204: void;
+};
+
+export type SetMessageReactionResponse = SetMessageReactionResponses[keyof SetMessageReactionResponses];
+
+export type SignalTypingData = {
+    body?: never;
+    path: {
+        conversationId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/typing';
+};
+
+export type SignalTypingErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SignalTypingError = SignalTypingErrors[keyof SignalTypingErrors];
+
+export type SignalTypingResponses = {
+    /**
+     * Signal accepted.
+     */
+    204: void;
+};
+
+export type SignalTypingResponse = SignalTypingResponses[keyof SignalTypingResponses];
+
+export type GetReadReceiptsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/messaging/read-receipts';
+};
+
+export type GetReadReceiptsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetReadReceiptsError = GetReadReceiptsErrors[keyof GetReadReceiptsErrors];
+
+export type GetReadReceiptsResponses = {
+    /**
+     * Sharing preference.
+     */
+    200: {
+        readReceipts: boolean;
+    };
+};
+
+export type GetReadReceiptsResponse = GetReadReceiptsResponses[keyof GetReadReceiptsResponses];
+
+export type SetReadReceiptsData = {
+    body: {
+        readReceipts: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/messaging/read-receipts';
+};
+
+export type SetReadReceiptsErrors = {
+    /**
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     */
+    400: ValidationError | MessagingError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetReadReceiptsError = SetReadReceiptsErrors[keyof SetReadReceiptsErrors];
+
+export type SetReadReceiptsResponses = {
+    /**
+     * Preference saved.
+     */
+    204: void;
+};
+
+export type SetReadReceiptsResponse = SetReadReceiptsResponses[keyof SetReadReceiptsResponses];
 
 export type AddGroupConversationMembersData = {
     body: {
@@ -4052,11 +4475,20 @@ export type GetContentPhotoData = {
     path: {
         fileId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * For a preview, as on News cards
+         */
+        size?: 'small';
+    };
     url: '/api/v1/content-photos/{fileId}';
 };
 
 export type GetContentPhotoErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */
@@ -4804,10 +5236,11 @@ export type ListManagedEventsData = {
         when?: 'upcoming' | 'past';
         status?: 'Draft' | 'Published' | 'Cancelled';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        cursor?: string;
         /**
-         * Mine by default; all requires Admin.
+         * Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin.
          */
-        scope?: 'mine' | 'all';
+        scope?: 'mine' | 'responsible' | 'all';
     };
     url: '/api/v1/events/managed';
 };
@@ -4850,10 +5283,6 @@ export type GetEventFormOptionsErrors = {
      * No active signed-in User.
      */
     401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
 };
 
 export type GetEventFormOptionsError = GetEventFormOptionsErrors[keyof GetEventFormOptionsErrors];
@@ -5691,7 +6120,7 @@ export type RespondToEventError = RespondToEventErrors[keyof RespondToEventError
 
 export type RespondToEventResponses = {
     /**
-     * Saved; `late` when given after the respond-by deadline.
+     * The Response as saved; `late` when given after the respond-by deadline.
      */
     200: EventResponseSaved;
 };
@@ -5796,9 +6225,9 @@ export type RecordEventAttendanceError = RecordEventAttendanceErrors[keyof Recor
 
 export type RecordEventAttendanceResponses = {
     /**
-     * Attendance recorded.
+     * The record as saved.
      */
-    204: void;
+    200: EventAttendanceSaved;
 };
 
 export type RecordEventAttendanceResponse = RecordEventAttendanceResponses[keyof RecordEventAttendanceResponses];

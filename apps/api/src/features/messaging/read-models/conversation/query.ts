@@ -1,6 +1,6 @@
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
-import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -14,7 +14,9 @@ import { groupHistoryVisibility } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
 import { decryptMessageText } from "../../model/message-text"
+import { messageDetails } from "./details"
 import { createReadToken } from "./read-token"
+import { readReceipts } from "./receipts"
 
 const MESSAGE_PAGE_SIZE = 50
 
@@ -53,9 +55,11 @@ async function getDirectConversationPage(
     .select({
       id: message.id,
       sequence: message.sequence,
+      replyToSequence: message.replyToSequence,
       text: message.text,
       sentAt: message.sentAt,
-      authorUserId: message.authorUserId
+      authorUserId: message.authorUserId,
+      idempotencyKey: message.idempotencyKey
     })
     .from(message)
     .where(
@@ -72,7 +76,8 @@ async function getDirectConversationPage(
       ...row,
       text: decryptMessageText({ conversationId, sequence: row.sequence }, row.text),
       authorName: null as string | null,
-      isOwnMessage: row.authorUserId === userId
+      isOwnMessage: row.authorUserId === userId,
+      idempotencyKey: row.authorUserId === userId ? row.idempotencyKey : null
     }))
 
   const newestSequence = messages.at(-1)?.sequence ?? 0
@@ -92,7 +97,8 @@ async function getDirectConversationPage(
       exists: Boolean(otherMember),
       banned: otherMember?.banned ?? false
     }),
-    messages,
+    receipts: await readReceipts(database, conversationId, userId),
+    messages: await messageDetails(database, conversationId, userId, messages, null),
     hasOlder,
     nextBeforeSequence: hasOlder ? messages[0]?.sequence : undefined,
     newestSequence,
@@ -100,13 +106,14 @@ async function getDirectConversationPage(
   }
 }
 
-/** Keep the viewer's departure cutoff stable while loading their timeline window. */
+/** On one committed state, so the point where the viewer left can't move while their Messages load. */
 async function getGroupConversationPage(
   { database, authorize }: MessagingContext,
   conversationId: string,
   beforeSequence?: number
 ) {
   return database.transaction(async (tx) => {
+    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
     const { userId } = await authorize({ action: "app.access" }, tx)
     const [membership] = await tx
       .select({
@@ -117,17 +124,18 @@ async function getGroupConversationPage(
       .from(groupMembership)
       .innerJoin(groupConversation, eq(groupConversation.conversationId, groupMembership.conversationId))
       .where(and(eq(groupMembership.conversationId, conversationId), eq(groupMembership.userId, userId)))
-      .for("share", { of: groupMembership })
       .limit(1)
     if (!membership) throw new MessagingAccessError("conversation-view-forbidden")
     const rows = await tx
       .select({
         id: message.id,
         sequence: message.sequence,
+        replyToSequence: message.replyToSequence,
         text: message.text,
         sentAt: message.sentAt,
         authorUserId: message.authorUserId,
-        authorName: user.name
+        authorName: user.name,
+        idempotencyKey: message.idempotencyKey
       })
       .from(message)
       .leftJoin(user, eq(user.id, message.authorUserId))
@@ -147,7 +155,8 @@ async function getGroupConversationPage(
       .map((row) => ({
         ...row,
         text: decryptMessageText({ conversationId, sequence: row.sequence }, row.text),
-        isOwnMessage: row.authorUserId === userId
+        isOwnMessage: row.authorUserId === userId,
+        idempotencyKey: row.authorUserId === userId ? row.idempotencyKey : null
       }))
     const newestSequence = messages.at(-1)?.sequence ?? 0
     const canSend = membership.leftAt === null
@@ -166,7 +175,8 @@ async function getGroupConversationPage(
       otherMemberName: membership.name,
       canSend,
       members,
-      messages,
+      receipts: canSend ? await readReceipts(tx, conversationId, userId) : [],
+      messages: await messageDetails(tx, conversationId, userId, messages, membership.leftAt),
       hasOlder,
       nextBeforeSequence: hasOlder ? messages[0]?.sequence : undefined,
       newestSequence,

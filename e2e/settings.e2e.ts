@@ -37,6 +37,53 @@ test("a member changes language in settings, and it stays after signing out and 
   await expect(page.getByRole("heading", { level: 1, name: `Hallo ${polyglot.name.split(" ")[0]}` })).toBeVisible()
 })
 
+test("read receipts are an account preference, not an inbox control", async ({ page, users }) => {
+  const member = await users.create("Receipt Robin")
+  await signIn(page, member)
+  await page.goto("/messages")
+  await expect(page.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible()
+  const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
+  await expect(receipts).toHaveCount(0)
+
+  await page.goto("/me/settings")
+  await expect(receipts).toBeChecked()
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/v1/messaging/read-receipts"
+  )
+  await receipts.click()
+  expect((await saved).status()).toBe(204)
+  await expect(receipts).not.toBeChecked()
+  await page.reload()
+  await expect(receipts).not.toBeChecked()
+  await receipts.click()
+  await expect(receipts).toBeChecked()
+})
+
+test("a read that started before a setting was saved doesn't put the old choice back", async ({ page, users }) => {
+  await signIn(page, await users.create("Receipt Rut"))
+  const overtaken = Promise.withResolvers<void>()
+  let reads = 0
+  await page.route("**/api/v1/messaging/read-receipts", async (route) => {
+    if (route.request().method() !== "GET") return route.continue()
+    reads++
+    const response = await route.fetch()
+    if (reads > 1) await overtaken.promise
+    // The app may have given up on the read by now.
+    await route.fulfill({ response }).catch(() => {})
+  })
+  await page.goto("/me/settings")
+  const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
+  await expect(receipts).toBeChecked()
+  // Connecting to live updates reads everything on screen again.
+  await expect.poll(() => reads).toBeGreaterThan(1)
+  await receipts.click()
+  await expect(receipts).not.toBeChecked()
+  overtaken.resolve()
+  await page.waitForLoadState("networkidle", { timeout: 1_000 }).catch(() => {})
+  await expect(receipts).not.toBeChecked()
+})
+
 /** A browser authenticator that confirms the User's presence by itself. */
 async function addVirtualAuthenticator(page: Page) {
   const devtools = await page.context().newCDPSession(page)
@@ -52,6 +99,28 @@ async function addVirtualAuthenticator(page: Page) {
     }
   })
 }
+
+test("only authenticating with a passkey advances the sign-in time", async ({ page, users }) => {
+  const member = await users.create("Passkey Pat")
+  const lastSignIn = async () => {
+    const result = await sql("select last_signed_in_at from user_sign_in where user_id = $1", [member.id])
+    return result.rows[0].last_signed_in_at.getTime()
+  }
+  await addVirtualAuthenticator(page)
+  await signIn(page, member)
+  const passwordTime = await lastSignIn()
+  await page.goto("/me/settings")
+  await page.getByRole("tab", { name: "Security" }).click()
+  await page.getByRole("button", { name: "Add passkey" }).click()
+  await expect(page.getByText("Passkey added.")).toBeVisible()
+  await page.getByRole("button", { name: "My account" }).click()
+  await page.getByRole("button", { name: "Sign out", exact: true }).click()
+  await expect(page).toHaveURL(/\/login/)
+  expect(await lastSignIn()).toBe(passwordTime)
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click()
+  await expect(page).not.toHaveURL(/\/login/)
+  expect(await lastSignIn()).toBeGreaterThan(passwordTime)
+})
 
 test("a member manages their password, passkeys, sessions and authenticator app", async ({ page, users }) => {
   const keyholder = await users.create("Keyholder Kim")

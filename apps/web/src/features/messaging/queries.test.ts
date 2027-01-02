@@ -1,13 +1,21 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
 import { client } from "@csk-hub/api-client"
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query"
-import { conversationQuery, conversationsQueryKey, refreshConversationMessages } from "./queries"
+import {
+  conversationQuery,
+  conversationsQueryKey,
+  likelyConversations,
+  refreshConversationMessages,
+  refreshConversationReadPositions
+} from "./queries"
 
 const conversationId = "9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10"
 /** The Conversation's history on the server, oldest first; a page holds the latest `pageSize` before `before`. */
 let history: number[]
 const pageSize = 2
 const requested: (number | null)[] = []
+let receiptReads = 0
+const receipt = { id: "reader", name: "Reader", image: null, lastReadSequence: 3, joinedAt: null }
 const original = client.getConfig()
 
 function page(before: number | null) {
@@ -40,12 +48,18 @@ function page(before: number | null) {
 beforeEach(() => {
   history = [1, 2, 3, 4, 5]
   requested.length = 0
+  receiptReads = 0
   // The network is the boundary: the query runs against the real generated client.
   client.setConfig({
     baseUrl: "http://hub.test",
     fetch: Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {
-        const before = new URL(new Request(input, init).url).searchParams.get("before")
+        const url = new URL(new Request(input, init).url)
+        if (url.pathname.endsWith("/receipts")) {
+          receiptReads++
+          return Response.json({ receipts: [receipt] })
+        }
+        const before = url.searchParams.get("before")
         requested.push(before === null ? null : Number(before))
         return Response.json(page(before === null ? null : Number(before)))
       },
@@ -147,4 +161,42 @@ test.each([
   } finally {
     unsubscribe()
   }
+})
+
+test("receipt activity fetches a compact projection, not loaded message pages", async () => {
+  const queryClient = new QueryClient()
+  const observer = new InfiniteQueryObserver(queryClient, conversationQuery(conversationId))
+  const unsubscribe = observer.subscribe(() => {})
+  try {
+    await observer.refetch()
+    await observer.fetchNextPage()
+    const previous = observer.getCurrentResult().data
+    const historyReads = requested.length
+    await refreshConversationReadPositions(queryClient, conversationId)
+    expect(receiptReads).toBe(1)
+    expect(requested).toHaveLength(historyReads)
+    expect(observer.getCurrentResult().data?.receipts).toEqual([receipt])
+    expect(sequences(observer.getCurrentResult().data)).toEqual(sequences(previous))
+    expect(observer.getCurrentResult().data?.messages[0]).toBe(previous?.messages[0])
+  } finally {
+    unsubscribe()
+  }
+  await refreshConversationReadPositions(queryClient, conversationId)
+  expect(receiptReads).toBe(1)
+})
+
+test("preloads the unread Conversations first, then the latest, up to a limit", () => {
+  const conversation = (id: string, unreadCount: number) => ({
+    id,
+    unreadCount,
+    kind: "direct" as const,
+    otherMemberProfileId: null,
+    otherMemberName: null,
+    preview: null,
+    canSend: true,
+    sentAt: new Date()
+  })
+  const inbox = ["a", "b", "c", "d", "e"].map((id) => conversation(id, 0))
+  const unread = conversation("old but unread", 2)
+  expect(likelyConversations([...inbox, unread]).map(({ id }) => id)).toEqual(["old but unread", "a", "b", "c", "d"])
 })

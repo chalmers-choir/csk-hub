@@ -24,6 +24,13 @@ type Loadable = Pick<UseSuspenseQueryOptions<unknown, Error, unknown, any>, "que
 // oxlint-disable-next-line typescript/no-explicit-any -- as above, and each paged query has its own page parameter.
 type InfiniteLoadable = Parameters<QueryClient["infiniteQuery"]>[0] & { initialPageParam: any }
 
+/** Reads a query, unless the cache already holds an answer of any age. */
+export function readOnce(queryClient: QueryClient, query: Loadable | InfiniteLoadable) {
+  return "initialPageParam" in query
+    ? queryClient.infiniteQuery({ ...query, staleTime: "static" })
+    : queryClient.query({ ...query, staleTime: "static" })
+}
+
 /**
  * Loads a page's data into the cache, or answers from it at once when the page was visited before
  * (the screen then refreshes it in the background). A paged query (`infiniteQueryOptions`) loads
@@ -36,13 +43,7 @@ export async function load(
   ...queries: (Loadable | InfiniteLoadable)[]
 ) {
   try {
-    await Promise.all(
-      queries.map((query) =>
-        "initialPageParam" in query
-          ? context.queryClient.infiniteQuery({ ...query, staleTime: "static" })
-          : context.queryClient.query({ ...query, staleTime: "static" })
-      )
-    )
+    await Promise.all(queries.map((query) => readOnce(context.queryClient, query)))
   } catch (error) {
     if (isUnauthenticated(error)) {
       await reloadSession(context.queryClient)
@@ -57,8 +58,8 @@ export async function load(
  * Starts a page's read without holding the page back, for a page whose loading state already shows
  * what a list knew. The screen waits for the same read, and its error replaces the page.
  */
-export function startLoading(context: RouterContext, query: Loadable) {
-  context.queryClient.query({ ...query, staleTime: "static" }).catch(() => {})
+export function startLoading(context: RouterContext, query: Loadable | InfiniteLoadable) {
+  readOnce(context.queryClient, query).catch(() => {})
 }
 
 /** A page gate on the caller's capabilities. It only hides the page; every API operation checks again. */

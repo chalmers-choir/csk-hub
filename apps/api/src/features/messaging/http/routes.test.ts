@@ -1,9 +1,14 @@
 import { afterAll, expect, test } from "bun:test"
 import {
+  setMessageReaction,
+  removeMessageReaction,
+  setReadReceipts,
+  signalTyping,
   addGroupConversationMembers,
   deactivateUser,
   eraseUser,
   getConversation,
+  getConversationReceipts,
   getConversationUnread,
   leaveGroupConversation,
   listConversations,
@@ -13,6 +18,8 @@ import {
   sendMessage,
   startConversation
 } from "@csk-hub/api-client"
+import { eq } from "drizzle-orm"
+import { session } from "@/core/db/schema/auth"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 
@@ -48,6 +55,149 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     return { sender, recipient, conversationId: started.data?.conversationId ?? "" }
   }
 
+  test("replies quote an earlier Message in the same Conversation and the target is part of the retry", async () => {
+    const { sender, recipient, conversationId } = await direct("First\nline")
+    const path = { conversationId }
+    const body = { text: "Answer", replyToSequence: 1, idempotencyKey: crypto.randomUUID() }
+    const reply = await sendMessage({ client: recipient.client, path, body })
+    expect(reply.data?.sequence).toBe(2)
+    expect((await sendMessage({ client: recipient.client, path, body })).data?.created).toBe(false)
+    expect(
+      (await sendMessage({ client: recipient.client, path, body: { ...body, replyToSequence: 2 } })).response?.status
+    ).toBe(409)
+    const page = await getConversation({ client: sender.client, path })
+    expect(page.data?.messages[1]?.original).toEqual({ authorName: sender.member.name, snippet: "First line" })
+    const empty = await group("Different", recipient, [sender.member.id])
+    const unavailable = await sendMessage({
+      client: recipient.client,
+      path: { conversationId: empty },
+      body: { ...body, idempotencyKey: crypto.randomUUID() }
+    })
+    expect(unavailable.response?.status).toBe(404)
+    const admin = await signedIn({ role: "admin" })
+    expect((await sendMessage({ client: admin.client, path, body })).response?.status).toBe(403)
+  })
+
+  test("concurrent reactions replace one another and only current participants can react or type", async () => {
+    const creator = await signedIn()
+    const member = await signedIn()
+    const admin = await signedIn({ role: "admin" })
+    const conversationId = await group("Plans", creator, [member.member.id])
+    const sent = await send(creator, conversationId, "When?")
+    const path = { conversationId, messageId: sent.data?.id ?? "" }
+    const react = (client: typeof member.client, emoji: string) => setMessageReaction({ client, path, body: { emoji } })
+    const results = await Promise.all([react(member.client, "👍"), react(member.client, "🎉")])
+    expect(results.map((result) => result.response?.status)).toEqual([204, 204])
+    const reactions = async () =>
+      (await getConversation({ client: member.client, path: { conversationId } })).data?.messages[0]?.reactions
+    expect(await reactions()).toEqual([{ emoji: expect.any(String), mine: true, count: 1 }])
+    expect((await react(member.client, "🇸🇪")).response?.status).toBe(204)
+    expect(await reactions()).toEqual([{ emoji: "🇸🇪", mine: true, count: 1 }])
+    expect((await react(member.client, "👍👍")).response?.status).toBe(400)
+    expect((await react(member.client, "not an emoji")).response?.status).toBe(400)
+    await react(member.client, "🌭")
+    await react(creator.client, "🌭")
+    expect(await reactions()).toEqual([{ emoji: "🌭", mine: true, count: 2 }])
+    await removeMessageReaction({ client: member.client, path })
+    expect(await reactions()).toEqual([{ emoji: "🌭", mine: false, count: 1 }])
+    expect((await getConversationUnread({ client: member.client })).data?.count).toBe(1)
+    const elsewhere = await group("Other", creator, [member.member.id])
+    expect(
+      (
+        await setMessageReaction({
+          client: member.client,
+          path: { ...path, conversationId: elsewhere },
+          body: { emoji: "👍" }
+        })
+      ).response?.status
+    ).toBe(404)
+    expect((await signalTyping({ client: member.client, path: { conversationId } })).response?.status).toBe(204)
+    await leaveGroupConversation({ client: member.client, path: { conversationId } })
+    for (const { client } of [member, admin]) {
+      expect((await react(client, "🎉")).response?.status).toBe(403)
+      expect((await removeMessageReaction({ client, path })).response?.status).toBe(403)
+      expect((await signalTyping({ client, path: { conversationId } })).response?.status).toBe(403)
+    }
+    await react(creator.client, "🎉")
+    expect(await reactions()).toEqual([])
+    expect((await getConversation({ client: member.client, path: { conversationId } })).data?.receipts).toEqual([])
+  })
+
+  test("an impersonated session neither signals typing nor changes the member's receipts", async () => {
+    const { sender, recipient, conversationId } = await direct()
+    await t.db.update(session).set({ impersonatedBy: recipient.member.id }).where(eq(session.userId, sender.member.id))
+    expect((await signalTyping({ client: sender.client, path: { conversationId } })).response?.status).toBe(403)
+    const changed = await setReadReceipts({ client: sender.client, body: { readReceipts: false } })
+    expect(changed.response?.status).toBe(403)
+  })
+
+  test("receipts only advance, and opting out hides them in both directions without changing unread state", async () => {
+    const { sender, recipient, conversationId } = await direct()
+    const path = { conversationId }
+    const page = async (client: typeof sender.client) => (await getConversation({ client, path })).data
+    const earlier = await page(recipient.client)
+    await send(sender, conversationId, "Second")
+    const latest = await page(recipient.client)
+    const mark = (data: typeof latest) =>
+      markConversationRead({
+        client: recipient.client,
+        path,
+        body: { sequence: data?.newestSequence ?? 0, token: data?.readToken ?? "" }
+      })
+    expect((await mark(latest)).data?.changed).toBe(true)
+    expect((await mark(earlier)).data?.changed).toBe(false)
+    expect((await mark(latest)).data?.changed).toBe(false)
+    expect((await page(sender.client))?.receipts).toMatchObject([
+      { id: recipient.member.id, name: recipient.member.name, image: null, lastReadSequence: 2 }
+    ])
+    expect((await getConversationReceipts({ client: sender.client, path })).data?.receipts).toEqual(
+      (await page(sender.client))?.receipts
+    )
+    const outsider = await signedIn()
+    expect((await getConversationReceipts({ client: outsider.client, path })).data?.receipts).toEqual([])
+    expect((await setReadReceipts({ client: recipient.client, body: { readReceipts: false } })).response?.status).toBe(
+      204
+    )
+    expect((await page(sender.client))?.receipts).toEqual([])
+    expect((await page(recipient.client))?.receipts).toEqual([])
+    expect((await getConversationReceipts({ client: sender.client, path })).data?.receipts).toEqual([])
+    expect((await getConversationReceipts({ client: recipient.client, path })).data?.receipts).toEqual([])
+    await send(sender, conversationId, "Third")
+    expect((await getConversationUnread({ client: recipient.client })).data?.count).toBe(1)
+    expect((await mark(await page(recipient.client))).data?.changed).toBe(true)
+    expect((await getConversationUnread({ client: recipient.client })).data?.count).toBe(0)
+    expect((await page(sender.client))?.receipts).toEqual([])
+  })
+
+  test("joining or rejoining a group never counts as having read its earlier Messages", async () => {
+    const author = await signedIn()
+    const member = await signedIn()
+    const conversationId = await group("Plans", author, [member.member.id])
+    const path = { conversationId }
+    const join = (id: string) => addGroupConversationMembers({ client: author.client, path, body: { memberIds: [id] } })
+    const receiptCounts = async () => {
+      const { data } = await getConversation({ client: author.client, path })
+      return data?.messages.map(
+        ({ sequence, sentAt }) =>
+          data.receipts.filter((row) => row.lastReadSequence >= sequence && (row.joinedAt ?? "") < sentAt).length
+      )
+    }
+    await send(author, conversationId, "First")
+    await leaveGroupConversation({ client: member.client, path })
+    await join(member.member.id)
+    await join((await signedIn()).member.id)
+    expect(await receiptCounts()).toEqual([0])
+
+    await send(author, conversationId, "Second")
+    const page = (await getConversation({ client: member.client, path })).data
+    await markConversationRead({
+      client: member.client,
+      path,
+      body: { sequence: page?.newestSequence ?? 0, token: page?.readToken ?? "" }
+    })
+    expect(await receiptCounts()).toEqual([0, 1])
+  })
+
   test("starts a Direct Conversation the recipient reads as unread until they mark it read", async () => {
     const { sender, recipient, conversationId } = await direct("Rehearsal at seven")
 
@@ -57,6 +207,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
         kind: "direct",
         id: conversationId,
         otherMemberName: "Sender Siv",
+        otherMemberProfileId: sender.member.id,
         preview: "Rehearsal at seven",
         sentAt: expect.any(String),
         unreadCount: 1,
@@ -72,7 +223,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       otherMemberProfileId: sender.member.id,
       canSend: true,
       newestSequence: 1,
-      messages: [{ sequence: 1, text: "Rehearsal at seven", isOwnMessage: false }]
+      messages: [{ sequence: 1, text: "Rehearsal at seven", isOwnMessage: false, idempotencyKey: null }]
     })
 
     const read = await markConversationRead({
@@ -95,6 +246,11 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
   test("erasure keeps Direct Conversation history read-only for the remaining User", async () => {
     const admin = await signedIn({ role: "admin" })
     const { sender, recipient, conversationId } = await direct("Rehearsal at seven")
+    await sendMessage({
+      client: sender.client,
+      path: { conversationId },
+      body: { text: "Answer", idempotencyKey: crypto.randomUUID(), replyToSequence: 1 }
+    })
     const userPath = { userId: sender.member.id }
     const conversationPath = { conversationId }
 
@@ -111,19 +267,22 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
 
     const inbox = await listConversations({ client: recipient.client })
     expect(inbox.data?.items).toMatchObject([
-      { id: conversationId, otherMemberName: null, canSend: false, unreadCount: 1 }
+      { id: conversationId, otherMemberName: null, canSend: false, unreadCount: 2 }
     ])
     const page = await getConversation({ client: recipient.client, path: conversationPath })
     expect(page.data).toMatchObject({
       otherMemberName: null,
       otherMemberProfileId: null,
       canSend: false,
-      messages: [{ text: "Rehearsal at seven", authorUserId: null }]
+      messages: [
+        { text: "Rehearsal at seven", authorUserId: null },
+        { original: { authorName: null, snippet: "Rehearsal at seven" } }
+      ]
     })
     const read = await markConversationRead({
       client: recipient.client,
       path: conversationPath,
-      body: { sequence: 1, token: page.data?.readToken ?? "" }
+      body: { sequence: 2, token: page.data?.readToken ?? "" }
     })
     expect(read.data).toEqual({ changed: true })
     expect((await getConversationUnread({ client: recipient.client })).data).toEqual({ count: 0 })

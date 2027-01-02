@@ -49,7 +49,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       const deliveries = await t.db.select().from(activityDelivery)
       expect(deliveries.map(({ userId }) => userId).sort()).toEqual(readers.sort())
       for (const { change, href, body, pushAfter } of deliveries) {
-        expect(change).toEqual({ kind: "events.changed" })
+        expect(change).toEqual({ kind: "events.changed", eventId })
         expect([href, body, pushAfter]).toEqual([null, null, null])
       }
       await t.db.delete(activityDelivery)
@@ -154,11 +154,16 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect(calendar.status).toBe(200)
     const { items, permissions } = (await calendar.json()) as {
       items: { id: string; status: string }[]
-      permissions: Record<string, boolean>
+      permissions: Record<string, unknown>
     }
     expect(items.map(({ id }) => id)).toContain(published)
     expect(items.map(({ id }) => id)).not.toContain(draft)
-    expect(permissions).toEqual({ create: false, administer: false, scheduleRehearsals: false })
+    expect(permissions).toEqual({
+      hasOwnEvents: false,
+      createOfficial: [],
+      administer: false,
+      scheduleRehearsals: false
+    })
 
     const page = await h.request(`/api/v1/events/${published}`, { cookie: singer.cookie })
     expect(page.status).toBe(200)
@@ -268,9 +273,10 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       body: { answer: "No", absenceReasonId: reasonId, comment: "Fever" }
     })
     expect(answered.status).toBe(200)
-    expect(await json(answered)).toEqual({ late: false })
+    const saved = await json(answered)
 
     const own = await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))
+    expect(saved).toEqual((own.responses as { own: Record<string, unknown> }).own)
     expect(own.responses).toMatchObject({
       own: { answer: "No", absenceReasonId: reasonId, comment: "Fever", late: false },
       summary: { attending: [] }
@@ -462,7 +468,10 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const record = (cookie: string, input: Record<string, unknown>) =>
       h.request(`${path}/attendance`, { method: "POST", cookie, body: input })
     expect((await record(outsider.cookie, { kind: "self", status: "Present" })).status).toBe(409)
-    expect((await record(singer.cookie, { kind: "self", status: "Present" })).status).toBe(204)
+    expect(await json(await record(singer.cookie, { kind: "self", status: "Present" }))).toMatchObject({
+      status: "Present",
+      selfReported: true
+    })
     const roster = await json(await h.request(`${path}/attendance`, { cookie: admin.cookie }))
     expect(roster.members).toEqual(
       expect.arrayContaining([
@@ -470,8 +479,8 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       ])
     )
     expect(
-      (await record(admin.cookie, { kind: "management", subjectId: singer.member.id, status: "Absent" })).status
-    ).toBe(204)
+      await json(await record(admin.cookie, { kind: "management", subjectId: singer.member.id, status: "Absent" }))
+    ).toMatchObject({ status: "Absent", selfReported: false })
     expect((await record(singer.cookie, { kind: "self", status: "Present" })).status).toBe(409)
     expect((await json(await h.request(path, { cookie: singer.cookie }))).attendance).toEqual({
       own: { status: "Absent", selfReported: false },
@@ -604,7 +613,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
           body: { kind: "self", status: "Present" }
         })
       ).status
-    ).toBe(204)
+    ).toBe(200)
     await declare([])
     expect((await page()).status).toBe(404)
     expect((await page(singer.cookie, pastPath)).status).toBe(404)

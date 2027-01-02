@@ -24,6 +24,7 @@ export function AddressEditor({
 }: AddressOptions & { initial: PostAddress; onDone: (address: PostAddress) => void }) {
   const { options, audienceInvalid } = props
   const t = useTranslations("Posts")
+  const audienceText = useTranslations("Audience")
   const common = useTranslations("Common")
   const formatValidation = useValidationMessage()
   const { publisherGroupId } = initial
@@ -40,7 +41,9 @@ export function AddressEditor({
       pastYear: pastYearOf({ type, ...end }, stockholmToday()),
       unavailableLabel: allowedGroupIds.includes(id)
         ? undefined
-        : t(active ? "targetNoLongerAvailable" : "archivedGroup", { name })
+        : active
+          ? audienceText("unavailableGroup", { name })
+          : t("archivedGroup", { name })
     }))
   const [audience, setAudience] = useState<AudienceValue>(() => initialAudience(initial, groups))
   const targets = targetsFor(audience.kind, audience.targets, groups)

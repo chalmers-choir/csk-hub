@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test"
-import { addSection, fixtures, primaryNavigation, signIn, sql } from "./support"
+import { addSection, fixtures, holdBack, primaryNavigation, signIn, sql } from "./support"
 import { test } from "./user-fixtures"
 
 const { alto, tenor, admin } = fixtures
@@ -43,6 +43,19 @@ test("a member searches the directory and opens another member's profile", async
   await expect(milestone.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/)
   await page.getByRole("link", { name: "Back to profile" }).click()
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+})
+
+test("a profile opens from the directory with the name it already has", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto(`/members?query=${tenor.username}`)
+  const answer = await holdBack(page, `/api/v1/members/${tenor.id}`)
+  await page.locator(`a[href="/members/${tenor.id}"]`).click()
+  await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
+  await expect(page).toHaveTitle(new RegExp(tenor.name))
+  const message = page.getByRole("main").getByRole("button", { name: "Message" })
+  await expect(message).toHaveCount(0)
+  answer()
+  await expect(message).toBeVisible()
 })
 
 test("a profile lists each current choir placement separately from singing abilities", async ({ page, users }) => {

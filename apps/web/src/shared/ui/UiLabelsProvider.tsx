@@ -1,6 +1,10 @@
 import { createContext, type ReactNode, use } from "react"
 
 export type UiLabels = {
+  refresh: string
+  refreshing: string
+  releaseToRefresh: string
+  refreshFailed: string
   loadMore: string
   loadingMore: string
   retryLoadMore: string
@@ -19,6 +23,10 @@ export type UiLabels = {
 }
 
 const englishLabels: UiLabels = {
+  refresh: "Refresh list",
+  refreshing: "Refreshing…",
+  releaseToRefresh: "Release to refresh",
+  refreshFailed: "Could not refresh. Try again.",
   loadMore: "Load more",
   loadingMore: "Loading more…",
   retryLoadMore: "Try again",

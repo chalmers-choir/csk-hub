@@ -1,6 +1,8 @@
+import type { Reaction } from "@csk-hub/shared/shared/reactions"
 import { sql } from "drizzle-orm"
 import {
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -124,6 +126,7 @@ export const message = pgTable(
     conversationId: uuid("conversation_id")
       .notNull()
       .references(() => conversation.id, { onDelete: "cascade" }),
+    replyToSequence: integer("reply_to_sequence"),
     sequence: integer("sequence").notNull(),
     authorUserId: text("author_user_id").references(() => user.id, { onDelete: "set null" }),
     // Encrypted. Read and write it through the Messaging feature's `message-text.ts`.
@@ -135,7 +138,31 @@ export const message = pgTable(
     uniqueIndex("message_conversation_sequence_unique").on(table.conversationId, table.sequence),
     uniqueIndex("message_author_idempotency_key_unique").on(table.authorUserId, table.idempotencyKey),
     index("message_conversation_sent_at_idx").on(table.conversationId, table.sentAt),
+    foreignKey({
+      columns: [table.conversationId, table.replyToSequence],
+      foreignColumns: [table.conversationId, table.sequence],
+      name: "message_reply_to_original"
+    }),
+    check("message_reply_precedes_check", sql`${table.replyToSequence} < ${table.sequence}`),
     check("message_sequence_check", sql`${table.sequence} > 0`),
     check("message_text_encrypted_check", sql`${table.text} LIKE 'v1.%'`)
+  ]
+)
+
+export const messageReaction = pgTable(
+  "message_reaction",
+  {
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => message.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    emoji: text("emoji").$type<Reaction>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.userId] }),
+    index("message_reaction_user_idx").on(table.userId)
   ]
 )

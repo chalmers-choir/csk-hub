@@ -6,7 +6,6 @@ import {
   createRouter,
   domainError,
   errorResponses,
-  forbidden,
   jsonBody,
   jsonResponse,
   notFound,
@@ -43,10 +42,22 @@ const FormOptionsSchema = z
     pastGroupTypes: z
       .array(PastGroupTypeSchema)
       .openapi({ description: "The types whose past committees the Event may be for all at once." }),
-    organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
-    concertOrganiserGroupIds: z
+    organiserGroupIds: z
       .array(z.string())
-      .openapi({ description: "Further Groups that the caller may organise only a Concert for." }),
+      .openapi({ description: "The Groups offered as the Organiser group of an everyday Event." }),
+    audiencesByOrganiser: z.record(z.string(), z.array(z.string())).openapi({
+      description: 'The Groups an everyday Event may be for under each Organiser group, and under `""` for the caller.'
+    }),
+    officialOrganiserGroupIds: z
+      .object({
+        Concert: z.array(z.string()),
+        Gig: z.array(z.string()),
+        Körmöte: z.array(z.string()),
+        Social: z.array(z.string()),
+        Rehearsal: z.array(z.string()),
+        Rephelg: z.array(z.string())
+      })
+      .openapi({ description: "The Groups offered for each official type. A Rehearsal is one for a whole Choir." }),
     users: z
       .array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }))
       .openapi({ description: "Emails only for Admins; null for everyone else." })
@@ -99,6 +110,10 @@ const EventEditorSchema = z
     id: z.string(),
     title: z.string(),
     status: EventStatusSchema,
+    creator: z
+      .object({ userId: z.string(), name: z.string() })
+      .nullable()
+      .openapi({ description: "Organises the Event when no Group does. Null once erased." }),
     values: FormValuesSchema,
     options: FormOptionsSchema,
     impact: z
@@ -119,12 +134,11 @@ const getEventFormOptionsRoute = createRoute({
   middleware: requireMember,
   path: "/events/form-options",
   operationId: "getEventFormOptions",
-  summary: "What the new Event form may choose from. Refused to a caller who may create no Event.",
+  summary: "What the new Event form may choose from.",
   tags: ["events"],
   responses: {
     200: jsonResponse("The options.", FormOptionsSchema),
-    401: errorResponses[401],
-    403: errorResponses[403]
+    401: errorResponses[401]
   }
 })
 
@@ -133,7 +147,8 @@ const createEventRoute = createRoute({
   middleware: requireMember,
   path: "/events",
   operationId: "createEvent",
-  summary: "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
+  summary:
+    "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins), or by the caller.",
   tags: ["events"],
   request: jsonBody(EventFormBodySchema),
   responses: {
@@ -174,9 +189,7 @@ const updateEventRoute = createRoute({
 export const eventFormRouter = createRouter()
   .openapi(getEventFormOptionsRoute, async (c) => {
     const access = eventsAccess(c.var.services.database, c.var.actor)
-    const { canCreate, ...options } = await getEventFormOptions(access)
-    if (!canCreate) return forbidden(c)
-    return c.json(options, 200)
+    return c.json(await getEventFormOptions(access), 200)
   })
   .openapi(createEventRoute, async (c) => {
     const access = eventsAccess(c.var.services.database, c.var.actor)
@@ -190,6 +203,7 @@ export const eventFormRouter = createRouter()
         proposed: {
           organiserGroupId: input.organiserGroupId ?? null,
           type: input.type,
+          audienceAll: input.audienceAll,
           targets: input.targets ?? []
         }
       },
@@ -205,7 +219,6 @@ export const eventFormRouter = createRouter()
       const { eventId } = c.req.valid("param")
       const editor = await getEventEditor(access, eventId)
       if (!editor) return notFound(c)
-      const { canCreate: _canCreate, ...options } = editor.options
       return c.json(
         {
           ...editor,
@@ -217,8 +230,7 @@ export const eventFormRouter = createRouter()
               pastGroupType: target.pastGroupType ?? "",
               includesSitting: target.includesSitting ?? false
             }))
-          },
-          options
+          }
         },
         200
       )
@@ -234,6 +246,7 @@ export const eventFormRouter = createRouter()
       organiserGroupId: input.organiserGroupId ?? null,
       type: input.type,
       visibility: input.visibility,
+      audienceAll: input.audienceAll,
       targets: input.targets ?? []
     }
     const result = await withEventPermission(

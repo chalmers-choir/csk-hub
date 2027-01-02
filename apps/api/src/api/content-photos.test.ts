@@ -78,7 +78,16 @@ describeWithDatabase("Inline private photos", database, (t) => {
     const current = (await published.json()) as { revision: number }
     const response = await h.request(url, { cookie: member.cookie })
     expect(response.status).toBe(200)
-    expect(response.headers.get("cache-control")).toBe("private, no-store")
+    expect(response.headers.get("cache-control")).toBe("private, max-age=60")
+    expect(response.headers.get("vary")).toContain("Cookie")
+    const etag = response.headers.get("etag") ?? ""
+    const known = { "If-None-Match": etag }
+    expect((await h.request(url, { cookie: member.cookie, headers: known })).status).toBe(304)
+    expect((await h.request(url, { headers: known })).status).toBe(401)
+    const small = await h.request(`${url}?size=small`, { cookie: member.cookie, headers: known })
+    expect(small.status).toBe(200)
+    expect(small.headers.get("etag")).not.toBe(etag)
+    expect(await sharp(await small.arrayBuffer()).metadata()).toMatchObject({ width: 1024, height: 512 })
     const edit = await h.request(`/api/v1/posts/${id}/published`, {
       cookie: admin.cookie,
       method: "PUT",
@@ -86,6 +95,7 @@ describeWithDatabase("Inline private photos", database, (t) => {
     })
     expect(edit.status).toBe(200)
     expect((await h.request(url, { cookie: member.cookie })).status).toBe(404)
+    expect((await h.request(url, { cookie: member.cookie, headers: known })).status).toBe(404)
     expect((await t.db.select().from(storedFiles).where(eq(storedFiles.id, fileId)))[0]?.liveId).toBeNull()
   })
   test("event draft, publication and deletion use the same photo lifecycle; expired uploads are retired", async () => {

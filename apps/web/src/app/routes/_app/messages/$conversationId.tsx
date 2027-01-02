@@ -1,7 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { load, parseUuid } from "@/app/pages"
+import { Suspense } from "react"
+import { load, parseUuid, startLoading } from "@/app/pages"
 import { ConversationPage, ConversationScreenSkeleton } from "@/features/messaging"
-import { conversationQuery } from "@/features/messaging/queries"
+import { conversationFromInbox, conversationQuery } from "@/features/messaging/queries"
 
 export const Route = createFileRoute("/_app/messages/$conversationId")({
   staticData: { pane: true },
@@ -10,12 +11,26 @@ export const Route = createFileRoute("/_app/messages/$conversationId")({
     // Older Messages load in place now; an address that paged back with `?before=` opens the newest.
     if ("before" in location.search) throw redirect({ to: "/messages/$conversationId", params, replace: true })
   },
-  loader: ({ context, location, params }) => load(context, location, conversationQuery(params.conversationId)),
-  pendingComponent: ConversationScreenSkeleton,
+  loader: async ({ context, location, params }) => {
+    const query = conversationQuery(params.conversationId)
+    if (conversationFromInbox(context.queryClient, params.conversationId)) startLoading(context, query)
+    else await load(context, location, query)
+  },
+  pendingComponent: ConversationPending,
   component: ConversationRoute
 })
 
+function ConversationPending() {
+  const { conversationId } = Route.useParams()
+  return <ConversationScreenSkeleton conversationId={conversationId} />
+}
+
 function ConversationRoute() {
   const { conversationId } = Route.useParams()
-  return <ConversationPage conversationId={conversationId} />
+  return (
+    // A boundary of its own, so that the page opens at once. Keyed, so that another Conversation shows its own name.
+    <Suspense key={conversationId} fallback={<ConversationPending />}>
+      <ConversationPage conversationId={conversationId} />
+    </Suspense>
+  )
 }

@@ -36,11 +36,13 @@ const sendMessageRoute = createRoute({
   path: "/conversations/{conversationId}/messages",
   operationId: "sendMessage",
   summary: "Appends a Message. Retrying with the same `idempotencyKey` returns the original Message.",
-  description: "Reusing a key for different text is `IDEMPOTENCY_KEY_REUSED`.",
+  description: "Reusing a key for different text or a different reply target is `IDEMPOTENCY_KEY_REUSED`.",
   tags: ["messaging"],
   request: {
     params: conversationParams,
-    ...jsonBody(z.object({ text: z.string(), idempotencyKey: z.string() }))
+    ...jsonBody(
+      z.object({ text: z.string(), idempotencyKey: z.string(), replyToSequence: z.int().positive().optional() })
+    )
   },
   responses: {
     200: jsonResponse(

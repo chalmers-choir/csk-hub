@@ -1,4 +1,4 @@
-export { requireActiveGroupMember } from "./access"
+export { lockGroupConversation, requireActiveGroupMember } from "./access"
 export {
   addGroupConversationMembers,
   createGroupConversation,

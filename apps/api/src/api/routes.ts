@@ -22,7 +22,6 @@ import { usersRouter } from "@/features/user-management/http"
 export const APPLICATION_API_PREFIX = "/api/v1"
 /** Where the realtime router is mounted: paths fixed by the browser's EventSource. */
 export const REALTIME_PREFIX = "/api/realtime"
-export const REALTIME_ACK_PATH = `${REALTIME_PREFIX}/ack`
 
 /**
  * Every feature's routes, mounted under `APPLICATION_API_PREFIX`. The order is the contract's

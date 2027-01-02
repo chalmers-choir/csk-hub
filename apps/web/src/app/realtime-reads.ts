@@ -1,8 +1,10 @@
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
-import { eventsQueryKey } from "@/features/events/queries"
+import { eventListReads, eventsQueryKey, singleEventReads } from "@/features/events/queries"
 import {
+  conversationQuery,
   conversationsQueryKey,
   refreshConversationMessages,
+  refreshConversationReadPositions,
   refreshConversationSummaries
 } from "@/features/messaging/queries"
 import {
@@ -13,11 +15,10 @@ import {
 } from "@/features/posts/queries"
 
 /**
- * The cached reads each real-time change affects. `unread.changed` is either feature's unread
- * state: the Conversations, and the News count and the feed's unread marks.
+ * The cached reads each real-time change affects. `unread.changed` is about Conversations.
  * `notification.created` only shows its toast.
  */
-export const affectedReads: AffectedReads = ({ kind, conversationId, sequence }, client) => {
+export const affectedReads: AffectedReads = ({ kind, conversationId, sequence, eventId }, client) => {
   if (kind === "message.created" && conversationId && sequence !== undefined) {
     refreshConversationSummaries(client)
     void refreshConversationMessages(client, conversationId, sequence)
@@ -28,10 +29,19 @@ export const affectedReads: AffectedReads = ({ kind, conversationId, sequence },
     refreshConversationSummaries(client)
     return []
   }
-  if (kind === "message.created" || kind === "conversation.changed") return [conversationsQueryKey]
-  if (kind === "unread.changed")
-    return [conversationsQueryKey, postUnreadQueryKey, newsFeedQueryKey, latestUnreadPostsQueryKey]
+  if (kind === "conversation.receipts.changed" && conversationId) {
+    void refreshConversationReadPositions(client, conversationId)
+    return []
+  }
+  if (kind === "conversation.changed" && conversationId && sequence !== undefined)
+    return [conversationQuery(conversationId).queryKey]
+  if (kind === "message.created" || kind === "conversation.changed" || kind === "unread.changed")
+    return [conversationsQueryKey]
+  if (kind === "posts.unread.changed") return [postUnreadQueryKey, newsFeedQueryKey, latestUnreadPostsQueryKey]
   if (kind === "posts.changed") return [postsQueryKey]
+  // The lists don't show who has signed up.
+  if (kind === "events.registrations.changed" && eventId) return singleEventReads(eventId)
+  if (kind === "events.changed" && eventId) return [...eventListReads, ...singleEventReads(eventId)]
   if (kind === "events.changed") return [eventsQueryKey]
   return []
 }

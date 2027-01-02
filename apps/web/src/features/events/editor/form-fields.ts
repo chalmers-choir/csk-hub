@@ -1,5 +1,5 @@
 import { GroupType, isInOrganisationYear, isPastCommittee } from "@csk-hub/shared/core/org-structure"
-import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
+import { EVERYDAY_EVENT_TYPES, type EventType, type OfficialEventType } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import type { EventFormField } from "../errors"
@@ -8,7 +8,11 @@ import type { EventFormOptions } from "../queries"
 /* What the parts of the Event form share. */
 
 export type EventFieldsProps = {
+  /** The Event's official type when the form opened, which it then keeps. */
+  officialType: OfficialEventType | null
   options: EventFormOptions
+  /** Names the organiser when no Group is, or null when the Event needs a Group. */
+  withoutGroup: string | null
   /** What the API refused about a field, in the reader's language. */
   errorFor: (field: EventFormField) => string | undefined
 }
@@ -37,18 +41,14 @@ export function useNamedGroups(groups: EventFormOptions["groups"]) {
     )
 }
 
-/**
- * The Groups offered as the organiser of an Event of this type. A Choir's Konsertmästare organises Concerts for the
- * Choir and nothing else.
- */
-export function organiserIds(options: EventFormOptions, type: EventType) {
-  if (type !== "Concert") return options.organiserGroupIds
-  return [...options.organiserGroupIds, ...options.concertOrganiserGroupIds]
+/** The Groups offered as the organiser of an everyday Event, or of one of an official type. */
+export function organiserIds(options: EventFormOptions, officialType: OfficialEventType | null) {
+  return officialType ? options.officialOrganiserGroupIds[officialType] : options.organiserGroupIds
 }
 
-/** The types that the chosen organiser may have. */
-export function typesFor(options: EventFormOptions, organiserGroupId: string): readonly EventType[] {
-  return options.concertOrganiserGroupIds.includes(organiserGroupId) ? ["Concert"] : EVENT_TYPES
+/** An official Event keeps its type, and an everyday one never becomes official by changing it. */
+export function typesFor(officialType: OfficialEventType | null): readonly EventType[] {
+  return officialType ? [officialType] : EVERYDAY_EVENT_TYPES
 }
 
 /**

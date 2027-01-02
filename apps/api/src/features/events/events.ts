@@ -73,6 +73,7 @@ export type EventInput = {
   locationId?: string | null
   /** A detail such as "room 3", or a one-off place. */
   locationText?: string | null
+  /** Without one, the member who creates the Event organises it. */
   organiserGroupId?: string | null
   /** Only the fields for `type` are kept; the rest are ignored. */
   rehearsal?: { leaderUserId?: string | null }
@@ -103,7 +104,12 @@ export function createEvent(
     const values = await eventValues(tx, input, undefined)
     const [created] = await tx
       .insert(event)
-      .values({ ...values, status: "Draft", createdBy: input.createdBy, seriesId: input.seriesId ?? null })
+      .values({
+        ...values,
+        status: "Draft",
+        createdBy: input.createdBy,
+        seriesId: input.seriesId ?? null
+      })
       .returning({ id: event.id })
     if (!created) throw new Error("Event creation did not return a record.")
     await syncEventPhotos(tx, input.storage, created.id, values.description, input.createdBy)
@@ -169,7 +175,7 @@ export function updateEvent(
       const edited = { id: eventId, title, description, previous: current.description }
       await queueEventMentions(tx, edited, { actorId, readers })
     }
-    await queueEventRefresh(tx, [...previousReaders, ...readers])
+    await queueEventRefresh(tx, [...previousReaders, ...readers], eventId)
   })
 }
 
@@ -215,7 +221,7 @@ export function setEventLocation(
     if (locationId) await requireLocation(tx, locationId, locationId === current.locationId)
     const selection = eq(event.id, eventId)
     await tx.update(event).set({ locationId }).where(selection)
-    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection), eventId)
   })
 }
 

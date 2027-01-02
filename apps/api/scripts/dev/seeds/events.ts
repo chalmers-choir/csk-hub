@@ -87,8 +87,8 @@ async function seed(database: Database, monday: string, now: Date) {
   // One at a time: a transaction is one connection.
   const gigmasteri = await requireGroup(database, null, GroupType.GigCommittee, monday)
   const sexmasteri = await requireGroup(database, null, GroupType.SocialCommittee, monday)
+  const konsertmasteri = await requireGroup(database, null, GroupType.ConcertCommittee, monday)
   const board = await requireGroup(database, null, GroupType.Board, monday)
-  const tour = await requireGroup(database, null, GroupType.TourCommittee, monday)
   const year = currentOrganisationYear(monday)
   const inYear = (month: number, day: number) =>
     `${month >= 7 ? year : year + 1}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
@@ -231,6 +231,7 @@ async function seed(database: Database, monday: string, now: Date) {
         type: "Gig",
         status: "Published",
         title: "Alumnikväll",
+        visibility: { csk: true, choirs: [], ...CURRENT_MEMBERS },
         startsAt: at(monday, 26, "17:00"),
         endsAt: at(monday, 26, "19:00"),
         callTime: at(monday, 26, "15:30"),
@@ -308,7 +309,7 @@ async function seed(database: Database, monday: string, now: Date) {
         respondBy: at(christmasConcert, -21, "23:59"),
         participationMode: "ResponseRequiredStrict",
         locationText: "Domkyrkan",
-        organiserGroupId: board
+        organiserGroupId: konsertmasteri
       },
       { details: [["Klädkod", "Svart med röd detalj"]] }
     )
@@ -444,7 +445,7 @@ async function seed(database: Database, monday: string, now: Date) {
         endsAt: at(inYear(3, 14), 0, "13:00"),
         participationMode: "ResponseRequired",
         locationId: scania,
-        organiserGroupId: tour
+        organiserGroupId: board
       },
       { extension: (eventId) => database.insert(rehearsal).values({ eventId }) }
     )
@@ -462,7 +463,7 @@ async function seed(database: Database, monday: string, now: Date) {
       respondBy: at(monday, -23, "23:59"),
       participationMode: "ResponseRequiredStrict",
       locationId: karhuset,
-      organiserGroupId: board
+      organiserGroupId: konsertmasteri
     })
   }
 

@@ -2,7 +2,7 @@ import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { collectsRegistrations, collectsResponses, type EventStatus } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice } from "@csk-hub/shared/features/voice/model"
-import { asc, eq } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { hasAttendance } from "@/core/authz/attendance-policies"
@@ -11,14 +11,8 @@ import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventResponse, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
-import {
-  getAudienceMember,
-  getGroupAuthorizationFacts,
-  listGroupLabelParts,
-  listMembershipsOnDate,
-  lockGroupAuthorizationFacts
-} from "@/features/org-structure"
-import { type EventsAccess, eventGroupContext } from "../access"
+import { getAudienceMember, listGroupLabelParts, listMembershipsOnDate } from "@/features/org-structure"
+import { type EventsAccess, eventGroupContext, type GroupFacts, readEvents } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
 import { getRegistrationForReader } from "../registrations/event-page"
 import { holdsPlace } from "../registrations/places"
@@ -30,19 +24,12 @@ type EventPageViewer = { userId: string; isAdmin: boolean }
 
 const eventIdSchema = z.uuid()
 const leader = alias(user, "leader")
+const creator = alias(user, "creator")
 const responsible = alias(user, "responsible")
 
 /** The caller's view of one Event, or null when it is missing or hidden from them. */
-export async function getCurrentEventPage(
-  { database, authorize }: EventsAccess,
-  { eventId, now }: { eventId: string; now: Date }
-) {
-  return database.transaction(async (tx) => {
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
-    await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
-    return getEventPage(tx, eventId, actor, now)
-  })
+export async function getCurrentEventPage(access: EventsAccess, { eventId, now }: { eventId: string; now: Date }) {
+  return readEvents(access, (tx, { actor, facts }) => getEventPage(tx, eventId, actor, now, facts))
 }
 
 /**
@@ -55,7 +42,8 @@ export async function getEventPage(
   database: Database,
   eventId: string,
   viewer: EventPageViewer,
-  now: Date = new Date()
+  now: Date,
+  facts: GroupFacts
 ) {
   // Ids arrive from the address, so anything may.
   if (!eventIdSchema.safeParse(eventId).success) return null
@@ -67,7 +55,6 @@ export async function getEventPage(
     userId: viewer.userId,
     from: stockholmDate(row.startsAt)
   })
-  const facts = await getGroupAuthorizationFacts(database, viewer.userId)
   const context = {
     ...eventGroupContext(facts, row.organiserGroupId),
     event: row,
@@ -120,6 +107,7 @@ export async function getEventPage(
       ? { name: row.locationName, address: row.locationAddress, mapUrl: row.locationMapUrl }
       : null,
     organiserGroup: row.organiserGroupId ? (organiser.get(row.organiserGroupId) ?? null) : null,
+    organiserName: row.organiserName,
     details: await listDetails(database, row.id),
     // Each is set only on its own type: a Rehearsal's leader, a Gig's responsible User, a Social's cost.
     leaderName: row.type === "Rehearsal" ? row.leaderName : null,
@@ -173,6 +161,8 @@ async function readEvent(database: Database, eventId: string) {
       locationAddress: location.address,
       locationMapUrl: location.mapUrl,
       organiserGroupId: event.organiserGroupId,
+      createdBy: event.createdBy,
+      organiserName: creator.name,
       leaderName: leader.name,
       responsibleName: responsible.name,
       costInfo: socialEvent.costInfo
@@ -180,12 +170,12 @@ async function readEvent(database: Database, eventId: string) {
     .from(event)
     .leftJoin(location, eq(location.id, event.locationId))
     .leftJoin(rehearsal, eq(rehearsal.eventId, event.id))
+    .leftJoin(creator, and(isNull(event.organiserGroupId), eq(creator.id, event.createdBy)))
     .leftJoin(leader, eq(leader.id, rehearsal.leaderUserId))
     .leftJoin(gig, eq(gig.eventId, event.id))
     .leftJoin(responsible, eq(responsible.id, gig.responsibleUserId))
     .leftJoin(socialEvent, eq(socialEvent.eventId, event.id))
     .where(eq(event.id, eventId))
-    .for("share", { of: event })
   return row
 }
 

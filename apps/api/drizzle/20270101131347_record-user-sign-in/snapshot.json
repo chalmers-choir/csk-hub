@@ -1,0 +1,130 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8b2fc96c-8e9a-40e6-b8e2-b229ac54776b",
+  "prevIds": [
+    "b44b351d-dc9a-4f53-9082-793931f78ddb",
+    "bc181d30-1542-4884-be86-234daa585430"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_sign_in"
+      ],
+      "writes": [
+        "s|tbl|public.user_sign_in",
+        "n|tbl|public.user_sign_in",
+        "e|tbl|public.user_sign_in",
+        "n|rel|public.user_sign_in",
+        "n|type|public.user_sign_in",
+        "n|rel|public.user_sign_in_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_sign_in"
+      ],
+      "writes": [
+        "s|fk|public.user_sign_in.user_sign_in_user_id_user_id_fkey",
+        "n|fk|public.user_sign_in.user_sign_in_user_id_user_id_fkey",
+        "e|fk|public.user_sign_in.user_sign_in_user_id_user_id_fkey",
+        "n|con|public.user_sign_in.user_sign_in_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_sign_in",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.user_sign_in.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_sign_in",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_sign_in",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_sign_in",
+        "name": "last_signed_in_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_sign_in",
+        "name": "user_sign_in_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_sign_in",
+        "name": "user_sign_in_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

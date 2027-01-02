@@ -19,8 +19,8 @@ export type SessionSync = {
  * - a read on screen answering 401 (seen by the query cache) or a command answering 401 (any
  *   request but a GET, seen by the API client) reloads the session and re-checks the page; a 401
  *   from a read nobody watches is left to the page loader;
- * - a reloaded session for a different identity or role drops every other cached read and
- *   re-checks the page;
+ * - a reloaded session for a different identity or role drops every other cached read and write,
+ *   such as an unsent Message, and re-checks the page;
  * - signing in or out in another tab reloads the session here.
  */
 export function connectSessionSync({
@@ -59,6 +59,7 @@ export function connectSessionSync({
     scope = sessionScope(queryClient.getQueryData(sessionQuery.queryKey))
     if (previous !== undefined && previous !== scope) {
       queryClient.removeQueries({ predicate: (read) => read !== query })
+      queryClient.getMutationCache().clear()
       void router.invalidate()
     }
   })

@@ -27,6 +27,21 @@ PostgreSQL holds everything Hub knows. The tables are defined as Drizzle schemas
 The schema for sign-in, `schema/auth.ts`, is generated from the Better Auth configuration. After
 changing that configuration, run `bun run auth:generate` before step 2.
 
+### Last sign-in
+
+Hub records each User's last successful sign-in in `user_sign_in`, because Better Auth's sessions can't
+tell: signing out removes them, and turning on two-factor sign-in adds one. Renewing a session, impersonation
+and signing in to another application with an existing session don't count. Only Admins can read it.
+
+| Row | Meaning |
+| --- | --- |
+| With a time | Their last sign-in |
+| Without a time | Unknown: they could sign in before Hub began recording, and haven't since |
+| None | Never signed in |
+
+A failed write is logged as `auth.sign_in_record_failed` and doesn't stop the sign-in, so the table then misses
+that one.
+
 ### Organisation rules as rows
 
 `group_type_policy`, `position` and `position_grant` hold the part of the organisation
@@ -148,6 +163,10 @@ clients; no grants are created automatically. Both paths refuse disabled members
 OIDC clients requesting the user's profile receive the standard picture URL; the URL itself does
 not authorize access to the file.
 
+Browsers keep a picture for a minute and then ask whether it is still current, which doesn't read the
+file again. A new picture has a new URL, so it shows at once. `?size=small` returns a smaller image for lists
+and bylines.
+
 Hub locks the User, changes the URL and retires the previous file in one database transaction.
 Unlike a typed foreign key, the URL reference is enforced by Hub's write and read checks. Erasure
 clears it and schedules the managed file's removal. The editor sends a lossless 512-pixel PNG crop and Hub normalizes
@@ -164,6 +183,8 @@ Uploads accept bounded JPEG, PNG and WebP files, normalize orientation and resiz
 The uploader alone can view an unattached photo for 24 hours. Saving a document claims the
 uploader's photos and retires removed photos in the same transaction as the content change.
 Reading an attached photo requires current permission to read or edit its parent, and the
-document still has to reference it. Discarding a draft or deleting an Event retires its photos.
+document still has to reference it. Browsers keep a photo for a minute and then ask whether they may
+still show it, so a removed photo can stay visible that long. News cards load a smaller version,
+which the API makes when asked. Discarding a draft or deleting an Event retires its photos.
 The existing startup and maintenance cleanup retire expired pending uploads before deleting
 files whose retention period has elapsed. No separate worker is needed.

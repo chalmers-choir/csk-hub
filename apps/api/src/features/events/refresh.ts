@@ -10,7 +10,7 @@ import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
-import { queueActivity } from "@/core/realtime/outbox"
+import { queueActivity, queueCoalescedActivity } from "@/core/realtime/outbox"
 import { audienceMembersOn, getGroupAuthorizationFacts } from "@/features/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { listVoiceCapabilitiesByUser, lockVoiceCapabilityAudience } from "@/features/voice"
@@ -25,6 +25,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       startsAt: event.startsAt,
       status: event.status,
       organiserGroupId: event.organiserGroupId,
+      createdBy: event.createdBy,
       type: event.type,
       seriesId: event.seriesId,
       audienceMembership: event.audienceMembership,
@@ -130,8 +131,18 @@ export async function queueEventMentions(
   return mentioned
 }
 
-export function queueEventRefresh(tx: Transaction, recipients: string[]) {
-  return queueActivity(tx, recipients, { kind: "events.changed" })
+/** Name the Event when only one changed, so that open pages for other Events aren't read again. */
+export function queueEventRefresh(tx: Transaction, recipients: string[], eventId?: string) {
+  return queueActivity(tx, recipients, { kind: "events.changed", eventId })
+}
+
+const REGISTRATIONS_REFRESH_DELAY_MS = 2_000
+
+/** Many may sign up at once, so each reader gets at most one refresh per delay. */
+export async function queueRegistrationsRefresh(tx: Transaction, eventId: string) {
+  const readers = await eventRefreshRecipients(tx, eq(event.id, eventId))
+  const change = { kind: "events.registrations.changed", eventId } as const
+  await queueCoalescedActivity(tx, readers, change, REGISTRATIONS_REFRESH_DELAY_MS)
 }
 
 export async function refreshEventsAfterVoiceChange(

@@ -52,3 +52,38 @@ export async function publishActivity(client: ActivityBroker, userId: string, de
       { keys: [activityStreamKey(userId)], arguments: [deliveryId] }
     )
 }
+
+/** Shared by non-blocking commands. A failed connection is replaced on the next call. */
+export function createCommandBroker(connect: ConnectActivityBroker, shutdown?: AbortSignal): ConnectActivityBroker {
+  let pending: Promise<ActivityBroker> | undefined
+  shutdown?.addEventListener(
+    "abort",
+    () => {
+      void pending?.then(
+        (client) => {
+          if (client.isOpen) client.destroy()
+        },
+        () => {}
+      )
+    },
+    { once: true }
+  )
+  return async () => {
+    shutdown?.throwIfAborted()
+    pending ??= connect()
+      .then((client) => {
+        client.once("end", () => {
+          pending = undefined
+        })
+        client.once("error", () => {
+          pending = undefined
+        })
+        return client
+      })
+      .catch((error) => {
+        pending = undefined
+        throw error
+      })
+    return pending
+  }
+}

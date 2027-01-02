@@ -1,6 +1,10 @@
 import { mayReadEventPhoto } from "@/features/events"
 import { mayReadPostPhoto } from "@/features/posts"
-import { MAX_INLINE_PHOTO_BASE64_LENGTH, MAX_INLINE_PHOTO_BYTES } from "@csk-hub/shared/features/rich-text/document"
+import {
+  MAX_INLINE_PHOTO_BASE64_LENGTH,
+  MAX_INLINE_PHOTO_BYTES,
+  SMALL_PHOTO
+} from "@csk-hub/shared/features/rich-text/document/photo"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import sharp from "sharp"
@@ -8,11 +12,13 @@ import { StorageError } from "@chalmers-choir/storage"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { MemberEnv } from "@/core/http"
 import {
+  alreadyHas,
   createRouter,
   errorResponses,
   jsonBody,
   jsonResponse,
   notFound,
+  pictureCaching,
   requireMember,
   validationFailure,
   forbidden
@@ -42,6 +48,13 @@ export async function normalizePhoto(bytes: Buffer) {
   }
 }
 
+function shrinkPhoto(bytes: Uint8Array) {
+  return sharp(bytes)
+    .resize({ ...SMALL_PHOTO, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 85 })
+    .toBuffer()
+}
+
 const upload = createRoute({
   method: "post",
   path: "/content-photos",
@@ -66,12 +79,17 @@ const read = createRoute({
   tags: ["content-photos"],
   middleware: requireMember,
   summary: "Read a photo only as a permitted reader or editor of its parent, or as its pending uploader.",
-  request: { params: z.object({ fileId: z.uuid() }) },
+  request: {
+    params: z.object({ fileId: z.uuid() }),
+    query: z.object({ size: z.literal("small").optional().openapi({ description: "For a preview, as on News cards" }) })
+  },
   responses: {
     200: {
       description: "Private photo",
       content: { "image/webp": { schema: z.string().openapi({ format: "binary" }) } }
     },
+    304: { description: "The browser already has this photo" },
+    400: errorResponses[400],
     401: errorResponses[401],
     404: errorResponses[404],
     500: errorResponses[500]
@@ -113,11 +131,16 @@ export const contentPhotosRouter = createRouter({ invalidParams: notFound })
   })
   .openapi(read, async (c) => {
     const { fileId } = c.req.valid("param")
+    const { size } = c.req.valid("query")
     if (!(await mayRead(c, fileId))) return notFound(c)
+    const etag = size ? `"${fileId}-${size}"` : `"${fileId}"`
+    const headers = { ...pictureCaching, ETag: etag }
+    if (alreadyHas(c.req.header("If-None-Match"), etag)) return c.body(null, 304, headers)
     try {
-      const bytes = await c.var.services.storage.read(fileId)
-      if (!(await mayRead(c, fileId))) return notFound(c)
+      const photo = await c.var.services.storage.read(fileId)
+      const bytes = size ? await shrinkPhoto(photo) : photo
       return c.body(new Uint8Array(bytes), 200, {
+        ...headers,
         "Content-Type": "image/webp",
         "Content-Length": String(bytes.length),
         "X-Content-Type-Options": "nosniff"

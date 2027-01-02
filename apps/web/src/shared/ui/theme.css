@@ -149,3 +149,29 @@
 @utility glass {
   @apply border border-white/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.7),inset_0_-1px_0_rgb(255_255_255/0.2),0_8px_24px_rgb(0_0_0/0.12)] backdrop-blur-sm backdrop-saturate-[1.1] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-b before:from-white/15 before:to-transparent before:to-60% dark:border-white/15 dark:bg-neutral-700/25 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.18),inset_0_-1px_0_rgb(255_255_255/0.06),0_8px_24px_rgb(0_0_0/0.4)] dark:before:from-white/8;
 }
+
+/* A quiet light sweep on a decorative surface; only transform and opacity move. */
+@utility soft-glimmer {
+  background: linear-gradient(110deg, transparent 42%, white 50%, transparent 58%);
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: soft-glimmer 16s linear infinite;
+  }
+}
+
+@keyframes soft-glimmer {
+  0%,
+  12% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  22%,
+  38% {
+    opacity: 0.12;
+  }
+  48%,
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}

@@ -58,6 +58,8 @@ export type ApiHost = Readonly<{
   publicOrigin: string
   /** Opens a connection to the activity broker for each event stream; `null` when realtime is off. */
   connectBroker: ConnectActivityBroker | null
+  /** A shared connection for short commands. Callers never close it. */
+  commandBroker?: ConnectActivityBroker
   /** Starts outbox delivery after a write commits. */
   scheduleDelivery: () => void
   /** Ends open event streams when the process stops. */
@@ -69,7 +71,7 @@ export type ApiHost = Readonly<{
 /** The host's long-lived services, as handlers read them from `c.var.services`. */
 export type ApiServices = Pick<
   ApiHost,
-  "auth" | "database" | "storage" | "scheduleDelivery" | "publicOrigin" | "verifyService"
+  "auth" | "database" | "storage" | "commandBroker" | "scheduleDelivery" | "publicOrigin" | "verifyService"
 >
 
 export type ApiEnv = {

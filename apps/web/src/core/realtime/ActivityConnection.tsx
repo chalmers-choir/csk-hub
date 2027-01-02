@@ -1,5 +1,6 @@
+import { renewPresence } from "@csk-hub/api-client"
 import { parseApplicationUrl, parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import type { ActivityChange, ActivityEvent } from "@csk-hub/shared/core/realtime/events"
+import type { ActivityChange, ActivityEvent, Typing } from "@csk-hub/shared/core/realtime/events"
 import { resolveActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
@@ -9,11 +10,21 @@ import { useReauthenticate } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { toast } from "@/shared/ui/base/toast"
 import { listenToActivity } from "./activity-stream"
+import { presenceHeartbeat } from "./presence"
 import { canPresentActivity } from "./presentation"
 import { forgetOldActivity, inOneTabAtATime, rememberShown, shownActivityKey, wasShown } from "./shown-activity"
 
 /** The cached reads an activity change affects, composed by the app from its features. */
 export type AffectedReads = (change: ActivityChange, client: QueryClient) => QueryKey[]
+
+const typingListeners = new Set<(event: Typing) => void>()
+
+export function onTyping(listener: (event: Typing) => void) {
+  typingListeners.add(listener)
+  return () => {
+    typingListeners.delete(listener)
+  }
+}
 
 const MAX_DEFERRED = 100
 
@@ -38,9 +49,19 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
   useEffect(() => {
     const closing = new AbortController()
     const { signal } = closing
+    const heartbeat = presenceHeartbeat(() => void renewPresence({ signal }))
+    const input = () => heartbeat(isPageVisible(), true, Date.now())
+    input()
+    for (const event of ["keydown", "pointerdown", "scroll", "visibilitychange"]) {
+      document.addEventListener(event, input, { signal, passive: true, capture: true })
+    }
+    const timer = window.setInterval(() => heartbeat(isPageVisible(), false, Date.now()), 15_000)
     const deferred = new Map<string, ActivityEvent>()
 
     const close = listenToActivity(new EventSource("/api/realtime/events"), {
+      typing(event) {
+        for (const listener of typingListeners) listener(event)
+      },
       activity(event) {
         invalidate(event)
         if (isPageVisible()) show(event, signal)
@@ -64,6 +85,7 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
 
     forgetOldActivity(userId)
     return () => {
+      window.clearInterval(timer)
       closing.abort()
       close()
     }

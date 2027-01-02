@@ -112,7 +112,7 @@
           },
           "credentials": {
             "label": "Inloggningsuppgifter och sessioner",
-            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
+            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tidpunkten för senaste inloggningen raderas. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
           },
           "oauth": {
             "label": "Åtkomst för anslutna tjänster",
@@ -160,7 +160,7 @@
           },
           "redis": {
             "label": "Realtidsleverans",
-            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen."
+            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen. Markeringen att någon är online ligger under en nyckel som härletts från sessionens id och löper ut efter 90 sekunder."
           },
           "profilePictures": {
             "label": "Profilbildsfiler",
@@ -203,7 +203,7 @@
       },
       "content": {
         "title": "Inlägg och konversationer",
-        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare och tidpunkter är inte krypterade.",
+        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare, tidpunkter, reaktioner och kopplingar mellan svar och meddelanden är okrypterade. Andra deltagare kan kort se när du skriver. Läskvitton delas som standard. Stäng av dem under Kontoinställningar för att sluta dela och se dem.",
         "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats. Bilder som läggs in i inlägg och evenemang komprimeras utan ursprungliga metadata och lagras privat. Bara den som får läsa eller redigera innehållet kan hämta bilderna. När en bild tas bort markeras filen för radering; oanvända uppladdningar löper ut efter ett dygn. Filerna tas bort efter lagringstiden vid rensning. Bilder i sparat innehåll kan finnas kvar efter att kontot raderats."
       },
       "events": {
@@ -213,7 +213,7 @@
       },
       "security": {
         "title": "Inloggning, säkerhet och notiser",
-        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar och kontoåterställning. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter.",
+        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar och kontoåterställning. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter. Bara kontoadministratörer kan se när du senast loggade in. Inloggade medlemmar kan se när du är online. Du kan inte dölja att du är online.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att säkra konton och hålla tjänsten tillgänglig. För att leverera notiser som du begärt i webbläsaren sparar vi enhetens namn, prenumerationsadress och krypteringsnycklar, webbläsaruppgifter och leveransstatus. Hub sparar även aktivitets- och leveransuppgifter som kan innehålla rubriker, förhandsvisningar och länkar. Du kan stänga av pushnotiser i Hub eller återkalla behörigheten i webbläsaren."
       },
       "sharing": {
@@ -358,6 +358,10 @@
   },
   "Ui": {
     "loadMore": "Visa fler",
+    "refresh": "Uppdatera listan",
+    "refreshing": "Uppdaterar…",
+    "releaseToRefresh": "Släpp för att uppdatera",
+    "refreshFailed": "Kunde inte uppdatera. Försök igen.",
     "loadingMore": "Laddar fler…",
     "retryLoadMore": "Försök igen",
     "cancel": "Avbryt",
@@ -420,7 +424,12 @@
       "adminBoard": "Styrelsen",
       "adminChoirPositions": "Körposter",
       "adminCommittees": "Kommittéer",
-      "adminChangeLog": "Ändringslogg"
+      "adminChangeLog": "Ändringslogg",
+      "adminConcerts": "Konserter",
+      "adminGigs": "Gig",
+      "adminChoirMeetings": "Körmöten",
+      "adminSocialEvents": "Sociala evenemang",
+      "adminRephelg": "Rephelger"
     },
     "members": "Medlemmar",
     "quickAccess": "Snabbåtkomst",
@@ -504,7 +513,6 @@
     "chooseAudience": "Välj en målgrupp",
     "allCsk": "CSK",
     "archivedGroup": "{name} (arkiverad)",
-    "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
     "commandConflict": "Inlägget har ändrats sedan du öppnade det. Ladda om sidan och granska den senaste versionen innan du försöker igen.",
     "editConflict": "Någon har ändrat inlägget. Dina osparade ändringar finns kvar här. Öppna den senaste versionen i en ny flik och jämför ändringarna innan du sparar.",
     "openLatest": "Öppna senaste versionen",
@@ -550,6 +558,7 @@
     "privatePost": "Bara målgruppen kan läsa",
     "privateEvent": "Bara målgruppen kan se det",
     "nothingToChoose": "Det finns inget här som du kan välja.",
+    "unavailableGroup": "{name} (inte längre tillgänglig)",
     "someChoirsUnavailable": "Du kan inte rikta dig till de gråade körerna här."
   },
   "Theme": {
@@ -578,6 +587,7 @@
     },
     "sections": {
       "organisation": "Organisation",
+      "posts": "Inlägg",
       "advanced": "Avancerat"
     },
     "rehearsalSchedule": "Repschema",
@@ -589,6 +599,10 @@
     "detailsSaved": "Medlemsuppgifterna sparades",
     "detailsFailed": "Kunde inte spara medlemsuppgifterna. Kontrollera fälten och försök igen.",
     "emailChangeWarning": "En ändrad e-postadress måste verifieras på nytt.",
+    "sortBy": "Sortera efter",
+    "lastSignIn": "Senaste inloggning",
+    "neverSignedIn": "Aldrig inloggad",
+    "signInUnknown": "Okänd",
     "userId": "Användar-ID",
     "title": "Medlemmar",
     "loading": "Laddar medlemmar",
@@ -798,6 +812,9 @@
     "deletePasskeyDescription": "Den här passkeyn kommer inte längre att kunna användas för att logga in.",
     "deletePasskey": "Ta bort passkey",
     "deletingPasskey": "Tar bort passkey…",
+    "readReceipts": "Dela och visa läskvitton",
+    "readReceiptsDescription": "Stäng av för att varken dela dina eller se andras läskvitton.",
+    "readReceiptsFailed": "Kunde inte spara ändringen. Försök igen.",
     "languageTitle": "Språk",
     "languageUpdateFailed": "Det går inte att uppdatera ditt språk just nu.",
     "sessionsTitle": "Aktiva sessioner",
@@ -896,9 +913,6 @@
   },
   "RichText": {
     "editor": {
-      "photo": "Lägg till foto",
-      "uploadingPhoto": "Laddar upp foto",
-      "photoError": "Fotot kunde inte laddas upp. Välj en JPEG-, PNG- eller WebP-bild under 8 MiB.",
       "formatting": "Formatering",
       "heading": "Rubrik {level}",
       "bold": "Fetstil",
@@ -920,10 +934,34 @@
       "addRowShort": "Rad +",
       "addColumnShort": "Kol +",
       "deleteRowShort": "Rad −",
-      "deleteColumnShort": "Kol −"
+      "deleteColumnShort": "Kol −",
+      "photo": "Lägg till foto",
+      "uploadingPhoto": "Laddar upp foto",
+      "photoError": "Fotot kunde inte laddas upp. Välj en JPEG-, PNG- eller WebP-bild under 8 MiB."
     }
   },
+  "ReactionBar": {
+    "react": "Reagera"
+  },
   "Messages": {
+    "read": "Läst",
+    "readBy": "Läst av {count}",
+    "readByNames": "Läst av {names}",
+    "showReadReceipts": "Visa läskvitton",
+    "messageActions": "Meddelandeåtgärder",
+    "copyMessage": "Kopiera",
+    "messageCopied": "Meddelandet kopierat",
+    "messageCopyFailed": "Kunde inte kopiera meddelandet",
+    "reply": "Svara",
+    "replyingTo": "Svarar till {name}",
+    "replyingToYourself": "Svarar dig själv",
+    "youRepliedTo": "Du svarade {name}",
+    "memberRepliedTo": "{author} svarade {name}",
+    "repliedTo": "Svarade {name}",
+    "cancelReply": "Avbryt svar",
+    "originalMissing": "Ursprungsmeddelandet är inte tillgängligt",
+    "typing": "{names} skriver…",
+    "updateFailed": "Det gick inte att spara ändringen. Försök igen.",
     "title": "Meddelanden",
     "backToInbox": "Tillbaka till meddelanden",
     "chooseConversation": "Välj en konversation",
@@ -954,6 +992,8 @@
     "startConversationFailed": "Det gick inte att starta konversationen. Försök igen.",
     "sending": "Skickar…",
     "sendMessage": "Skicka meddelande",
+    "sendAgain": "Försök igen",
+    "removeUnsent": "Ta bort",
     "loadOlder": "Läs in äldre meddelanden",
     "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",
@@ -971,7 +1011,7 @@
       "conversation-view-forbidden": "Du kan inte visa den här konversationen.",
       "conversation-not-found": "Den här konversationen kunde inte hittas.",
       "read-position-invalid": "Den här läspositionen är ogiltig.",
-      "unexpected": "Det gick inte att skicka meddelandet. Försök igen.",
+      "unexpected": "Misslyckades. Försök igen.",
       "group-name-invalid": "Ange ett gruppnamn med 1–100 tecken.",
       "group-members-too-many": "Välj högst 100 medlemmar åt gången.",
       "recipient-deactivated": "Mottagarens konto är inaktiverat.",
@@ -1347,6 +1387,7 @@
       "organiserTitle": "Ansvar",
       "organiserGroup": "Arrangör",
       "noOrganiserGroup": "Ingen arrangörsgrupp",
+      "myself": "Mig själv",
       "leader": "Ledare",
       "noLeader": "Den vanliga dirigenten",
       "responsible": "Ansvarig",
@@ -1371,7 +1412,10 @@
       "audienceAndParticipation": "Målgrupp och deltagande",
       "advancedTitle": "Avancerade inställningar",
       "advancedDescription": "Samlingstid, svarstid, kontaktuppgifter och praktisk information",
-      "organisingAs": "Arrangerar som: {name}"
+      "organisingAs": "Arrangerar som: {name}",
+      "audienceNotForOrganiser": "Arrangören får inte bjuda in alla som är valda här. Välj målgrupp igen.",
+      "wholeChoirRehearsal": "Repetitioner för en hel kör eller hela CSK planeras under Admin, i repschemat. Välj en mindre målgrupp här.",
+      "choirsOwnRehearsal": "Bara en admin kan ge en körs egen repetition en annan målgrupp. Arrangera den som Styret i stället."
     },
     "lifecycle": {
       "title": "Status",
@@ -1403,8 +1447,8 @@
       "submit": "Spara utkast",
       "organiseAs": "Arrangerar som:",
       "organiseAsDescription": "Välj gruppen som ansvarar för evenemanget. Målgruppen väljs separat.",
-      "concertsOnly": "{name} (bara konserter)",
-      "noOrganisers": "Ingen arrangör är tillgänglig."
+      "noOrganisers": "Ingen arrangör är tillgänglig.",
+      "titleOf": "Nytt evenemang: {type}"
     },
     "editPage": {
       "submit": "Spara ändringar",
@@ -1592,26 +1636,28 @@
         "change": "Ändra"
       },
       "list": {
-        "heading": "Repetitioner i en serie",
+        "heading": "Planerade repetitioner",
         "choir": "Kör",
         "allChoirs": "Alla körer",
         "when": "Vilka repetitioner",
         "upcoming": "Kommande",
         "past": "Tidigare",
-        "noUpcoming": "Inga kommande repetitioner i en serie.",
-        "noPast": "Inga tidigare repetitioner i en serie.",
+        "noUpcoming": "Inga kommande repetitioner.",
+        "noPast": "Inga tidigare repetitioner.",
         "location": "Plats för {title}",
         "noLocation": "Ingen plats",
         "locationSaved": "Platsen har sparats.",
         "edit": "Redigera",
-        "choirAndSeries": "{choir} · {series}"
+        "choirAndSeries": "{choir} · {series}",
+        "severalChoirs": "Flera körer eller hela CSK"
       },
       "publish": {
         "button": "{count, plural, one {Publicera # utkast} other {Publicera # utkast}}",
         "title": "Publicera utkasten?",
         "explanation": "{count, plural, one {# repetition som är utkast i listan blir synlig} other {# repetitioner som är utkast i listan blir synliga}} för sin kör, som sedan kan svara. Publicerade repetitioner kan ställas in senare, men blir aldrig utkast igen.",
         "done": "Utkasten har publicerats."
-      }
+      },
+      "single": "Enstaka repetition"
     },
     "settings": {
       "title": "Evenemangsinställningar",
@@ -1704,6 +1750,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Nytt meddelande",
     "newPost": "Nytt inlägg",

@@ -19,7 +19,7 @@ const original = client.getConfig()
 
 beforeEach(() => {
   requests.length = 0
-  answer = () => Response.json({ conversationId: "conversation-1" })
+  answer = () => Response.json({ conversationId: "conversation-1", id: "message-1", sequence: 1, created: true })
   // The network is the boundary: the commands run against the real generated client.
   client.setConfig({
     baseUrl: "http://hub.test",
@@ -59,11 +59,17 @@ async function failure(command: Promise<unknown>) {
   }
   throw new Error("The command succeeded")
 }
-const sending = { conversationId: "conversation-1", idempotencyKey: "intent-1", text: "Hello" }
+const sendToConversation = sendMessageMutation("conversation-1")
+const sending = { idempotencyKey: "intent-1", text: "Hello" }
 const refusal = (status: number, code: string) => () => Response.json({ code }, { status })
 
 test("sends the composer's Message and reports its Conversation", async () => {
-  await expect(run(sendMessageMutation, sending)).resolves.toEqual({ conversationId: "conversation-1" })
+  await expect(run(sendToConversation, sending)).resolves.toEqual({
+    conversationId: "conversation-1",
+    id: "message-1",
+    sequence: 1,
+    created: true
+  })
   expect(requests).toEqual([
     {
       method: "POST",
@@ -83,7 +89,7 @@ test("a sent Message refreshes the Messaging reads without waiting for them", as
     staleTime: Number.POSITIVE_INFINITY
   }).subscribe(() => {})
 
-  await run(sendMessageMutation, sending)
+  await run(sendToConversation, sending)
 
   expect(queryClient.getQueryState(inbox)?.fetchStatus).toBe("fetching")
   unsubscribe()
@@ -93,10 +99,10 @@ test("a failed send can be submitted again with the same idempotency key", async
   answer = () => {
     throw new TypeError("Failed to fetch")
   }
-  expect(await failure(run(sendMessageMutation, sending))).toBe("unexpected")
+  expect(await failure(run(sendToConversation, sending))).toBe("unexpected")
 
-  answer = () => Response.json({ conversationId: "conversation-1" })
-  await run(sendMessageMutation, sending)
+  answer = () => Response.json({ conversationId: "conversation-1", id: "message-1", sequence: 1, created: true })
+  await run(sendToConversation, sending)
   expect(requests.map((request) => request.body)).toEqual([
     { text: "Hello", idempotencyKey: "intent-1" },
     { text: "Hello", idempotencyKey: "intent-1" }
@@ -112,7 +118,7 @@ test.each<[number, string, string]>([
   [500, "INTERNAL", "unexpected"]
 ])("reports a %i %s send as %s", async (status, code, error) => {
   answer = refusal(status, code)
-  expect(await failure(run(sendMessageMutation, sending))).toBe(error)
+  expect(await failure(run(sendToConversation, sending))).toBe(error)
 })
 
 test("starting forwards every selection, the name and the first Message for the API to pick the kind", async () => {

@@ -66,11 +66,16 @@ export type GroupMembershipAttributes = Readonly<
 export type RepresentationFacts = OrganisationFacts &
   Readonly<{ memberships: readonly GroupMembershipAttributes[]; today?: string }>
 type GroupWorkContext = RepresentationFacts & Readonly<{ group: GroupAttributes | null }>
-export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
+export type EventAttributes = Readonly<
+  Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "createdBy" | "type">
+>
 type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
 export type ProposedEventAttributes = Readonly<
-  Pick<typeof event.$inferSelect, "type" | "visibility"> & { targets: readonly AudienceTarget[] }
+  Pick<typeof event.$inferSelect, "type" | "visibility" | "audienceAll"> & {
+    targets: readonly AudienceTarget[]
+    isPersonal: boolean
+  }
 >
 
 export type EventViewAttributes = EventAttributes &
@@ -94,7 +99,7 @@ export type AttendanceEventAttributes = EventAttributes &
 type OwnAttendanceContext = Readonly<{
   /** Their own record as it stands, or null when nobody has recorded it. */
   ownRecord: { recordedBy: string | null } | null
-  event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "seriesId"> | null
+  event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "createdBy"> | null
   targets: readonly AudienceTarget[]
   member: AudienceMember
   holdsPlace: boolean
@@ -135,12 +140,19 @@ export type PermissionContext = {
   "member.readEmail": MemberContext
   "member.editProfile": MemberContext
 
-  "event.create": GroupWorkContext & Readonly<{ type: EventAttributes["type"] }>
+  "event.create": GroupWorkContext &
+    Readonly<{
+      type: EventAttributes["type"]
+      audienceAll: boolean
+      targets: readonly AudienceTarget[]
+      /** Organised by the actor themselves rather than by a Group. */
+      isPersonal: boolean
+    }>
   "event.view": EventViewContext
   "event.manage": EventContext
   "event.update": EventContext &
     Readonly<{
-      event: Readonly<Pick<typeof event.$inferSelect, "visibility">> | null
+      event: Readonly<Pick<typeof event.$inferSelect, "visibility" | "audienceAll">> | null
       proposedOrganiser: GroupAttributes | null
       proposedEvent: ProposedEventAttributes
     }>

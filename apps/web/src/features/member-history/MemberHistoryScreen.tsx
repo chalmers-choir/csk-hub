@@ -12,7 +12,13 @@ import { MemberCv } from "./MemberCv"
 import { MemberHistoryPanel, MemberHistorySkeleton } from "./MemberHistoryPanel"
 
 /** A member's history as a CV every member may read; Admins correct it in place. */
-export function MemberHistoryScreen({ memberId }: { memberId: string }) {
+export function MemberHistoryScreen({
+  memberId,
+  ownProfileRoute = false
+}: {
+  memberId: string
+  ownProfileRoute?: boolean
+}) {
   const { data } = useSuspenseQuery(memberProfileQuery(memberId))
   const { profile } = data
   const t = useTranslations("MemberProfiles")
@@ -23,8 +29,7 @@ export function MemberHistoryScreen({ memberId }: { memberId: string }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6">
       <Link
-        to="/members/$memberId"
-        params={{ memberId }}
+        {...(ownProfileRoute ? { to: "/me" as const } : { to: "/members/$memberId" as const, params: { memberId } })}
         className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
@@ -40,10 +45,12 @@ export function MemberHistoryScreen({ memberId }: { memberId: string }) {
           <Button
             type="button"
             variant={editing ? "default" : "outline"}
+            size="icon"
+            aria-label={editing ? t("doneEditingHistory") : t("editHistory")}
+            title={editing ? t("doneEditingHistory") : t("editHistory")}
             onClick={() => setEditingOf(editing ? null : memberId)}
           >
             {editing ? <Check aria-hidden="true" /> : <PencilLine aria-hidden="true" />}
-            {editing ? t("doneEditingHistory") : t("editHistory")}
           </Button>
         ) : null}
       </header>

@@ -21,6 +21,10 @@ _Avoid_: Tenant, configurable organization
 One of CSK's three permanent ensembles: Manskören (MK), Kammarkören (KK), or Damkören (DK). New singers are placed in one of these Choirs; the Choirs usually rehearse separately but may take part in joint activities. A Choir is a Group of its own, always CSK-wide, and its Sections belong to it.
 _Avoid_: CSK, temporary project ensemble
 
+**Online**:
+A signed-in User who has recently used Hub in a visible tab. This says nothing about their
+Association membership or when they signed in.
+
 **Admin**:
 A User with additional authority to invite people, change roles, remove Users, and act as
 another User.
@@ -300,6 +304,10 @@ A User's position before the latest Message they have seen in a Conversation. It
 the User opened the Conversation, not that they viewed each individual Message.
 _Avoid_: Read receipt, seen state
 
+**Read Receipt**:
+An indication to the other participants that someone opened the Conversation through a Message,
+whoever wrote it. Both people must share Read Receipts to see one.
+
 **Erased Authorship**:
 The identity-free authorship state of a retained Message after its author exercises
 Erasure.
@@ -327,7 +335,7 @@ _Avoid_: Unpublished event, hidden event
 
 **Organiser group**:
 The Group responsible for an Event, such as the Gigmästeri for a gig or the Sexmästeri for a
-sittning. It decides who may edit the Event, never who it is for.
+sittning. Without one, the member who created the Event organises it. The organiser decides who may edit the Event, never who it is for.
 _Avoid_: Host, owner, Audience
 
 **Target**:

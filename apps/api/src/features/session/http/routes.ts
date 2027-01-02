@@ -1,11 +1,12 @@
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { locales } from "@csk-hub/shared/core/i18n/locales"
+import { OFFICIAL_EVENT_TYPES } from "@csk-hub/shared/features/events/model"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { createRouter, errorResponses, jsonResponse, requireMember, unauthenticated } from "@/core/http"
 import { getUserPreferences } from "@/core/preferences"
-import { mayUseRehearsalSchedule } from "@/features/events"
+import { manageableOfficialTypes, mayUseRehearsalSchedule } from "@/features/events"
 import { getGroupAuthorizationFacts } from "@/features/org-structure"
 
 const CurrentActorSchema = z
@@ -47,6 +48,9 @@ const CurrentCapabilitiesSchema = z
         administerUsers: z.boolean(),
         manageOrganisation: z.boolean().openapi({ description: "May manage Groups, Memberships and Positions." }),
         administerEvents: z.boolean().openapi({ description: "May administer all Events and Locations." }),
+        officialEventTypes: z
+          .array(z.enum(OFFICIAL_EVENT_TYPES))
+          .openapi({ description: "The official Event types whose Admin pages the User may open." }),
         broadcastNotifications: z.boolean()
       })
       .openapi({ description: "UI hints for the current User, computed per request. Operations re-check authority." })
@@ -95,6 +99,7 @@ export const currentActorRouter = createRouter()
           administerUsers: authorization.can({ action: "user.administer" }),
           manageOrganisation: authorization.can({ action: "org.manage" }),
           administerEvents: authorization.can({ action: "event.administer" }),
+          officialEventTypes: manageableOfficialTypes(authorization, facts),
           broadcastNotifications: authorization.can({ action: "notification.broadcast" })
         }
       },

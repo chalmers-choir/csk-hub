@@ -336,6 +336,42 @@ test("saving over someone else's newer change keeps the Member's text and says w
   await expect(writing.getByLabel("Title")).toHaveValue(`A stale edit ${run}`)
 })
 
+test("recalling a personal Post drops the old editor revision before immediately discarding its Draft", async () => {
+  const title = `Recall and discard ${run}`
+  const { rows } = await sql(
+    `insert into post (title, body, status, audience_all, author_id, published_at, first_published_at)
+     values ($1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"An old notice"}]}]}'::jsonb, 'Published', true, $2, now(), now()) returning id`,
+    [title, author.id]
+  )
+  const id = rows[0].id as string
+  await writing.goto(`/news/${id}`)
+  await writing.getByRole("link", { name: "Edit", exact: true }).click()
+  await expect(writing.getByRole("heading", { name: "Edit post", exact: true })).toBeVisible()
+  await writing.getByRole("link", { name: "Cancel", exact: true }).click()
+  await writing.getByRole("button", { name: "Unpublish", exact: true }).click()
+  await writing.getByRole("alertdialog").getByRole("button", { name: "Unpublish", exact: true }).click()
+  await expect(writing).toHaveURL(/\/news$/)
+
+  const editPath = `/api/v1/posts/${id}/edit`
+  const releaseEdit = await holdBack(writing, editPath)
+  const requested = writing.waitForRequest((request) => new URL(request.url()).pathname === editPath)
+  try {
+    await writing.getByRole("button", { name: "Drafts", exact: true }).click()
+    await writing.getByRole("link", { name: new RegExp(title) }).click()
+    await requested
+    // The warm, published editor must not mount while the recalled read is held.
+    await expect(writing.getByRole("heading", { name: "Edit post", exact: true })).toHaveCount(0)
+  } finally {
+    releaseEdit()
+  }
+  await expect(writing.getByRole("heading", { name: "Edit draft", exact: true })).toBeVisible()
+  await writing.getByRole("button", { name: "Discard draft", exact: true }).click()
+  await writing.getByRole("alertdialog").getByRole("button", { name: "Discard draft", exact: true }).click()
+  await expect(writing).toHaveURL(/\/news$/)
+  const discarded = await sql("select status from post where id = $1", [id])
+  expect(discarded.rows[0].status).toBe("Discarded")
+})
+
 test("a Group's recalled Post is shared with its co-editors, who can revise and republish it", async () => {
   const title = `Gig at the harbour ${run}`
   await listening.goto("/news")

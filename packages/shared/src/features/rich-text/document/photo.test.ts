@@ -18,4 +18,5 @@ test("only managed photo ids survive both document schemas, even with no words",
   }
   expect(photoUrl("https://example.com")).toBeNull()
   expect(photoUrl(fileId)).toBe(`/api/v1/content-photos/${fileId}`)
+  expect(photoUrl(fileId, "small")).toBe(`/api/v1/content-photos/${fileId}?size=small`)
 })

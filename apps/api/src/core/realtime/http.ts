@@ -1,11 +1,12 @@
 import { activityStreamFrameSchema } from "@csk-hub/shared/core/realtime/events"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { type ApiEnv, createRouter, ValidationErrorSchema } from "@/core/http"
+import { type ApiEnv, createRouter, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { acknowledgeActivity } from "./acknowledge"
 import type { ConnectActivityBroker } from "./broker"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
+import { onlineMembers, renewPresence } from "./presence"
 import { streamActivity } from "./stream"
 
 const ActivityStreamFrameSchema = activityStreamFrameSchema.meta({
@@ -13,7 +14,7 @@ const ActivityStreamFrameSchema = activityStreamFrameSchema.meta({
   description:
     "One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` " +
     "opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` " +
-    "carries an `ActivityEvent`. `unauthorized` ends the stream when the session stops being valid; " +
+    "carries an `ActivityEvent`. Ephemeral `typing` frames have no id and are never replayed. `unauthorized` ends the stream when the session stops being valid; " +
     "`unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments " +
     "(`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the " +
     "stream after four minutes and EventSource reconnects with `Last-Event-ID`."
@@ -44,6 +45,34 @@ const streamActivityRoute = createRoute({
     },
     204: { description: "Real-time delivery is off, or there is no own, valid session." },
     403: { description: "The request came from another origin." }
+  }
+})
+
+const presenceFailures = {
+  401: { description: "No own, valid session." },
+  403: { description: "The request did not come from Hub's origin." }
+}
+
+const renewPresenceRoute = createRoute({
+  method: "post",
+  path: "/presence",
+  operationId: "renewPresence",
+  summary: "Report recent input in a visible tab for this session.",
+  tags: ["realtime"],
+  responses: { 204: { description: "Heartbeat received." }, ...presenceFailures }
+})
+
+const onlineMembersRoute = createRoute({
+  method: "post",
+  path: "/presence/lookup",
+  operationId: "onlineMembers",
+  summary: "Which of the requested members are currently online.",
+  tags: ["realtime"],
+  request: jsonBody(z.object({ userIds: z.array(z.string().min(1)).min(1).max(100) })),
+  responses: {
+    200: jsonResponse("Online members.", z.object({ userIds: z.array(z.string()) })),
+    400: jsonResponse("Invalid input.", ValidationErrorSchema),
+    ...presenceFailures
   }
 })
 
@@ -107,6 +136,18 @@ export function createRealtimeRouter({ policy, connectBroker, shutdown }: Realti
         lastEventId: c.req.header("last-event-id"),
         signal: shutdown ? AbortSignal.any([c.req.raw.signal, shutdown]) : c.req.raw.signal
       })
+    })
+    .openapi(renewPresenceRoute, async (c) => {
+      const identity = await resolveActivitySession(c)
+      if (!identity) return c.body(null, 401)
+      await renewPresence(c.var.services.commandBroker, identity.sessionId)
+      return c.body(null, 204)
+    })
+    .openapi(onlineMembersRoute, async (c) => {
+      if (!(await resolveActivitySession(c))) return c.body(null, 401)
+      const { database, commandBroker } = c.var.services
+      const userIds = await onlineMembers(database, commandBroker, c.req.valid("json").userIds)
+      return c.json({ userIds }, 200)
     })
     .openapi(acknowledgeActivityRoute, async (c) => {
       const identity = await resolveActivitySession(c)

@@ -7,6 +7,7 @@ import { canViewGroupSequence } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { getDirectCounterpartId } from "../../model/direct-conversation"
 import { verifiesReadToken } from "./read-token"
+import { queueReadReceipts } from "./receipts"
 
 export async function markConversationRead(
   context: MessagingContext,
@@ -25,12 +26,10 @@ export async function markConversationRead(
       .where(eq(conversation.id, conversationId))
       .limit(1)
     if (target?.kind === "group") {
-      // Freeze this member's departure cutoff without locking the send sequence.
       const [membership] = await tx
         .select({ visibleThrough: groupMembership.historyVisibleThroughSequence })
         .from(groupMembership)
         .where(and(eq(groupMembership.conversationId, conversationId), eq(groupMembership.userId, userId)))
-        .for("share")
         .limit(1)
       if (!membership || !canViewGroupSequence(sequence, membership.visibleThrough))
         throw new MessagingAccessError("conversation-view-forbidden")
@@ -55,7 +54,10 @@ export async function markConversationRead(
       )
       .returning({ lastReadSequence: conversationReadState.lastReadSequence })
     await acknowledgeConversationActivity(tx, userId, conversationId, sequence)
-    if (moved.length) await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
+    if (moved.length) {
+      await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
+      await queueReadReceipts(tx, { conversationId, userId, group: target?.kind === "group" })
+    }
     return moved.length > 0
   })
 }

@@ -8,7 +8,7 @@ import {
   requireMember,
   validationFailure
 } from "@/core/http"
-import { getEventManagementCapabilities } from "../access"
+import { getEventManagementCapabilities, readEvents } from "../access"
 import { decodeCalendarCursor } from "../calendar/cursor"
 import { CALENDAR_PAGE_SIZE, listCurrentUpcomingEvents } from "../calendar/upcoming"
 import { eventsAccess, iso, isoOrNull, permissionsOf } from "./context"
@@ -83,8 +83,8 @@ export const calendarRouter = createRouter().openapi(listUpcomingEventsRoute, as
   const { when, cursor, limit, type, scope } = c.req.valid("query")
   const after = cursor ? decodeCalendarCursor(cursor) : null
   if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
-  const [{ events, pendingAttendance, nextCursor }, capabilities] = await Promise.all([
-    listCurrentUpcomingEvents(access, {
+  const { calendar, capabilities } = await readEvents(access, async (tx, reader) => ({
+    calendar: await listCurrentUpcomingEvents(tx, reader, {
       now: new Date(),
       when,
       after,
@@ -92,8 +92,9 @@ export const calendarRouter = createRouter().openapi(listUpcomingEventsRoute, as
       scope,
       limit: limit ?? (when === "recent" || cursor ? CALENDAR_PAGE_SIZE : undefined)
     }),
-    getEventManagementCapabilities(access)
-  ])
+    capabilities: await getEventManagementCapabilities(tx, reader)
+  }))
+  const { events, pendingAttendance, nextCursor } = calendar
   const serialize = (item: (typeof events)[number]) => ({
     ...item,
     startsAt: iso(item.startsAt),

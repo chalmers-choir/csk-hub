@@ -1,6 +1,6 @@
 import { conversationPath } from "@csk-hub/shared/core/navigation/site"
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
-import { and, eq, isNull, or, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
@@ -18,9 +18,15 @@ import { decryptMessageText } from "../model/message-text"
 import { messageSnippet } from "./message-snippet"
 import { readableMessage } from "./readable-message"
 
-async function activeConversationUsers(database: Database, conversationId: string) {
+/** The Conversation's current participants, or those of `userIds` who are. */
+export function activeConversationUsers(database: Database, conversationId: string, userIds?: string[]) {
   return database
-    .select({ id: user.id })
+    .select({
+      id: user.id,
+      name: user.name,
+      joinedAt: groupMembership.joinedAt,
+      lastReadSequence: conversationReadState.lastReadSequence
+    })
     .from(conversationReadState)
     .innerJoin(user, eq(user.id, conversationReadState.userId))
     .leftJoin(directConversation, eq(directConversation.conversationId, conversationReadState.conversationId))
@@ -31,6 +37,7 @@ async function activeConversationUsers(database: Database, conversationId: strin
     .where(
       and(
         eq(conversationReadState.conversationId, conversationId),
+        userIds && inArray(conversationReadState.userId, userIds),
         or(eq(user.banned, false), isNull(user.banned)),
         or(
           eq(directConversation.firstMemberId, user.id),
@@ -75,7 +82,9 @@ export async function queueMessageActivity(
     },
     { title: author?.name, href: conversationPath(input.conversationId) }
   )
-  await queueActivity(tx, [input.authorUserId], { kind: "unread.changed" })
+  // The author's other tabs and devices show it too, without a toast.
+  const { conversationId, sequence } = input
+  await queueActivity(tx, [input.authorUserId], { kind: "message.created", conversationId, sequence })
 }
 
 /** Adds a Message's text to its delivery for the toast and the push notification. Never save the result. */
@@ -99,13 +108,18 @@ export async function withMessageText(database: Database, delivery: Delivery): P
 }
 
 /** Current members receive group changes; the departing User gets only a personal invalidation. */
-export async function queueConversationActivity(tx: Transaction, conversationId: string, departedUserId?: string) {
+export async function queueConversationActivity(
+  tx: Transaction,
+  conversationId: string,
+  departedUserId?: string,
+  sequence?: number
+) {
   if (!getEnv().REDIS_URL) return
   const members = await activeConversationUsers(tx, conversationId)
   await queueActivity(
     tx,
     members.map(({ id }) => id),
-    { kind: "conversation.changed", conversationId }
+    { kind: "conversation.changed", conversationId, sequence }
   )
   if (departedUserId) await queueActivity(tx, [departedUserId], { kind: "unread.changed" })
 }

@@ -21,6 +21,21 @@ other can read it but not write.
 **Unread.** The navigation's badge counts Conversations with unread Messages, not Messages. For
 notifications, see [notification behaviour](../architecture/realtime.md#notification-behavior).
 
+**Read Receipts.** Everyone who shares Read Receipts sees each other's avatar at the latest Message
+that person has read, whoever wrote it. In a Group Conversation, tap a Message or its avatars for the
+names of everyone who has read it. Opening a Conversation or sending a Message advances
+the same read position. A participant's starting position on joining or rejoining doesn't count
+as a receipt for earlier Messages. Former participants can't see or share receipts. Turning off
+Read Receipts in Account settings hides them in both directions across all Conversations, including
+older Messages. Unread counts still work.
+
+**Replies and reactions.** Only people who can send a Message can reply or react. A reply points
+to an earlier sequence in the same Conversation. The preview comes from the original on each
+read, so Erasure removes its author's name there too. Each participant can leave one reaction
+per Message, replace it or remove it. Any single standard Unicode emoji is valid; the quick
+choices are shortcuts, not an allowlist. A former participant sees only remaining reactions made
+before leaving.
+
 **Being an Admin gives no access** to Conversations they aren't in.
 
 ## Sending a Message
@@ -48,13 +63,15 @@ lock, so a departure and a send at the same time have one clear order.
 
 ### Idempotency keys
 
-The composer creates a UUID for each Message a person means to send, keeps it while retrying, and replaces
-it after success. A key belongs to its sender across all Conversations
+The web app creates a UUID for each Message a person means to send. It shows the Message at once and keeps
+it, with its key, until the Conversation includes it. A failed one stays in the Conversation to be sent
+again or removed, until the page is reloaded. A Conversation tells its reader the keys of their own Messages,
+so a stored one replaces the one on screen. A key belongs to its sender across all Conversations
 ([ADR 0016](../adr/0016-message-idempotency-is-per-sender.md)):
 
 | The key was used before | Result |
 | --- | --- |
-| For the same Conversation and text | The original Message is returned. Nothing is notified again. |
+| For the same Conversation, text and reply target | The original Message is returned. Nothing is notified again. |
 | For anything else | Refused with `idempotency-key-reused`. |
 
 Creating a Group Conversation uses a key the same way, compared with the original name and members. Renaming
@@ -70,7 +87,7 @@ database, not against someone who runs Hub, so never call it end-to-end encrypti
 - **Read and write `message.text` only through `model/message-text.ts`.** The database refuses plain text.
 - **Don't store the text anywhere else.** The delivery outbox holds only the Conversation and sequence, and
   `withMessageText` adds the text when a toast or push notification is sent.
-- Group names, participants and times aren't encrypted.
+- Group names, participants, times, reactions, read positions and reply targets aren't encrypted.
 
 ## Working in the code
 
@@ -90,6 +107,7 @@ app's [`features/messaging`](../../apps/web/src/features/messaging), and the rul
 - Operations take a `MessagingContext`, and check `app.access` again inside their transaction.
 - Expected refusals are `MessagingAccessError`s, which the routes answer with stable codes. Other errors
   propagate and are logged.
-- Reads of a Group Conversation hold a shared lock on the viewer's membership, so the point where they left
-  can't move during the read. They don't block sending.
-- After a write, the web app invalidates `conversationsQueryKey`. Live updates do the same.
+- Reads take no locks. A Group Conversation's page is read from one snapshot, so the point where the viewer
+  left can't move during the read.
+- Reactions and receipts refresh only the affected Conversation. Neither changes the inbox order
+  or sends a notification.

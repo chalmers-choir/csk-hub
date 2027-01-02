@@ -1,6 +1,6 @@
 import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, desc, eq, gt, inArray, lt, lte, ne, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { event, eventSeries, eventTarget, location } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
@@ -20,8 +20,8 @@ export type ScheduledRehearsal = RehearsalSchedule["rehearsals"][number]
 const LIST_LIMIT = 200
 
 /**
- * Events whose only Target is one whole Choir, with that Choir, as an SQL subquery. Together with
- * type Rehearsal and a Series, this is exactly what `event.scheduleRehearsals` holders manage.
+ * Events whose only Target is one whole Choir, with that Choir, as an SQL subquery. The Rehearsals among them are
+ * exactly those that `event.scheduleRehearsals` holders manage.
  */
 function soleChoirTargets(database: Database) {
   return database
@@ -36,8 +36,18 @@ function soleChoirTargets(database: Database) {
     .as("sole_choir_target")
 }
 
+function hasChoirTarget(database: Database) {
+  return exists(
+    database
+      .select({ id: eventTarget.id })
+      .from(eventTarget)
+      .innerJoin(group, eq(group.id, eventTarget.groupId))
+      .where(and(eq(eventTarget.eventId, event.id), eq(group.type, GroupType.Choir)))
+  )
+}
+
 /**
- * Upcoming soonest first, past most recent first. Choirs come with the parts a client names them
+ * The Rehearsals for whole Choirs or all CSK that the scope's actor manages. Upcoming soonest first, past most recent first. Choirs come with the parts a client names them
  * by, unsorted.
  */
 export async function getRehearsalSchedule(access: EventsAccess, { now, ...filters }: ScheduleFilters & { now: Date }) {
@@ -68,39 +78,39 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
         locationId: event.locationId,
         locationText: event.locationText,
         organiserGroupId: event.organiserGroupId,
-        seriesId: event.seriesId,
+        createdBy: event.createdBy,
         seriesName: eventSeries.name,
         choirGroupId: target.choirGroupId
       })
       .from(event)
-      .innerJoin(target, eq(target.eventId, event.id))
-      .innerJoin(eventSeries, eq(eventSeries.id, event.seriesId))
+      .leftJoin(target, eq(target.eventId, event.id))
+      .leftJoin(eventSeries, eq(eventSeries.id, event.seriesId))
       .where(
         and(
           eq(event.type, "Rehearsal"),
           upcoming ? gt(event.endsAt, now) : lte(event.endsAt, now),
           filters.choirGroupId ? eq(target.choirGroupId, filters.choirGroupId) : undefined,
           choirGroupIds === null
-            ? undefined
+            ? or(isNotNull(target.choirGroupId), eq(event.audienceAll, true), hasChoirTarget(tx))
             : and(inArray(target.choirGroupId, choirGroupIds), eq(event.organiserGroupId, target.choirGroupId))
         )
       )
       .orderBy(upcoming ? asc(event.startsAt) : desc(event.startsAt), asc(event.title))
       .limit(LIST_LIMIT)
-      .for("share", { of: event })
 
     const visible = rows.filter((row) =>
       access.can({
         action: "event.manage",
-        context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId }] })
+        context: eventContext({ ...row, targets: row.choirGroupId ? [{ groupId: row.choirGroupId }] : [] })
       })
     )
     // A Rehearsal's Choir may have been archived since, so it is named apart from the active ones.
-    const rowLabels = await listGroupLabelParts(tx, [...new Set(visible.map(({ choirGroupId }) => choirGroupId))])
-    const rehearsals = visible.flatMap(({ type: _type, organiserGroupId: _organiser, seriesId: _series, ...row }) => {
-      const choir = rowLabels.get(row.choirGroupId)
-      return choir ? [{ ...row, choir }] : []
-    })
+    const choirIds = visible.flatMap(({ choirGroupId }) => (choirGroupId ? [choirGroupId] : []))
+    const rowLabels = await listGroupLabelParts(tx, [...new Set(choirIds)])
+    const rehearsals = visible.map(({ type: _type, organiserGroupId: _group, createdBy: _creator, ...row }) => ({
+      ...row,
+      choir: row.choirGroupId ? (rowLabels.get(row.choirGroupId) ?? null) : null
+    }))
 
     const usedLocations = [...new Set(rehearsals.flatMap(({ locationId }) => (locationId ? [locationId] : [])))]
     const locations = await tx

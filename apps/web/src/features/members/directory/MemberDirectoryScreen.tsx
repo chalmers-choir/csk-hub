@@ -5,6 +5,7 @@ import { LayoutGrid, List, ListFilter } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
+import { ListToolbar } from "@/shared/layouts/ListToolbar"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
@@ -21,6 +22,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     setInput({ routeQuery: search.query, text: input.text.trim() === search.query ? input.text : search.query })
   }
   const searchInput = input.text
+  const section = search.section ?? null
   const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 250 })
   const {
     data,
@@ -35,7 +37,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   } = useInfiniteQuery({
     ...directoryQuery(search),
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey.at(-1) === (search.section ?? null) ? keepPreviousData(previous) : undefined
+      previousQuery?.queryKey.at(-1) === section ? keepPreviousData(previous) : undefined
   })
   const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
   const total = data?.pages[0]?.total
@@ -57,56 +59,58 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   }, [searchQuery, searchInput, search.query, search.section, navigate, router])
   return (
     <ContentPage>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="font-heading text-2xl font-semibold" aria-live="polite">
-          {total === undefined ? t("directoryTitle") : t("directoryTitleWithCount", { count: total })}
-        </h1>
-        <ViewToggle view={view} onViewChange={setView} />
-      </div>
-      <div className="flex items-center gap-2">
-        <label htmlFor="member-search" className="sr-only">
-          {t("searchLabel")}
-        </label>
-        <Input
-          id="member-search"
-          name="query"
-          type="search"
-          maxLength={200}
-          value={searchInput}
-          onChange={(event) => setInput({ routeQuery: search.query, text: event.target.value })}
-          placeholder={t("searchPlaceholder")}
-          className="min-w-0 flex-1"
-        />
-        <Select
-          value={search.section ?? ""}
-          onValueChange={(section) => {
-            void navigate({
-              to: "/members",
-              search: { query: searchInput.trim() || undefined, section: section || undefined },
-              resetScroll: false
-            })
-          }}
-        >
-          <SelectTrigger
-            aria-label={t("sectionFilter")}
-            title={t("sectionFilter")}
-            className={search.section ? "shrink-0 border-primary" : "shrink-0"}
+      <ListToolbar>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-heading text-2xl font-semibold" aria-live="polite">
+            {total === undefined ? t("directoryTitle") : t("directoryTitleWithCount", { count: total })}
+          </h1>
+          <ViewToggle view={view} onViewChange={setView} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="member-search" className="sr-only">
+            {t("searchLabel")}
+          </label>
+          <Input
+            id="member-search"
+            name="query"
+            type="search"
+            maxLength={200}
+            value={searchInput}
+            onChange={(event) => setInput({ routeQuery: search.query, text: event.target.value })}
+            placeholder={t("searchPlaceholder")}
+            className="min-w-0 flex-1"
+          />
+          <Select
+            value={search.section ?? ""}
+            onValueChange={(section) => {
+              void navigate({
+                to: "/members",
+                search: { query: searchInput.trim() || undefined, section: section || undefined },
+                resetScroll: false
+              })
+            }}
           >
-            <ListFilter aria-hidden="true" />
-            {search.section && <span>{search.section}</span>}
-          </SelectTrigger>
-          <SelectContent align="end">
-            <SelectItem value="">{t("allSections")}</SelectItem>
-            {Array.from(
-              new Set([...(data?.pages[0]?.sections ?? []), ...(search.section ? [search.section] : [])])
-            ).map((section) => (
-              <SelectItem key={section} value={section}>
-                {section}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+            <SelectTrigger
+              aria-label={t("sectionFilter")}
+              title={t("sectionFilter")}
+              className={search.section ? "shrink-0 border-primary" : "shrink-0"}
+            >
+              <ListFilter aria-hidden="true" />
+              {search.section && <span>{search.section}</span>}
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="">{t("allSections")}</SelectItem>
+              {Array.from(
+                new Set([...(data?.pages[0]?.sections ?? []), ...(search.section ? [search.section] : [])])
+              ).map((section) => (
+                <SelectItem key={section} value={section}>
+                  {section}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </ListToolbar>
       {isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("loadingMoreMembers")}

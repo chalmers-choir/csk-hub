@@ -27,7 +27,8 @@ someone's private Draft, for example, or publish as a Choir.
 
 ### Acting for a Group
 
-Someone who **represents** a Group publishes Posts and organises Events in its name. Who does depends on
+Someone who **represents** a Group publishes Posts and organises Events in its name, apart from
+[official Events](../domain/events.md#official-events), which only some Groups create. Who represents a Group depends on
 the type of Group:
 
 | Group | Represented by |
@@ -67,21 +68,23 @@ or 404) is in the [HTTP API guide](../development/http-api.md#wire-conventions).
 
 ## Transaction boundaries
 
-One operation uses one snapshot of the actor for all its checks. A check is not a lock: if someone's
-Membership or role could change between the check and the write, the feature must lock the facts it
-checked, and the operation that changes them must take the same lock. A check before a Better Auth
-command or an external delivery can't make that later effect atomic with a revocation.
+One operation uses one snapshot of the actor for all its checks.
+
+**Lock to protect data that must add up, never just to make a permission change take effect instantly.**
+If someone's Membership, Position or role changes during a request, that request may still finish with what
+it checked. The change applies from the next one. Lock what two people could otherwise break together, such
+as the last place at an Event, the order of Messages, or two edits of the same Post.
+
+Read from a read-only, repeatable-read snapshot when several queries must agree, and take no locks.
 
 - **Posts.** Validate the session before leasing a transaction connection and reload the
   actor inside the transaction. Reads use a read-only, repeatable-read snapshot so the
   reader, relationships, and Posts come from the same committed state. Writes lock
   relationship facts before the Post to coordinate with Membership changes and Group
-  archival. A read marker rechecks current visibility before recording it. See the
+  archival. A read marker checks visibility once and takes no locks. See the
   [Post authorization tests](../../apps/api/test/authz-adoption.test.ts).
-- **Events.** Take the User advisory lock before the Group archive and Event locks to
-  coordinate with departure, handover, and archival. Recheck the organiser after acquiring
-  the Event lock and refuse the operation if it changed. Instance reads hold an Event shared
-  lock while loading the protected data. See [Event access](../../apps/api/src/features/events/access.ts)
+- **Events.** Reads use one snapshot. An edit locks the Event before checking who organises
+  it, and a sign-up locks it so that places add up. Group facts aren't locked. See [Event access](../../apps/api/src/features/events/access.ts)
   and the [delegation tests](../../apps/api/src/features/events/read-models/event-delegation.test.ts).
 - **Organisation and profile.** Organisation middleware checks `org.manage` before parsing input by default. Only explicit gig-group and shared command routes admit a current gig coordinator; shared commands recheck the exact target and grant inside the transaction. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
   guard to avoid concurrent shared-lock upgrades.

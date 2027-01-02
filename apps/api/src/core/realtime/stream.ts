@@ -3,14 +3,15 @@ import {
   type ActivityStreamFrame,
   activityChangeSchema
 } from "@csk-hub/shared/core/realtime/events"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { logger } from "@/core/logging"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { type ActivityBroker, activityStreamKey, type ConnectActivityBroker } from "./broker"
-import { type ActivityDeliveryPolicy, isDeliveryAllowed } from "./delivery-access"
+import type { ActivityDeliveryPolicy, Delivery } from "./delivery-access"
 import { PUSH_GRACE_MS } from "./outbox"
+import { typingSignalSchema, typingStreamKey } from "./typing"
 import { resolveActivityCursor } from "./stream-cursor"
 
 const STREAM_HEADERS = {
@@ -32,6 +33,17 @@ function unavailableStream() {
   // A non-200 response can permanently close EventSource. A valid stream followed
   // by EOF preserves its cursor and asks the browser to reconnect after five seconds.
   return new Response(formatFrame({ event: "unavailable", retry: 5_000, data: {} }), { headers: STREAM_HEADERS })
+}
+
+/** The User's own deliveries that the stream entries name, by ID. */
+async function storedDeliveries(database: Database, userId: string, entries: { message: Record<string, unknown> }[]) {
+  const ids = entries.map(({ message }) => String(message.delivery)).filter((id) => /^[\da-f-]{36}$/.test(id))
+  if (!ids.length) return new Map<string, Delivery>()
+  const rows = await database
+    .select()
+    .from(activityDelivery)
+    .where(and(inArray(activityDelivery.id, ids), eq(activityDelivery.userId, userId)))
+  return new Map(rows.map((row) => [row.id, row]))
 }
 
 /**
@@ -64,15 +76,19 @@ export async function streamActivity(
     return unavailableStream()
   }
   const key = activityStreamKey(identity.userId)
+  const typingKey = typingStreamKey(identity.userId)
+  let typingCursor: string
   let cursor: string
   let reset: boolean
   try {
     const commands = broker.withCommandOptions({ timeout: 2_000 })
-    const [head, tail] = await Promise.all([
+    const [head, tail, typingTail] = await Promise.all([
       commands.xRange(key, "-", "+", { COUNT: 1 }),
-      commands.xRevRange(key, "+", "-", { COUNT: 1 })
+      commands.xRevRange(key, "+", "-", { COUNT: 1 }),
+      commands.xRevRange(typingKey, "+", "-", { COUNT: 1 })
     ])
     const resolved = resolveActivityCursor(lastEventId ?? null, head?.[0]?.id ?? "0-0", tail?.[0]?.id ?? "0-0")
+    typingCursor = typingTail?.[0]?.id ?? "0-0"
     cursor = resolved.cursor
     reset = resolved.reset
   } catch (error) {
@@ -95,6 +111,7 @@ export async function streamActivity(
       async start(controller) {
         const write = (text: string) => {
           if (!stopped) controller.enqueue(encoder.encode(text))
+          if ((controller.desiredSize ?? 0) < -64_000) stop()
         }
         if (signal.aborted) stop()
         signal.addEventListener("abort", stop, { once: true })
@@ -106,23 +123,37 @@ export async function streamActivity(
               write(formatFrame({ event: "unauthorized", data: {} }))
               break
             }
-            const entries = await broker
-              .withCommandOptions({ timeout: 20_000 })
-              .xRead({ key, id: cursor }, { BLOCK: 15_000, COUNT: 50 })
+            const entries = await broker.withCommandOptions({ timeout: 20_000 }).xRead(
+              [
+                { key, id: cursor },
+                { key: typingKey, id: typingCursor }
+              ],
+              { BLOCK: 15_000, COUNT: 50 }
+            )
             if (stopped) break
             if (entries && !(await isActivitySessionActive(database, identity))) {
               write(formatFrame({ event: "unauthorized", data: {} }))
               break
             }
-            for (const entry of entries?.[0]?.messages ?? []) {
+            for (const entry of entries?.find((stream) => stream.name === typingKey)?.messages ?? []) {
+              typingCursor = entry.id
+              if (typeof entry.message.typing !== "string") continue
+              const parsed = typingSignalSchema.safeParse(JSON.parse(entry.message.typing))
+              if (!parsed.success) continue
+              const { conversationId, userId, expiresAt } = parsed.data
+              const expiresInMs = expiresAt - Date.now()
+              if (expiresInMs <= 0) continue
+              if (await policy.canSeeTyping(database, conversationId, userId, identity.userId)) {
+                write(formatFrame({ event: "typing", data: { ...parsed.data, expiresInMs } }))
+              }
+            }
+            const activity = entries?.find((stream) => stream.name === key)?.messages ?? []
+            const deliveries = await storedDeliveries(database, identity.userId, activity)
+            for (const entry of activity) {
               cursor = entry.id
-              const id = entry.message.delivery
-              if (typeof id !== "string" || !/^[\da-f-]{36}$/.test(id)) continue
-              const [stored] = await database
-                .select()
-                .from(activityDelivery)
-                .where(and(eq(activityDelivery.id, id), eq(activityDelivery.userId, identity.userId)))
-              if (!stored || !(await isDeliveryAllowed(database, policy, stored))) continue
+              const stored = deliveries.get(String(entry.message.delivery))
+              // The account was checked with the session above.
+              if (!stored || !(await policy.canDeliver(database, stored))) continue
               const delivery = await policy.withContent(database, stored)
               const event: ActivityEvent = {
                 ...activityChangeSchema.parse(delivery.change),
@@ -134,10 +165,7 @@ export async function streamActivity(
                 ...(delivery.href ? { href: delivery.href } : {})
               }
               write(formatFrame({ event: "activity", id: cursor, data: event }))
-              if ((controller.desiredSize ?? 0) < -64_000) {
-                stop()
-                break
-              }
+              if (stopped) break
             }
             write(`id: ${cursor}\n: heartbeat\n\n`)
           }

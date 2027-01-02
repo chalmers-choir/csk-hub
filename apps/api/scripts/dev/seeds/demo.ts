@@ -13,7 +13,7 @@ import {
   seedArchivedCommittees
 } from "./accounts"
 import { seedAssociation } from "./association"
-import { FORMER_MEMBERS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
+import { FORMER_MEMBERS, ROLE_DEMO_LOGIN_IDS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
 import { readOlderPosts, seedGroupPosts } from "./group-posts"
 import { seedGroups } from "./groups"
@@ -25,6 +25,8 @@ import { type PortfolioServiceClients, seedPortfolioServiceClients } from "./por
 import { runSeed } from "./run"
 import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
 import { seedUsers } from "./users"
+import { seedSignInHistory } from "./sign-in-history"
+import { seedDemoPreferencesAndLog } from "./preferences-and-log"
 
 type SharedDemo = {
   password: string
@@ -36,7 +38,7 @@ type SharedDemo = {
 
 /**
  * One transaction: any fixture conflict rolls back the whole demo. In a shared deployment, only the
- * demo accounts can sign in, with its own password, and a database that anyone else uses is refused.
+ * demo logins can sign in, with its own password, and a database that anyone else uses is refused.
  */
 export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
   return database.transaction(async (tx) => {
@@ -56,10 +58,13 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
         )
     }
     const org = await bootstrapOrgStructure(tx)
-    const users = await seedUsers(tx, SEED_USERS, shared ? null : SEED_PASSWORD)
-    const accounts = await seedAccounts(tx, shared?.password ?? SEED_PASSWORD)
-    const formerMembers = await seedUsers(tx, FORMER_MEMBERS, shared ? null : SEED_PASSWORD)
+    const password = shared?.password ?? SEED_PASSWORD
+    const signInIds = shared ? ROLE_DEMO_LOGIN_IDS : undefined
+    const users = await seedUsers(tx, SEED_USERS, password, signInIds)
+    const accounts = await seedAccounts(tx, password)
+    const formerMembers = await seedUsers(tx, FORMER_MEMBERS, password, signInIds)
     if (formerMembers.created > 0) await giveFormerMembersTheirHistory(tx)
+    await seedSignInHistory(tx)
     const association = await seedAssociation(tx)
     const groups = await seedGroups(tx)
     if (accounts.created > 0) await giveAccountsAccess(tx)
@@ -69,6 +74,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       await giveAccountsTheirHistory(tx)
       await seedArchivedCommittees(tx)
     }
+    if (accounts.created === DEMO_ACCOUNTS.length) await seedDemoPreferencesAndLog(tx)
     const posts = await seedPosts(tx)
     const events = await seedEvents(tx)
     const groupPosts = await seedGroupPosts(tx)

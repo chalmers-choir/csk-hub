@@ -86,6 +86,7 @@ starting with `_` adds a layout without a URL segment:
 | `_app/<area>/route.tsx` | A section's breadcrumb, such as News above each Post. |
 | `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
 | `_app/admin/route.tsx` | Administration: "No access" for a non-Admin, inside the shell. |
+| `_app/admin/official-events/$page/…` | The Admin pages of each official Event type, for those who create or manage such Events. `official-event-pages.ts` names them. |
 | `_app/admin/events/route.tsx` | Events administration, for Admins who may administer Events. |
 | `_public.tsx` | The public layout, for sign-in and recovery pages. |
 | `_public/_sign-in.tsx` | Sign-in pages. Signed-in callers go to their landing page. |
@@ -234,7 +235,7 @@ export const createLocationMutation = eventMutation((location: LocationInput) =>
   must wait for fresh data, as `setEventLocationMutation` does so a Rehearsal shows the chosen
   Location until the saved one arrives.
 - **Screen effects** go in the callbacks passed to `mutate(input, { onSuccess, onError })` in the
-  component: a toast, closing a dialog, navigating, rotating messaging's idempotency key. They
+  component: a toast, closing a dialog, navigating. They
   run once for each submission, and not at all if the component has unmounted. Don't watch the
   mutation's state in a `useEffect`.
 

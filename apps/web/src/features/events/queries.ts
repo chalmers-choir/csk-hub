@@ -12,12 +12,20 @@ import {
   listUpcomingEvents
 } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
+import {
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  type EventStatus,
+  type EventType,
+  type OfficialEventType
+} from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { type QueryData, read } from "@/core/api-client/result"
+import { sessionQuery, sessionScope } from "@/core/auth/session"
+import { prefetchDocumentReferences } from "@/features/references/queries"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 type Dated<T> = Omit<T, "startsAt" | "endsAt"> & { startsAt: Date; endsAt: Date }
@@ -35,7 +43,7 @@ export const eventsQueryKey = ["events"] as const
 const calendarQueryKey = [...eventsQueryKey, "calendar"] as const
 
 /** The chosen organising context survives a reload of the new Event form. */
-export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("unassigned")])) })
+export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("personal")])) })
 
 /** The Events page's address: `?type=` shows only Events of that type. */
 export const upcomingEventsSearch = z.object({
@@ -98,8 +106,11 @@ export function eventFromCalendar(queryClient: QueryClient, eventId: string) {
 export function eventPageQuery(eventId: string) {
   return queryOptions({
     queryKey: [...eventsQueryKey, "page", eventId],
-    queryFn: async () => {
-      const page = await read(getEventPage({ path: { eventId } }))
+    queryFn: async ({ client, signal }) => {
+      const account = sessionScope(client.getQueryData(sessionQuery.queryKey))
+      const page = await read(getEventPage({ path: { eventId }, signal }))
+      if (account && !signal.aborted && sessionScope(client.getQueryData(sessionQuery.queryKey)) === account)
+        prefetchDocumentReferences(client, account, [page.description as RichTextDocument | null], true)
       const { responses, registration } = page
       return {
         ...dated(page),
@@ -132,6 +143,8 @@ export type EventListFilters = {
   when: "upcoming" | "past"
   status?: EventStatus
   type?: EventType
+  /** Mine by default; an official type's Admin page lists all that the caller is responsible for. */
+  scope?: "mine" | "responsible"
 }
 
 const when = searchParam(z.enum(["upcoming", "past"]))
@@ -148,14 +161,26 @@ export function eventListFilters({ when, status, type }: z.output<typeof eventLi
   return { when: when ?? "upcoming", status, type }
 }
 
+/** An official type's Admin page: `?when=past` and `?status=` filter it. */
+export const officialEventSearch = eventListSearch.omit({ type: true })
+
+export function officialEventFilters(
+  type: OfficialEventType,
+  search: Partial<z.output<typeof officialEventSearch>>
+): EventListFilters {
+  return { when: search.when ?? "upcoming", status: search.status, type, scope: "responsible" }
+}
+
 /** The Events the caller may manage, and their Events capabilities. */
-export function managedEventsQuery({ when, status, type }: EventListFilters) {
-  return queryOptions({
-    queryKey: [...eventsQueryKey, "managed", { when, status, type }],
-    queryFn: async () => {
-      const managed = await read(listManagedEvents({ query: { when, status, type, scope: "mine" } }))
-      return { items: managed.items.map(dated), permissions: managed.permissions }
-    }
+export function managedEventsQuery({ when, status, type, scope = "mine" }: EventListFilters) {
+  return infiniteQueryOptions({
+    queryKey: [...eventsQueryKey, "managed", { when, status, type, scope }],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const managed = await read(listManagedEvents({ query: { when, status, type, scope, cursor: pageParam } }))
+      return { ...managed, items: managed.items.map(dated) }
+    },
+    getNextPageParam: (page) => page.nextCursor ?? undefined
   })
 }
 
@@ -233,6 +258,20 @@ export function eventRegistrationsQuery(eventId: string) {
 }
 
 export type EventRegistrations = QueryData<ReturnType<typeof eventRegistrationsQuery>>
+
+/** Every read that lists Events. */
+export const eventListReads = [
+  calendarQueryKey,
+  upcomingEventsQuery.queryKey,
+  [...eventsQueryKey, "managed"],
+  [...eventsQueryKey, "rehearsal-schedule"]
+]
+
+/** Every read about one Event. */
+export const singleEventReads = (eventId: string) =>
+  [eventPageQuery, eventEditorQuery, eventResponsesQuery, eventAttendanceQuery, eventRegistrationsQuery].map(
+    (query) => query(eventId).queryKey
+  )
 
 export const locationsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "locations"],

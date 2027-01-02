@@ -1,7 +1,12 @@
 import type { ActivityDeliveryPolicy } from "@/core/realtime/delivery-access"
-import { canReceiveConversationActivity, hasOpenedMessage, withMessageText } from "./events"
+import { activeConversationUsers, canReceiveConversationActivity, hasOpenedMessage, withMessageText } from "./events"
 
 export const conversationActivityPolicy: ActivityDeliveryPolicy = {
+  async canSeeTyping(database, conversationId, sender, recipient) {
+    if (sender === recipient) return false
+    const participants = await activeConversationUsers(database, conversationId, [sender, recipient])
+    return participants.length === 2
+  },
   async canDeliver(database, delivery) {
     const conversationId = delivery.change.conversationId
     return !conversationId || canReceiveConversationActivity(database, delivery.userId, conversationId)

@@ -1,1 +1,1 @@
-export { countUnreadPosts, listUnreadPostIds } from "./service"
+export { getUnreadState, listUnreadPostIds } from "./service"

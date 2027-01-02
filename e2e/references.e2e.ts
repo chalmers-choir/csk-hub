@@ -27,7 +27,7 @@ async function publishedEvent(title: string, groupId: string) {
 
 test("a Post mentions a member chosen by keyboard and shows a linked Event as a card", async ({ page, users }) => {
   const alto = await users.create("Mentioning Alto")
-  const tenor = await users.create("Mentioned Tenor")
+  const tenor = await users.create(`Mentioned Tenor ${crypto.randomUUID().slice(0, 8)}`)
   const title = `Autumn plans ${crypto.randomUUID()}`
   const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
   const eventId = await publishedEvent(eventTitle, await groupOf(alto.id))
@@ -76,8 +76,16 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await sql("update post set status = 'Published', published_at = now(), first_published_at = now() where title = $1", [
     title
   ])
+  const releaseFeedLabels = await holdBack(page, "/api/v1/references/resolve")
   await page.goto("/news")
   const feedCard = page.getByRole("link", { name: new RegExp(title) })
+  try {
+    await expect(feedCard.locator("[data-post-preview-loading]")).toBeVisible()
+    await expect(feedCard).not.toContainText("has the details.")
+    await expect(feedCard).not.toContainText(eventId)
+  } finally {
+    releaseFeedLabels()
+  }
   await expect(feedCard).toContainText(`@${tenor.username} has the details.`)
   await expect(feedCard).toContainText(eventTitle)
   await expect(feedCard).not.toContainText(eventId)
@@ -86,10 +94,54 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   const card = page.getByRole("link", { name: new RegExp(eventTitle) })
   await expect(card).toContainText("Meeting")
   const postUrl = page.url()
+  await page.evaluate(() => {
+    const moves: string[] = []
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (options) => {
+      if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
+      else moves.push("untyped")
+      return start(options)
+    }
+    Object.assign(window, { referenceMoves: moves })
+  })
+  const moves = () => page.evaluate(() => (window as Window & { referenceMoves?: string[] }).referenceMoves)
   await card.click()
   await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
+  await expect.poll(moves).toEqual(["reference"])
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
   await expect(page).toHaveURL(postUrl)
+  expect(await moves()).toEqual(["reference"])
+
+  const releaseBodyLabels = await holdBack(page, "/api/v1/references/resolve")
+  try {
+    await page.goto(postUrl)
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible()
+    await expect(page.locator("[data-document-references-loading]")).toBeVisible()
+    await expect(page.getByText("has the details.", { exact: false })).toHaveCount(0)
+  } finally {
+    releaseBodyLabels()
+  }
+  await expect(page.getByRole("link", { name: `@${tenor.username}` })).toBeVisible()
+
+  const eventDescription = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: postUrl, marks: [{ type: "link", attrs: { href: postUrl } }] }]
+      }
+    ]
+  }
+  await sql("update event set description = $1::jsonb where id = $2", [JSON.stringify(eventDescription), eventId])
+  const releaseEventLabels = await holdBack(page, "/api/v1/references/resolve")
+  try {
+    await page.goto(`/events/${eventId}`)
+    await expect(page.getByRole("heading", { name: eventTitle, level: 1 })).toBeVisible()
+    await expect(page.locator("[data-document-references-loading]")).toBeVisible()
+  } finally {
+    releaseEventLabels()
+  }
+  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible()
 })
 
 test("phone picker searches all members and an outside mention opens their profile", async ({ page, users }) => {
@@ -146,6 +198,22 @@ test("phone picker searches all members and an outside mention opens their profi
   await expect(page).toHaveURL(new RegExp(`/members/${outside.id}$`))
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Messages" }).click()
   await expect(page).toHaveURL(conversationUrl)
+
+  // Reload the inbox with a cold reference cache. The row can appear, but not its partially resolved preview.
+  const release = await holdBack(page, "/api/v1/references/resolve")
+  try {
+    await page.goto("/messages")
+    const row = page.locator(`main a[href="${new URL(conversationUrl).pathname}"]`)
+    await expect(row).toBeVisible()
+    await expect(row.locator("[data-inbox-preview-loading]")).toBeVisible()
+    await expect(row).not.toContainText("are you coming?")
+    await expect(row).not.toContainText(outside.id)
+  } finally {
+    release()
+  }
+  const row = page.locator(`main a[href="${new URL(conversationUrl).pathname}"]`)
+  await expect(row).toContainText(`@${outside.username} are you coming?`)
+  await expect(row.locator("[data-inbox-preview-loading]")).toHaveCount(0)
 })
 
 test("a Message shows a live Event, and a link the reader can't open stays a link", async ({ page, users }) => {
@@ -186,8 +254,18 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   await expect(timeline.getByRole("link", { name: profile })).toHaveAttribute("href", `/members/${tenor.id}`)
   await expect(timeline.getByRole("link", { name: profile })).not.toHaveAttribute("target", "_blank")
   await sql("update event set status = 'Cancelled' where id = $1", [eventId])
+  const releaseTimelineLabels = await holdBack(page, "/api/v1/references/resolve")
   await page.reload()
+  try {
+    await expect(timeline.locator("[data-message-references-loading]")).toBeVisible()
+    await expect(timeline).not.toContainText(eventTitle)
+    await expect(timeline).not.toContainText(hidden)
+    await expect(timeline).not.toContainText("See ")
+  } finally {
+    releaseTimelineLabels()
+  }
   await expect(card).toContainText("Cancelled")
+  await expect(timeline.locator("[data-message-references-loading]")).toHaveCount(0)
 
   await page.goto("/messages")
   await expect(page.getByText(`See ${eventTitle} and [Post] and [Post] and`, { exact: false })).toBeVisible()

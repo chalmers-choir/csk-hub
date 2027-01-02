@@ -30,7 +30,7 @@ export function changeEventStatus(
     const readers = await eventRefreshRecipients(tx, selection)
     const isFirstPublication = row.status === "Draft" && status === "Published"
     if (isFirstPublication && actorId) await queueEventMentions(tx, { id: eventId, ...row }, { actorId, readers })
-    await queueEventRefresh(tx, readers)
+    await queueEventRefresh(tx, readers, eventId)
   })
 }
 
@@ -47,7 +47,7 @@ export function deleteEvent(database: Database, eventId: string, storage?: Manag
     const recipients = await eventRefreshRecipients(tx, selection)
     await syncContentPhotos(tx, storage, { eventId }, null, null)
     await tx.delete(event).where(selection)
-    await queueEventRefresh(tx, recipients)
+    await queueEventRefresh(tx, recipients, eventId)
   })
 }
 

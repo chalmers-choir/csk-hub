@@ -64,6 +64,45 @@
               "event": {
                 "type": "string",
                 "enum": [
+                  "typing"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "conversationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "userId": {
+                    "type": "string"
+                  },
+                  "expiresAt": {
+                    "type": "integer"
+                  },
+                  "expiresInMs": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "conversationId",
+                  "userId",
+                  "expiresAt",
+                  "expiresInMs"
+                ]
+              }
+            },
+            "required": [
+              "event",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
                   "activity"
                 ]
               },
@@ -78,9 +117,12 @@
                     "enum": [
                       "message.created",
                       "conversation.changed",
+                      "conversation.receipts.changed",
                       "unread.changed",
                       "posts.changed",
+                      "posts.unread.changed",
                       "events.changed",
+                      "events.registrations.changed",
                       "notification.created"
                     ]
                   },
@@ -92,6 +134,10 @@
                     "type": "integer",
                     "minimum": 0,
                     "exclusiveMinimum": true
+                  },
+                  "eventId": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "toast": {
                     "type": "object",
@@ -180,7 +226,7 @@
             ]
           }
         ],
-        "description": "One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`."
+        "description": "One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. Ephemeral `typing` frames have no id and are never replayed. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`."
       },
       "ActivityToastText": {
         "anyOf": [
@@ -372,6 +418,21 @@
                 "type": "boolean",
                 "description": "May administer all Events and Locations."
               },
+              "officialEventTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Concert",
+                    "Gig",
+                    "Körmöte",
+                    "Social",
+                    "Rehearsal",
+                    "Rephelg"
+                  ]
+                },
+                "description": "The official Event types whose Admin pages the User may open."
+              },
               "broadcastNotifications": {
                 "type": "boolean"
               }
@@ -383,6 +444,7 @@
               "administerUsers",
               "manageOrganisation",
               "administerEvents",
+              "officialEventTypes",
               "broadcastNotifications"
             ],
             "description": "UI hints for the current User, computed per request. Operations re-check authority."
@@ -2240,6 +2302,10 @@
                 "id": {
                   "type": "string"
                 },
+                "otherMemberProfileId": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "otherMemberName": {
                   "type": "string",
                   "nullable": true,
@@ -2264,6 +2330,7 @@
               "required": [
                 "kind",
                 "id",
+                "otherMemberProfileId",
                 "otherMemberName",
                 "preview",
                 "sentAt",
@@ -2382,6 +2449,39 @@
               ]
             }
           },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "lastReadSequence": {
+                  "type": "integer"
+                },
+                "joinedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "image",
+                "lastReadSequence",
+                "joinedAt"
+              ]
+            }
+          },
           "messages": {
             "type": "array",
             "items": {
@@ -2410,6 +2510,54 @@
                 },
                 "isOwnMessage": {
                   "type": "boolean"
+                },
+                "idempotencyKey": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The key the caller sent the Message with; null on others' Messages."
+                },
+                "reactions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "emoji": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer"
+                      },
+                      "mine": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "emoji",
+                      "count",
+                      "mine"
+                    ]
+                  }
+                },
+                "replyToSequence": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "original": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "authorName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "snippet": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "authorName",
+                    "snippet"
+                  ]
                 }
               },
               "required": [
@@ -2419,7 +2567,11 @@
                 "sentAt",
                 "authorUserId",
                 "authorName",
-                "isOwnMessage"
+                "isOwnMessage",
+                "idempotencyKey",
+                "reactions",
+                "replyToSequence",
+                "original"
               ]
             }
           },
@@ -2448,6 +2600,7 @@
           "otherMemberImage",
           "canSend",
           "members",
+          "receipts",
           "messages",
           "hasOlder",
           "nextBeforeSequence",
@@ -3698,12 +3851,17 @@
               "$ref": "#/components/schemas/ManagedEvent"
             }
           },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
           "permissions": {
             "$ref": "#/components/schemas/EventManagementCapabilities"
           }
         },
         "required": [
           "items",
+          "nextCursor",
           "permissions"
         ]
       },
@@ -3820,6 +3978,11 @@
               "choirName",
               "sectionVoice"
             ]
+          },
+          "organiserName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The member who organises it, in place of a Group."
           },
           "audienceAll": {
             "type": "boolean",
@@ -3960,6 +4123,7 @@
           "endsAt",
           "allDay",
           "organiserGroup",
+          "organiserName",
           "audienceAll",
           "targets"
         ]
@@ -3967,9 +4131,24 @@
       "EventManagementCapabilities": {
         "type": "object",
         "properties": {
-          "create": {
+          "hasOwnEvents": {
             "type": "boolean",
-            "description": "May create an Event: an Admin, or an organiser of some Group."
+            "description": "Whether My Events has anything in it, whatever its date."
+          },
+          "createOfficial": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Concert",
+                "Gig",
+                "Körmöte",
+                "Social",
+                "Rehearsal",
+                "Rephelg"
+              ]
+            },
+            "description": "The official types that the caller may create."
           },
           "administer": {
             "type": "boolean",
@@ -3981,7 +4160,8 @@
           }
         },
         "required": [
-          "create",
+          "hasOwnEvents",
+          "createOfficial",
           "administer",
           "scheduleRehearsals"
         ],
@@ -4062,14 +4242,67 @@
             "items": {
               "type": "string"
             },
-            "description": "The Groups offered as the Organiser group."
+            "description": "The Groups offered as the Organiser group of an everyday Event."
           },
-          "concertOrganiserGroupIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
+          "audiencesByOrganiser": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
-            "description": "Further Groups that the caller may organise only a Concert for."
+            "description": "The Groups an everyday Event may be for under each Organiser group, and under `\"\"` for the caller."
+          },
+          "officialOrganiserGroupIds": {
+            "type": "object",
+            "properties": {
+              "Concert": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Gig": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Körmöte": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Social": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Rehearsal": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Rephelg": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "Concert",
+              "Gig",
+              "Körmöte",
+              "Social",
+              "Rehearsal",
+              "Rephelg"
+            ],
+            "description": "The Groups offered for each official type. A Rehearsal is one for a whole Choir."
           },
           "users": {
             "type": "array",
@@ -4101,7 +4334,8 @@
           "groups",
           "pastGroupTypes",
           "organiserGroupIds",
-          "concertOrganiserGroupIds",
+          "audiencesByOrganiser",
+          "officialOrganiserGroupIds",
           "users"
         ],
         "description": "Presentation only; every write validates its choices again."
@@ -4576,6 +4810,23 @@
               "Cancelled"
             ]
           },
+          "creator": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "userId",
+              "name"
+            ],
+            "description": "Organises the Event when no Group does. Null once erased."
+          },
           "values": {
             "$ref": "#/components/schemas/EventFormValues"
           },
@@ -4607,6 +4858,7 @@
           "id",
           "title",
           "status",
+          "creator",
           "values",
           "options",
           "impact"
@@ -5184,13 +5436,86 @@
                   "nullable": true
                 },
                 "seriesName": {
-                  "type": "string"
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null for a single Rehearsal outside any Series."
                 },
                 "choirGroupId": {
-                  "type": "string"
+                  "type": "string",
+                  "nullable": true
                 },
                 "choir": {
-                  "$ref": "#/components/schemas/GroupLabel"
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ],
+                  "description": "Null for several Choirs, or everyone in CSK."
                 }
               },
               "required": [
@@ -5368,11 +5693,40 @@
       "EventResponseSaved": {
         "type": "object",
         "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "Yes",
+              "No",
+              "Maybe"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "absenceReasonId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasonText": {
+            "type": "string",
+            "nullable": true
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "late": {
             "type": "boolean"
           }
         },
         "required": [
+          "answer",
+          "comment",
+          "absenceReasonId",
+          "reasonText",
+          "respondedAt",
           "late"
         ]
       },
@@ -5606,6 +5960,31 @@
         "required": [
           "canEdit",
           "members"
+        ]
+      },
+      "EventAttendanceSaved": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Present",
+              "Absent",
+              "Excused"
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "selfReported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "recordedAt",
+          "selfReported"
         ]
       },
       "EventAttendanceInput": {
@@ -6400,6 +6779,11 @@
               "sectionVoice"
             ]
           },
+          "organiserName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The member who organises it, in place of a Group."
+          },
           "details": {
             "type": "array",
             "items": {
@@ -6998,6 +7382,7 @@
           "locationText",
           "location",
           "organiserGroup",
+          "organiserName",
           "details",
           "leaderName",
           "responsibleName",
@@ -9291,6 +9676,15 @@
               null
             ]
           },
+          "lastSignedInAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Null when the time is unknown or they never signed in."
+          },
+          "neverSignedIn": {
+            "type": "boolean"
+          },
           "joinedAt": {
             "type": "string",
             "format": "date"
@@ -9307,6 +9701,8 @@
           "role",
           "deactivated",
           "associationStatus",
+          "lastSignedInAt",
+          "neverSignedIn",
           "joinedAt"
         ]
       },
@@ -10659,6 +11055,118 @@
         }
       }
     },
+    "/api/realtime/presence": {
+      "post": {
+        "operationId": "renewPresence",
+        "summary": "Report recent input in a visible tab for this session.",
+        "tags": [
+          "realtime"
+        ],
+        "responses": {
+          "204": {
+            "description": "Heartbeat received."
+          },
+          "401": {
+            "description": "No own, valid session."
+          },
+          "403": {
+            "description": "The request did not come from Hub's origin."
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/realtime/presence/lookup": {
+      "post": {
+        "operationId": "onlineMembers",
+        "summary": "Which of the requested members are currently online.",
+        "tags": [
+          "realtime"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "userIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Online members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "userIds"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No own, valid session."
+          },
+          "403": {
+            "description": "The request did not come from Hub's origin."
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/realtime/ack": {
       "post": {
         "operationId": "acknowledgeActivity",
@@ -11568,6 +12076,19 @@
             "required": true,
             "name": "version",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "small"
+              ],
+              "description": "For pictures up to 56 px wide"
+            },
+            "required": false,
+            "description": "For pictures up to 56 px wide",
+            "name": "size",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11578,6 +12099,19 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The browser already has this picture"
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -12380,11 +12914,101 @@
         }
       }
     },
+    "/api/v1/conversations/{conversationId}/receipts": {
+      "get": {
+        "operationId": "getConversationReceipts",
+        "summary": "Only read positions shared with the caller; empty for nonparticipants and members who opt out.",
+        "tags": [
+          "messaging"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The shared read positions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "receipts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lastReadSequence": {
+                            "type": "integer"
+                          },
+                          "joinedAt": {
+                            "type": "string",
+                            "nullable": true,
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "image",
+                          "lastReadSequence",
+                          "joinedAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "receipts"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/conversations/{conversationId}/messages": {
       "post": {
         "operationId": "sendMessage",
         "summary": "Appends a Message. Retrying with the same `idempotencyKey` returns the original Message.",
-        "description": "Reusing a key for different text is `IDEMPOTENCY_KEY_REUSED`.",
+        "description": "Reusing a key for different text or a different reply target is `IDEMPOTENCY_KEY_REUSED`.",
         "tags": [
           "messaging"
         ],
@@ -12411,6 +13035,11 @@
                   },
                   "idempotencyKey": {
                     "type": "string"
+                  },
+                  "replyToSequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
                   }
                 },
                 "required": [
@@ -12552,6 +13181,406 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessagingError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversationId}/messages/{messageId}/reaction": {
+      "put": {
+        "tags": [
+          "messaging"
+        ],
+        "operationId": "setMessageReaction",
+        "summary": "Sets or replaces the caller’s reaction to a Message.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "messageId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "emoji": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "emoji"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Reaction saved."
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessagingError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "messaging"
+        ],
+        "operationId": "removeMessageReaction",
+        "summary": "Removes the caller’s reaction to a Message.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "messageId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reaction saved."
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessagingError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversationId}/typing": {
+      "post": {
+        "operationId": "signalTyping",
+        "summary": "Briefly lets other participants know the caller is typing.",
+        "tags": [
+          "messaging"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signal accepted."
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messaging/read-receipts": {
+      "get": {
+        "operationId": "getReadReceipts",
+        "summary": "Whether the caller shares and sees read receipts.",
+        "tags": [
+          "messaging"
+        ],
+        "responses": {
+          "200": {
+            "description": "Sharing preference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "readReceipts": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "readReceipts"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setReadReceipts",
+        "summary": "Choose whether to share and see read receipts.",
+        "tags": [
+          "messaging"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "readReceipts": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "readReceipts"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Preference saved."
           },
           "400": {
             "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
@@ -13031,6 +14060,19 @@
             "required": true,
             "name": "fileId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "small"
+              ],
+              "description": "For a preview, as on News cards"
+            },
+            "required": false,
+            "description": "For a preview, as on News cards",
+            "name": "size",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13041,6 +14083,19 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The browser already has this photo"
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -14732,7 +15787,7 @@
     "/api/v1/events/managed": {
       "get": {
         "operationId": "listManagedEvents",
-        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all.",
+        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all, in pages.",
         "tags": [
           "events"
         ],
@@ -14784,15 +15839,24 @@
           },
           {
             "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "enum": [
                 "mine",
+                "responsible",
                 "all"
               ],
-              "description": "Mine by default; all requires Admin."
+              "description": "Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin."
             },
             "required": false,
-            "description": "Mine by default; all requires Admin.",
+            "description": "Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin.",
             "name": "scope",
             "in": "query"
           }
@@ -14844,7 +15908,7 @@
     "/api/v1/events/form-options": {
       "get": {
         "operationId": "getEventFormOptions",
-        "summary": "What the new Event form may choose from. Refused to a caller who may create no Event.",
+        "summary": "What the new Event form may choose from.",
         "tags": [
           "events"
         ],
@@ -14868,16 +15932,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           }
         }
       }
@@ -14885,7 +15939,7 @@
     "/api/v1/events": {
       "post": {
         "operationId": "createEvent",
-        "summary": "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
+        "summary": "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins), or by the caller.",
         "tags": [
           "events"
         ],
@@ -16076,8 +17130,8 @@
     "/api/v1/events/rehearsal-schedule": {
       "get": {
         "operationId": "getRehearsalSchedule",
-        "summary": "The Series Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
-        "description": "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals in their own active Choir's Series.",
+        "summary": "The whole-Choir Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
+        "description": "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals of their own active Choir.",
         "tags": [
           "events"
         ],
@@ -16422,7 +17476,7 @@
         },
         "responses": {
           "200": {
-            "description": "Saved; `late` when given after the respond-by deadline.",
+            "description": "The Response as saved; `late` when given after the respond-by deadline.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16615,8 +17669,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Attendance recorded."
+          "200": {
+            "description": "The record as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendanceSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "The request failed validation.",

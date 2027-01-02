@@ -26,6 +26,7 @@ export async function getGroupAuthorizationFacts(database: Database, userId?: st
       id: group.id,
       type: group.type,
       active: group.active,
+      choirId: group.choirId,
       organisationYear: group.organisationYear,
       archivedOn: group.archivedOn
     })
@@ -41,21 +42,6 @@ export async function lockGroupAuthorizationFacts(
   await lockUser(tx, userId)
   if (groupIds.length > 0) await lockGroups(tx, inArray(group.id, groupIds))
   return getGroupAuthorizationFacts(tx, userId)
-}
-
-/** Also locks the Groups that the User is in or holds a Position in, as those are the ones they may act for. */
-export async function lockRepresentationFacts(
-  tx: Transaction,
-  { userId, groupIds = [] }: { userId: string; groupIds?: string[] }
-) {
-  await lockUser(tx, userId)
-  const { memberships, positionAppointments } = await getGroupAuthorizationFacts(tx, userId)
-  const ids = [
-    ...groupIds,
-    ...memberships.map(({ groupId }) => groupId),
-    ...positionAppointments.map(({ contextGroupId }) => contextGroupId)
-  ]
-  return lockGroupAuthorizationFacts(tx, { userId, groupIds: ids })
 }
 
 /** What decides which Posts someone may read, and as whom they may publish. */

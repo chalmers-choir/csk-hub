@@ -151,7 +151,7 @@ describe.skipIf(!database)("Responses", () => {
     const eventId = await choirEvent("ResponseRequired", { respondBy: new Date("2026-09-30T21:59:00Z") })
     expect(
       expectSuccess(await respondToEvent(t.db, { userId: singer, eventId, response: { answer: "Yes" }, now: NOW }))
-    ).toEqual({ late: true })
+    ).toMatchObject({ answer: "Yes", respondedAt: NOW, late: true })
     expect(await respondToEvent(t.db, { userId: singer, eventId, response: { answer: "No" }, now: STARTS_AT })).toEqual(
       {
         success: false,
@@ -164,7 +164,7 @@ describe.skipIf(!database)("Responses", () => {
       expectSuccess(
         await respondToEvent(t.db, { userId: singer, eventId: onTime, response: { answer: "Yes" }, now: NOW })
       )
-    ).toEqual({ late: false })
+    ).toMatchObject({ late: false })
   })
 
   test("offers no archived reason, but keeps one a Response already has", async () => {

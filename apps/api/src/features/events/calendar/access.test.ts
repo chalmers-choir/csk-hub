@@ -11,6 +11,7 @@ import { changeEventStatus } from "../lifecycle"
 import { createEventsTestDatabase, eventInput, expectSuccess } from "../test-support"
 import { getCurrentEventPage as currentPage } from "./event-page"
 import { listCurrentUpcomingEvents as currentList } from "./upcoming"
+import { readEvents } from "../access"
 
 const database = await createEventsTestDatabase()
 let viewer: string | null = null
@@ -25,7 +26,7 @@ describeWithDatabase("protected Event calendar", database, (t) => {
     }).forCurrentRequest
   }
   const getCurrentEventPage = (eventId: string, now: Date) => currentPage(access, { eventId, now })
-  const listCurrentUpcomingEvents = (now: Date) => currentList(access, { now })
+  const listCurrentUpcomingEvents = (now: Date) => readEvents(access, (tx, reader) => currentList(tx, reader, { now }))
 
   test("fresh calendar reads agree on scheduled future departure and retained viewing from Event start", async () => {
     viewer = await t.user()

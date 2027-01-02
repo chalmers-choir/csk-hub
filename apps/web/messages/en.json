@@ -112,7 +112,7 @@
           },
           "credentials": {
             "label": "Credentials and sessions",
-            "body": "Credential and linked sign-in records, including the password hash and any stored provider tokens. Session tokens, timestamps, expiry, IP address and browser information are removed with their session rows. Two-factor secrets, recovery codes and verification state, and passkey public keys, credential IDs and device metadata are deleted."
+            "body": "Credential and linked sign-in records, including the password hash and any stored provider tokens. Session tokens, timestamps, expiry, IP address and browser information are removed with their session rows. The time of the last sign-in is deleted. Two-factor secrets, recovery codes and verification state, and passkey public keys, credential IDs and device metadata are deleted."
           },
           "oauth": {
             "label": "Connected-service access",
@@ -160,7 +160,7 @@
           },
           "redis": {
             "label": "Live delivery broker",
-            "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write."
+            "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write. The marker that someone is online is kept under a key derived from the session ID and expires after 90 seconds."
           },
           "profilePictures": {
             "label": "Profile picture files",
@@ -203,7 +203,7 @@
       },
       "content": {
         "title": "Posts and conversations",
-        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants and times are not encrypted.",
+        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants, times, reactions and links between replies and messages are unencrypted. Other participants can briefly see when you are typing. Read receipts are shared by default. Turn them off in Account settings to stop sharing and seeing them.",
         "details": "We use these records to share choir news, support conversations and show unread messages or posts. Our legitimate interest under Article 6(1)(f) is to give members a shared place to coordinate choir activities. Posts are shown to their intended audiences and authorised editors. Conversations are available to their participants under the conversation’s access rules. Information you put in shared text may remain identifiable after your account is erased. Photos inserted in posts and events are compressed without source metadata and stored privately. Only people who can read or edit the content can retrieve its photos. Removing a photo retires its file; unused uploads expire after one day. Retired files are removed after the storage retention period when cleanup runs. Photos in retained content may remain after account erasure."
       },
       "events": {
@@ -213,7 +213,7 @@
       },
       "security": {
         "title": "Sign-in, security and notifications",
-        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations and account recovery. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
+        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations and account recovery. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details. Only account administrators can see the time of your last successful sign-in. Signed-in members can see when you are online. You cannot hide this indicator.",
         "details": "Our legitimate interest under Article 6(1)(f) is to secure accounts and keep the service available. To deliver notifications requested through your browser, we store the device label, subscription endpoint and encryption keys, browser details and delivery status. The Hub also stores activity and delivery records, which can include titles, previews and links. You can switch off push in Hub settings or revoke browser permission."
       },
       "sharing": {
@@ -358,6 +358,10 @@
   },
   "Ui": {
     "loadMore": "Load more",
+    "refresh": "Refresh list",
+    "refreshing": "Refreshing…",
+    "releaseToRefresh": "Release to refresh",
+    "refreshFailed": "Could not refresh. Try again.",
     "loadingMore": "Loading more…",
     "retryLoadMore": "Try again",
     "cancel": "Cancel",
@@ -420,7 +424,12 @@
       "adminBoard": "Board",
       "adminChoirPositions": "Choir Positions",
       "adminCommittees": "Committees",
-      "adminChangeLog": "Change log"
+      "adminChangeLog": "Change log",
+      "adminConcerts": "Concerts",
+      "adminGigs": "Gigs",
+      "adminChoirMeetings": "Körmöten",
+      "adminSocialEvents": "Social events",
+      "adminRephelg": "Rephelger"
     },
     "members": "Members",
     "quickAccess": "Quick access",
@@ -504,7 +513,6 @@
     "chooseAudience": "Choose an audience",
     "allCsk": "CSK",
     "archivedGroup": "{name} (archived)",
-    "targetNoLongerAvailable": "{name} (no longer available)",
     "commandConflict": "This post changed since you opened it. Reload the page and review the latest version before trying again.",
     "editConflict": "Someone changed this post. Your unsaved changes are still here. Open the latest version in a new tab and reconcile your changes before saving.",
     "openLatest": "Open latest version",
@@ -550,6 +558,7 @@
     "privatePost": "Only the audience can read it",
     "privateEvent": "Only the audience can see it",
     "nothingToChoose": "There is nothing here you can choose.",
+    "unavailableGroup": "{name} (no longer available)",
     "someChoirsUnavailable": "You can't address the greyed-out Choirs here."
   },
   "Theme": {
@@ -578,6 +587,7 @@
     },
     "sections": {
       "organisation": "Organization",
+      "posts": "Posts",
       "advanced": "Advanced"
     },
     "rehearsalSchedule": "Rehearsal schedule",
@@ -589,6 +599,10 @@
     "detailsSaved": "Member details saved",
     "detailsFailed": "Unable to save member details. Check the fields and try again.",
     "emailChangeWarning": "A changed email address must be verified again.",
+    "sortBy": "Sort by",
+    "lastSignIn": "Last sign-in",
+    "neverSignedIn": "Never signed in",
+    "signInUnknown": "Unknown",
     "userId": "User ID",
     "title": "Members",
     "loading": "Loading members",
@@ -798,6 +812,9 @@
     "deletePasskeyDescription": "This passkey will no longer be available for signing in.",
     "deletePasskey": "Delete passkey",
     "deletingPasskey": "Deleting passkey…",
+    "readReceipts": "Share and see read receipts",
+    "readReceiptsDescription": "Turning this off hides receipts in both directions.",
+    "readReceiptsFailed": "Could not save your change. Try again.",
     "languageTitle": "Language",
     "languageUpdateFailed": "Unable to update your language right now.",
     "sessionsTitle": "Active sessions",
@@ -896,9 +913,6 @@
   },
   "RichText": {
     "editor": {
-      "photo": "Add photo",
-      "uploadingPhoto": "Uploading photo",
-      "photoError": "Photo could not be uploaded. Choose a JPEG, PNG or WebP under 8 MiB.",
       "formatting": "Formatting",
       "heading": "Heading {level}",
       "bold": "Bold",
@@ -920,10 +934,34 @@
       "addRowShort": "Row +",
       "addColumnShort": "Col +",
       "deleteRowShort": "Row −",
-      "deleteColumnShort": "Col −"
+      "deleteColumnShort": "Col −",
+      "photo": "Add photo",
+      "uploadingPhoto": "Uploading photo",
+      "photoError": "Photo could not be uploaded. Choose a JPEG, PNG or WebP under 8 MiB."
     }
   },
+  "ReactionBar": {
+    "react": "React"
+  },
   "Messages": {
+    "read": "Read",
+    "readBy": "Read by {count}",
+    "readByNames": "Read by {names}",
+    "showReadReceipts": "Show read receipts",
+    "messageActions": "Message actions",
+    "copyMessage": "Copy",
+    "messageCopied": "Message copied",
+    "messageCopyFailed": "Could not copy message",
+    "reply": "Reply",
+    "replyingTo": "Replying to {name}",
+    "replyingToYourself": "Replying to yourself",
+    "youRepliedTo": "You replied to {name}",
+    "memberRepliedTo": "{author} replied to {name}",
+    "repliedTo": "Replied to {name}",
+    "cancelReply": "Cancel reply",
+    "originalMissing": "Original message unavailable",
+    "typing": "{names} {count, plural, one {is} other {are}} typing…",
+    "updateFailed": "Could not save your change. Try again.",
     "title": "Messages",
     "backToInbox": "Back to messages",
     "chooseConversation": "Choose a conversation",
@@ -954,6 +992,8 @@
     "startConversationFailed": "Unable to start the conversation. Please try again.",
     "sending": "Sending…",
     "sendMessage": "Send message",
+    "sendAgain": "Try again",
+    "removeUnsent": "Remove",
     "loadOlder": "Load older messages",
     "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",
@@ -971,7 +1011,7 @@
       "conversation-view-forbidden": "You cannot view this conversation.",
       "conversation-not-found": "That conversation could not be found.",
       "read-position-invalid": "That read position is invalid.",
-      "unexpected": "Unable to send your message. Please try again.",
+      "unexpected": "Failed. Please try again.",
       "group-name-invalid": "Enter a group name of 1–100 characters.",
       "group-members-too-many": "Choose at most 100 members at a time.",
       "recipient-deactivated": "That recipient’s account is deactivated.",
@@ -1347,6 +1387,7 @@
       "organiserTitle": "Responsibility",
       "organiserGroup": "Organiser",
       "noOrganiserGroup": "No Organiser group",
+      "myself": "Myself",
       "leader": "Leader",
       "noLeader": "The usual conductor",
       "responsible": "Responsible",
@@ -1371,7 +1412,10 @@
       "audienceAndParticipation": "Audience and participation",
       "advancedTitle": "Advanced settings",
       "advancedDescription": "Arrival time, response deadline, contacts and practical details",
-      "organisingAs": "Organising as: {name}"
+      "organisingAs": "Organising as: {name}",
+      "audienceNotForOrganiser": "The organiser can't invite everyone chosen here. Choose the audience again.",
+      "wholeChoirRehearsal": "Rehearsals for a whole Choir or all CSK are planned under Admin, in the rehearsal schedule. Choose a smaller audience here.",
+      "choirsOwnRehearsal": "Only an Admin can give a Choir's own rehearsal another audience. Organise it as the Board instead."
     },
     "lifecycle": {
       "title": "Status",
@@ -1403,8 +1447,8 @@
       "submit": "Save Draft",
       "organiseAs": "Organising as:",
       "organiseAsDescription": "Choose the group responsible for this event. The audience is chosen separately.",
-      "concertsOnly": "{name} (concerts only)",
-      "noOrganisers": "No organising context is available."
+      "noOrganisers": "No organising context is available.",
+      "titleOf": "New Event: {type}"
     },
     "editPage": {
       "submit": "Save changes",
@@ -1592,26 +1636,28 @@
         "change": "Change"
       },
       "list": {
-        "heading": "Rehearsals in a series",
+        "heading": "Planned rehearsals",
         "choir": "Choir",
         "allChoirs": "All choirs",
         "when": "Which rehearsals",
         "upcoming": "Upcoming",
         "past": "Past",
-        "noUpcoming": "No upcoming rehearsals in a series.",
-        "noPast": "No past rehearsals in a series.",
+        "noUpcoming": "No upcoming rehearsals.",
+        "noPast": "No past rehearsals.",
         "location": "Location of {title}",
         "noLocation": "No Location",
         "locationSaved": "Location saved.",
         "edit": "Edit",
-        "choirAndSeries": "{choir} · {series}"
+        "choirAndSeries": "{choir} · {series}",
+        "severalChoirs": "Several Choirs or all CSK"
       },
       "publish": {
         "button": "{count, plural, one {Publish # Draft} other {Publish # Drafts}}",
         "title": "Publish the Drafts?",
         "explanation": "{count, plural, one {# Draft rehearsal in this list becomes} other {# Draft rehearsals in this list become}} visible to their choir, who can then answer. Published rehearsals can be cancelled later, but never become Drafts again.",
         "done": "The Drafts were published."
-      }
+      },
+      "single": "Single rehearsal"
     },
     "settings": {
       "title": "Event settings",
@@ -1704,6 +1750,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "New Message",
     "newPost": "New Post",

@@ -2,7 +2,7 @@ import { discardDraft, setPostPin, unpublishPost } from "@csk-hub/api-client"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import type { ApiResult } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
-import { postsQueryKey } from "./queries"
+import { editablePostQuery, postsQueryKey } from "./queries"
 
 /** Confirmed in a dialog rather than a form. */
 export type PostCommand = "unpublish" | "discard"
@@ -72,7 +72,13 @@ function refreshPostsWithout(postId: string) {
 export function unpublishPostMutation(postId: string) {
   return mutationOptions<Recalled, CommandError<PostCommandError>, { revision: number }>({
     mutationFn: ({ revision }) => confirm("unpublish", () => unpublishPost({ path: { postId }, body: { revision } })),
-    onSuccess: refreshPostsWithout(postId)
+    onSuccess: (data, input, context, mutationContext) => {
+      // A recalled Post's editor has a new stage, permissions and revision. The next editor
+      // must load that copy before mounting; merely marking the old published editor stale
+      // would let its form freeze the old revision while the read refreshes in the background.
+      mutationContext.client.removeQueries({ queryKey: editablePostQuery(postId).queryKey, exact: true })
+      refreshPostsWithout(postId)(data, input, context, mutationContext)
+    }
   })
 }
 

@@ -75,7 +75,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     const created = await h.request("/api/v1/events", {
       cookie: organiser.cookie,
       body: {
-        type: "Social",
+        type: "Other",
         title: uniqueName("Sittning"),
         description: null,
         schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -83,7 +83,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         organiserGroupId,
         rehearsal: {},
         gig: {},
-        social: { costInfo: "Members 250 kr, guests 300 kr" },
+        social: {},
         audienceAll: false,
         audienceMembership: EVERY_STATUS,
         visibility: NOBODY_ELSE,
@@ -215,7 +215,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         method: "PUT",
         cookie: organiser.cookie,
         body: {
-          type: "Social",
+          type: "Other",
           title: "Sittning",
           description: null,
           schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -553,6 +553,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         [bo.member.id, `/events/${eventId}`]
       ])
     )
+    // Losing or gaining a place may change who can see the Event, so their lists refresh too.
+    expect(notices.map(({ change }) => change.kind)).toEqual(["events.changed", "events.changed"])
     expect(await ownRegistration(eventId, ada.cookie)).toMatchObject({ status: "Withdrawn" })
     expect(await ownRegistration(eventId, bo.cookie)).toMatchObject({ status: "Registered" })
     expect(await json(await remove(organiser.cookie))).toEqual({ code: "NOT_REGISTERED" })
@@ -613,7 +615,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       method: "PUT",
       cookie: organiser.cookie,
       body: {
-        type: "Social",
+        type: "Other",
         title: editor.values.title,
         description: null,
         schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -657,7 +659,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         method: "PUT",
         cookie: organiser.cookie,
         body: {
-          type: "Social",
+          type: "Other",
           title: editor.values.title,
           description: null,
           schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -696,6 +698,18 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     const results = await Promise.all(users.map((user) => register(eventId, user.cookie, allergies(questions))))
     const statuses = await Promise.all(results.map((result) => body<{ status: string }>(result)))
     expect(statuses.map(({ status }) => status).sort()).toEqual(["Registered", "Waitlisted", "Waitlisted"])
+  })
+
+  test("several sign-ups at once cost each reader one refresh of that Event", async () => {
+    const { eventId, choir, questions } = await sittning({ capacity: 5 })
+    const users = [await member(choir, "Ada"), await member(choir, "Bo")]
+    const deliveries = await withOutbox(async () => {
+      for (const { cookie } of users) expect((await register(eventId, cookie, allergies(questions))).ok).toBe(true)
+    })
+    for (const { member: reader } of users) {
+      const changes = deliveries.filter(({ userId }) => userId === reader.id).map(({ change }) => change)
+      expect(changes).toEqual([{ kind: "events.registrations.changed", eventId }])
+    }
   })
 
   test("only managers read the roster and download confirmed Registrations as a safe CSV", async () => {
@@ -779,7 +793,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         method: "PUT",
         cookie: organiser.cookie,
         body: {
-          type: "Social",
+          type: "Other",
           title: editor.values.title,
           description: null,
           schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },

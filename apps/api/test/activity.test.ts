@@ -50,6 +50,7 @@ if (!database || !redis) {
   const { PUSH_GRACE_MS, queueActivity } = await import("@/core/realtime/outbox")
   const { activityEventSchema, activityReadySchema } = await import("@csk-hub/shared/core/realtime/events")
   const { activityStreamKey, connectActivityBroker } = await import("@/core/realtime/broker")
+  const { typingStreamKey } = await import("@/core/realtime/typing")
   const sending = await import("@/features/messaging/sending")
   const groups = await import("@/features/messaging/group-conversations")
   const reading = await import("@/features/messaging/read-models/conversation/read")
@@ -84,7 +85,7 @@ if (!database || !redis) {
   const broadcast = { database: testDatabase.db, scheduleDelivery: () => {} }
   const { notifyUsers, searchNotificationRecipients } = await import("@/features/notification-broadcast/service")
   const { createPost, saveDraft, unpublishPost } = await import("@/features/posts/lifecycle")
-  const { markPostRead, nextUnreadPostChangeAt } = await import("@/features/posts/unread/service")
+  const { getUnreadState, markPostRead } = await import("@/features/posts/unread/service")
 
   afterAll(async () => {
     for await (const keys of redis.scanIterator({ MATCH: `${env.REDIS_KEY_PREFIX}:*`, COUNT: 100 })) {
@@ -281,6 +282,84 @@ if (!database || !redis) {
   }
 
   describe("real-time activity", () => {
+    test("typing is throttled, expires, never replays and rechecks participation", async () => {
+      const { sender, recipient, sent } = await direct()
+      const key = typingStreamKey(recipient.userId)
+      const broker = await connectBroker()
+      try {
+        const signal = () =>
+          identity.run(sender, () => sending.signalTyping(messaging, sent.conversationId, async () => broker))
+        await signal()
+        await signal()
+        expect(await redis.xLen(key)).toBe(1)
+        expect(await redis.pTTL(key)).toBeGreaterThan(0)
+        expect(await redis.pTTL(key)).toBeLessThanOrEqual(6000)
+        expect(await redis.exists(activityStreamKey(recipient.userId))).toBe(0)
+        expect(await testDatabase.db.select().from(activityDelivery)).toHaveLength(2)
+        const stream = await streamAs(recipient, "0-0")
+        try {
+          expect(parseFrame(await stream.read()).event).toBe("ready")
+          const active = { conversationId: sent.conversationId, userId: sender.userId, expiresAt: Date.now() + 5500 }
+          await redis
+            .multi()
+            .xAdd(key, "*", { typing: JSON.stringify({ ...active, expiresAt: 0 }) })
+            .xAdd(key, "*", { typing: JSON.stringify({ ...active, conversationId: crypto.randomUUID() }) })
+            .xAdd(key, "*", { typing: JSON.stringify({ ...active, userId: "outsider" }) })
+            .xAdd(key, "*", { typing: JSON.stringify(active) })
+            .exec()
+          const frame = parseFrame(await stream.read())
+          expect(frame).toMatchObject({ event: "typing", data: active })
+          expect(frame.data.expiresInMs).toBeGreaterThan(0)
+          expect(frame.data.expiresInMs).toBeLessThanOrEqual(5500)
+          expect(frame.id).toBeUndefined()
+          expect(await stream.read()).toBe("id: 0-0\n: heartbeat\n\n")
+        } finally {
+          stream.close()
+        }
+      } finally {
+        broker.destroy()
+      }
+    })
+
+    test("all sharing participants receive a receipt-position refresh once", async () => {
+      const author = await singer()
+      const reader = await singer()
+      const observer = await singer()
+      const privateMember = await singer()
+      const { updateUserPreferences } = await import("@/core/preferences")
+      await updateUserPreferences(testDatabase.db, privateMember.userId, { readReceipts: false })
+      const { conversationId } = await identity.run(author, () =>
+        createGroupConversation({
+          name: "Planning",
+          memberIds: [reader.userId, observer.userId, privateMember.userId],
+          idempotencyKey: crypto.randomUUID()
+        })
+      )
+      fixtureConversations.push(conversationId)
+      await identity.run(author, () =>
+        sendMessage({ conversationId, text: "Hello", idempotencyKey: crypto.randomUUID() })
+      )
+      const token = createReadToken(conversationId, reader.userId, 1)
+      await identity.run(reader, () => markConversationRead(conversationId, 1, token))
+      await identity.run(reader, () => markConversationRead(conversationId, 1, token))
+      const deliveries = await testDatabase.db.select().from(activityDelivery)
+      const receipts = deliveries.filter(
+        (row) => row.change.kind === "conversation.receipts.changed" && row.change.conversationId === conversationId
+      )
+      expect(receipts.map((row) => row.userId).sort()).toEqual([author.userId, observer.userId].sort())
+      expect(receipts.every((row) => row.pushAfter === null)).toBe(true)
+
+      // Another read before the first refresh goes out adds only the recipient who has none waiting.
+      await identity.run(observer, () =>
+        markConversationRead(conversationId, 1, createReadToken(conversationId, observer.userId, 1))
+      )
+      const waiting = await testDatabase.db
+        .select({ userId: activityDelivery.userId })
+        .from(activityDelivery)
+        .where(sql`${activityDelivery.change}->>'kind' = 'conversation.receipts.changed'`)
+      expect(waiting.map((row) => row.userId).sort()).toEqual([author.userId, observer.userId, reader.userId].sort())
+    })
+
     test("first Direct Message and exact retry create one recipient notification", async () => {
       const { sender, recipient, idempotencyKey, sent } = await direct()
       const retry = await identity.run(sender, () =>
@@ -294,7 +373,10 @@ if (!database || !redis) {
       const rows = await testDatabase.db.select().from(activityDelivery)
       expect(rows).toHaveLength(2)
       expect(rows.filter((row) => row.userId === recipient.userId)).toHaveLength(1)
-      expect(rows.find((row) => row.userId === sender.userId)?.body).toBeNull()
+      // The sender's other tabs learn of the Message without a notification.
+      const own = rows.find((row) => row.userId === sender.userId)
+      expect(own?.change).toEqual({ kind: "message.created", conversationId: sent.conversationId, sequence: 1 })
+      expect([own?.body, own?.pushAfter]).toEqual([null, null])
     })
 
     test("the database holds a Message's text only encrypted", async () => {
@@ -707,12 +789,14 @@ if (!database || !redis) {
       expect(await testDatabase.db.select().from(activityDelivery)).toHaveLength(0)
       await saveDraft(testDatabase.db, { authorId: member.userId, postId: post.id, content, publish: true })
       expect((await testDatabase.db.select().from(activityDelivery))[0]?.change).toEqual({ kind: "posts.changed" })
-      expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeGreaterThan(Date.now())
+      expect((await getUnreadState(testDatabase.db, member.userId)).nextChangeAt?.getTime()).toBeGreaterThan(Date.now())
       await markPostRead(testDatabase.db, { userId: member.userId, postId: post.id })
       expect(
-        (await testDatabase.db.select().from(activityDelivery)).some((row) => row.change.kind === "unread.changed")
+        (await testDatabase.db.select().from(activityDelivery)).some(
+          (row) => row.change.kind === "posts.unread.changed"
+        )
       ).toBe(true)
-      expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeNull()
+      expect((await getUnreadState(testDatabase.db, member.userId)).nextChangeAt).toBeNull()
       await unpublishPost(testDatabase.db, post.id)
       expect(
         (await testDatabase.db.select().from(activityDelivery)).filter((row) => row.change.kind === "posts.changed")

@@ -23,13 +23,23 @@ function checkInterface(
   const event = {
     id: "event",
     organiserGroupId: group.id,
+    createdBy: null,
     type: "Gig" as const,
-    seriesId: null,
+    audienceAll: false,
     visibility: NOBODY_ELSE
   }
   const instance = { ...organiser, targets: [], event }
-  const proposedEvent = { type: "Gig" as const, visibility: NOBODY_ELSE, targets: [] }
-  access.can({ action: "event.create", context: { ...organiser, type: "Gig" } })
+  const proposedEvent = {
+    type: "Gig" as const,
+    visibility: NOBODY_ELSE,
+    audienceAll: false,
+    targets: [],
+    isPersonal: false
+  }
+  access.can({
+    action: "event.create",
+    context: { ...organiser, type: "Gig", audienceAll: true, targets: [], isPersonal: false }
+  })
   access.can({ action: "event.manage", context: instance })
   access.can({ action: "event.update", context: { ...instance, proposedOrganiser: group, proposedEvent } })
   access.can({ action: "event.scheduleRehearsals", context: { groups: [group], positionAppointments: [] } })

@@ -1,4 +1,5 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import type { OfficialEventType } from "@csk-hub/shared/features/events/model"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions } from "@tanstack/react-router"
 import type { ReactNode } from "react"
@@ -26,6 +27,8 @@ type EventFormProps<Saved> = {
   onSaved?: (saved: Saved) => void
   initial: EventFormValues
   options: EventFormOptions
+  officialType: OfficialEventType | null
+  withoutGroup: string | null
   submitLabel: string
   /** Where Cancel leads; without it there is no Cancel, as on an Event's own page. */
   cancel?: LinkOptions
@@ -39,6 +42,8 @@ export function EventForm<Saved>({
   onSaved,
   initial,
   options,
+  officialType,
+  withoutGroup,
   submitLabel,
   cancel,
   unsavedSlot
@@ -68,6 +73,8 @@ export function EventForm<Saved>({
         key={unsaved.restored ? "restored" : "saved"}
         startFrom={unsaved.restored ?? initial}
         options={options}
+        officialType={officialType}
+        withoutGroup={withoutGroup}
         errorFor={errorFor}
         // Every change to a value, from a field or from another field following it, updates the copy.
         onEdit={keep}
@@ -117,6 +124,8 @@ export function EventForm<Saved>({
 function EventEditor({
   startFrom,
   options,
+  officialType,
+  withoutGroup,
   errorFor,
   onEdit,
   onSubmit,
@@ -125,6 +134,8 @@ function EventEditor({
 }: {
   startFrom: EventFormValues
   options: EventFormOptions
+  officialType: OfficialEventType | null
+  withoutGroup: string | null
   errorFor: (field: EventFormField) => string | undefined
   onEdit: (values: EventFormValues) => void
   onSubmit: (values: EventFormValues) => void
@@ -148,10 +159,28 @@ function EventEditor({
       className="flex flex-col gap-4"
     >
       {notice}
-      <AboutFields form={form} options={options} errorFor={errorFor} />
-      <AudienceFields form={form} options={options} errorFor={errorFor} />
+      <AboutFields
+        form={form}
+        options={options}
+        officialType={officialType}
+        withoutGroup={withoutGroup}
+        errorFor={errorFor}
+      />
+      <AudienceFields
+        form={form}
+        options={options}
+        officialType={officialType}
+        withoutGroup={withoutGroup}
+        errorFor={errorFor}
+      />
       <RegistrationFields form={form} errorFor={errorFor} />
-      <AdvancedFields form={form} options={options} errorFor={errorFor} />
+      <AdvancedFields
+        form={form}
+        options={options}
+        officialType={officialType}
+        withoutGroup={withoutGroup}
+        errorFor={errorFor}
+      />
       {children}
     </form>
   )

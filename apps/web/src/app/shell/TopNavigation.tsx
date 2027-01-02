@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router"
+import { Link, useLocation, useRouterState } from "@tanstack/react-router"
 import { motion, useReducedMotion } from "motion/react"
 import { type RefObject, useLayoutEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -27,7 +27,10 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
   const listRef = useRef<HTMLUListElement>(null)
   const light = usePointerLight()
 
-  const [pendingIndex, choose] = usePendingIndex(pathname)
+  const [pendingIndex, choose] = usePendingIndex(
+    pathname,
+    useRouterState({ select: (state) => state.status === "idle" })
+  )
   const currentIndex = items.findIndex((item) => isActiveRoute(pathname, item.href))
   const markedIndex = pendingIndex ?? currentIndex
   const mark = useItemBox(listRef, markedIndex, items.length)
@@ -131,7 +134,10 @@ function useItemBox(listRef: RefObject<HTMLUListElement | null>, index: number, 
     const list = listRef.current
     const item = list?.children[index]
     if (!list || !(item instanceof HTMLElement)) return
-    const measure = () => setBox({ left: item.offsetLeft, width: item.offsetWidth })
+    const measure = () => {
+      const { offsetLeft: left, offsetWidth: width } = item
+      setBox((previous) => (previous?.left === left && previous.width === width ? previous : { left, width }))
+    }
     measure()
     // Every item, since one resizing moves those after it.
     const observer = new ResizeObserver(measure)

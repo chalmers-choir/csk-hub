@@ -3,6 +3,7 @@ import {
   EVENT_STATUSES,
   EVENT_TYPES,
   EVENT_VIOLATIONS,
+  OFFICIAL_EVENT_TYPES,
   type EventStatus,
   type EventType,
   PARTICIPATION_MODES,
@@ -55,7 +56,10 @@ export const commandFailures = {
 
 export const ManagementCapabilitiesSchema = z
   .object({
-    create: z.boolean().openapi({ description: "May create an Event: an Admin, or an organiser of some Group." }),
+    hasOwnEvents: z.boolean().openapi({ description: "Whether My Events has anything in it, whatever its date." }),
+    createOfficial: z
+      .array(z.enum(OFFICIAL_EVENT_TYPES))
+      .openapi({ description: "The official types that the caller may create." }),
     administer: z
       .boolean()
       .openapi({ description: "May administer every Event, the Locations and the Absence reasons." }),

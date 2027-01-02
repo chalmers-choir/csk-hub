@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
-import { countUnreadPosts, markPostRead, nextUnreadPostChangeAt } from "../unread/service"
+import { getUnreadState, markPostRead } from "../unread/service"
 import { postIdParams } from "./schemas"
 
 const PostUnreadSchema = z
@@ -42,12 +42,8 @@ const markPostReadRoute = createRoute({
 /** The caller's unread Post count, and marking a Post read. */
 export const postUnreadRouter = createRouter()
   .openapi(getPostUnreadRoute, async (c) => {
-    const { actor } = c.var
-    const [count, next] = await Promise.all([
-      countUnreadPosts(c.var.services.database, actor.userId),
-      nextUnreadPostChangeAt(c.var.services.database, actor.userId)
-    ])
-    return c.json({ count, nextChangeAt: next === null ? null : new Date(next).toISOString() }, 200)
+    const { count, nextChangeAt } = await getUnreadState(c.var.services.database, c.var.actor.userId)
+    return c.json({ count, nextChangeAt: nextChangeAt?.toISOString() ?? null }, 200)
   })
   .openapi(markPostReadRoute, async (c) => {
     const changed = await markPostRead(c.var.services.database, {

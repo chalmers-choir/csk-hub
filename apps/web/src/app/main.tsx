@@ -83,7 +83,8 @@ async function startApp() {
   await sessionLoaded
 
   const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
-  movePages(router)
+  const stopPageMovement = movePages(router)
+  import.meta.hot?.dispose(stopPageMovement)
   const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
   import.meta.hot?.dispose(sessionSync.disconnect)
   registerServiceWorker()

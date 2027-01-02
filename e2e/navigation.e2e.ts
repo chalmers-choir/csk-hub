@@ -9,10 +9,10 @@ const { admin, alto, tenor } = fixtures
 const SLOW_API_MS = 5_000
 
 /** Holds back every API response whose path is `path`; counts the requests. */
-async function slowDown(page: Page, path: string) {
+async function slowDown(page: Page, path: string, matches: (url: URL) => boolean = () => true) {
   const requests = { count: 0 }
   await page.route(
-    (url) => url.pathname === path,
+    (url) => url.pathname === path && matches(url),
     async (route) => {
       requests.count++
       await new Promise((resolve) => setTimeout(resolve, SLOW_API_MS))
@@ -84,7 +84,8 @@ test("revisiting a page shows the cached page at once, and refreshes it only aft
 
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
-  const refreshes = await slowDown(page, "/api/v1/members")
+  // The background navigation warmer may independently preload the unfiltered directory.
+  const refreshes = await slowDown(page, "/api/v1/members", (url) => url.searchParams.get("query") === tenor.username)
   await page.goBack()
   await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
   await page.goForward()
@@ -100,46 +101,149 @@ test("revisiting a page shows the cached page at once, and refreshes it only aft
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
 })
 
-test("a page moves forward as it opens and back on return, but not to another section or from its loading state", async ({
-  page
-}) => {
-  await page.addInitScript(() => {
-    const moves: string[] = []
-    const start = document.startViewTransition.bind(document)
-    document.startViewTransition = (options) => {
-      if (typeof options === "object") moves.push(...(options?.types ?? []))
-      return start(options)
-    }
-    Object.assign(window, { moves })
-  })
-  const moves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves)
-  const forgetMoves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves?.splice(0))
+async function recordPageMoves(page: Page, typed = true) {
+  await page.addInitScript(
+    ({ typed }) => {
+      const moves: string[] = []
+      const start = document.startViewTransition.bind(document)
+      document.startViewTransition = (options) => {
+        if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
+        else moves.push("untyped")
+        return start(options)
+      }
+      // The browser's visual-transition flag must not be needed for Back/Forward.
+      Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", { get: () => false, configurable: true })
+      if (!typed) {
+        const supports = CSS.supports.bind(CSS)
+        CSS.supports = (...args: [string] | [string, string]) =>
+          args[0] === "selector(:active-view-transition-type(a))" ? false : supports(...(args as [string, string]))
+      }
+      Object.assign(window, { moves })
+    },
+    { typed }
+  )
+  return {
+    moves: () => page.evaluate(() => (window as Window & { moves?: string[] }).moves),
+    forget: () => page.evaluate(() => (window as Window & { moves?: string[] }).moves?.splice(0))
+  }
+}
 
+test("only app navigations move pages; browser Back and Forward don't animate twice", async ({ page }) => {
+  const { moves, forget } = await recordPageMoves(page)
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
-  // Once opened, the profile's code and data are there, so no loading state shows however slow the machine is.
+  // Warm both routes so a loading state does not stand in for the page.
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   await page.goBack()
   await expect(directory(page)).toBeVisible()
-  await forgetMoves()
+  await forget()
 
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   expect(await moves()).toEqual(["forward"])
+  await expect(page.locator("main [data-reveal-motion]").first()).toHaveAttribute("data-reveal-motion", "enabled")
   await page.goBack()
   await expect(directory(page)).toBeVisible()
-  expect(await moves()).toEqual(["forward", "back"])
+  await expect(page.locator("main [data-reveal-motion]").first()).toHaveAttribute("data-reveal-motion", "none")
+  await page.goForward()
+  await expect(profile(page)).toBeVisible()
+  await expect(page.locator("main [data-reveal-motion]").first()).toHaveAttribute("data-reveal-motion", "none")
+  expect(await moves()).toEqual(["forward"])
+  // A subsequent app link should still animate, even after a browser traversal.
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward", "forward"])
   await primaryNavigation(page).getByRole("link", { name: "Events" }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible()
-  expect(await moves()).toEqual(["forward", "back"])
+  expect(await moves()).toEqual(["forward", "forward"])
 
-  await page.goto(tenorsDirectory)
-  await slowDown(page, `/api/v1/members/${tenor.id}`)
-  await profileLink(page).click()
+  // No list knows what a Post's editor shows, so it has a loading state. The Post is for its author only.
+  const post = await sql(
+    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
+     values ('Slow editor', $1::jsonb, $2, false, 'Published', now(), now()) returning id`,
+    [JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] }), alto.id]
+  )
+  const postId = post.rows[0].id
+  await page.goto(`/news/${postId}`)
+  await slowDown(page, `/api/v1/posts/${postId}/edit`)
+  await page.getByRole("main").getByRole("link", { name: "Edit" }).click()
   await expect(skeletons(page).first()).toBeVisible()
-  await expect(profile(page)).toBeVisible({ timeout: 2 * SLOW_API_MS })
+  await expect(page.getByLabel("Title")).toBeVisible({ timeout: 2 * SLOW_API_MS })
   expect(await moves()).toEqual([])
+})
+
+test("own profile History keeps the Profile tab active and slides only on app navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { moves, forget } = await recordPageMoves(page)
+  await signIn(page, alto)
+  await page.goto("/me")
+  const history = page.getByRole("link", { name: /View history/ })
+  const activeTab = page.locator('[data-quick-access] a[href="/me"]')
+  await expect(activeTab).toHaveAttribute("aria-current", "page")
+  await history.click()
+  const back = page.getByRole("link", { name: "Back to profile" })
+  await expect(back).toBeVisible()
+  await expect(page).toHaveURL("/me/history")
+  await expect(activeTab).toHaveAttribute("aria-current", "page")
+  await page.goBack()
+  await expect(history).toBeVisible()
+  await expect(activeTab).toHaveAttribute("aria-current", "page")
+  await forget()
+
+  await history.click()
+  await expect(back).toBeVisible()
+  expect(await moves()).toEqual(["forward"])
+  await back.click()
+  await expect(page).toHaveURL("/me")
+  await expect(history).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+  await expect(activeTab).toHaveAttribute("aria-current", "page")
+
+  await history.click()
+  await expect(back).toBeVisible()
+  await forget()
+  await page.goBack()
+  await expect(history).toBeVisible()
+  expect(await moves()).toEqual([])
+  await expect(activeTab).toHaveAttribute("aria-current", "page")
+})
+
+test("no untyped fallback moves a page on browsers without transition types", async ({ page }) => {
+  const { moves } = await recordPageMoves(page, false)
+  await signIn(page, alto)
+  await page.goto(tenorsDirectory)
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await page.goForward()
+  await expect(profile(page)).toBeVisible()
+  expect(await moves()).toEqual([])
+})
+
+test("a cancelled browser Back doesn't suppress the next app navigation", async ({ page, users }) => {
+  const { moves, forget } = await recordPageMoves(page)
+  await signIn(page, await users.create("Navigation Author"))
+  await page.goto("/news")
+  await page.getByRole("button", { name: "Write a post" }).click()
+  await page.getByLabel("Title", { exact: true }).fill("Unsaved navigation test")
+  await forget()
+
+  await page.evaluate(() => history.back())
+  const leaving = page.getByRole("alertdialog", { name: "Leave without saving?" })
+  await expect(leaving).toBeVisible()
+  await leaving.getByRole("button", { name: "Stay" }).click()
+  await expect(leaving).toBeHidden()
+  await expect(page).toHaveURL(/\/news\/new\?publisher=personal$/)
+  expect(await moves()).toEqual([])
+
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
+  await leaving.getByRole("button", { name: "Leave" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible()
+  expect(await moves()).toEqual(["back"])
 })
 
 test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
@@ -275,11 +379,13 @@ test("Home uses a complete cached News feed on its first visit", async ({ page }
       await route.fulfill({ response, json: { ...feed, items: [], nextCursor: null } })
     }
   )
+  // Connecting to live updates marks the feed as out of date, and then Home rightly reads its own list.
+  await page.route("**/api/realtime/events", (route) => route.abort())
   const feedReads = followReads(page, ["/api/v1/posts"])
   // A fresh document has the News feed cached and has never loaded Home.
   await page.goto("/news")
   await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
-  // Home only uses the feed once its read, or a live refresh of it, has been answered.
+  // Home only uses the feed once its read has been answered.
   await feedReads.answered()
   // Held until Home has shown, so only the cached feed can fill it, however slow the machine is.
   const answer = await holdBack(page, "/api/v1/posts/latest")
@@ -404,20 +510,12 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   // The information pages follow the list preloads and load code, not API data. Wait for
   // background scripts to settle, rather than relying on the names of Vite's generated chunks.
   await expect.poll(() => pendingScripts.size === 0 && Date.now() - lastScriptActivity > 1_000).toBe(true)
-  // Only the list pages and the caller's own profile and settings, not linked resources or Admin reads.
+  // Only the list pages, a few Conversations, and the caller's own profile and settings: no other records or Admin reads.
   expect(
     reads.filter(
       (path) =>
-        /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
-        ![
-          ownProfile,
-          ownHistory,
-          ownEditor,
-          `${inbox}/unread`,
-          `${news}/unread`,
-          `${news}/latest`,
-          `${news}/drafts`
-        ].includes(path)
+        /^\/api\/v1\/(posts|events|members)\//.test(path) &&
+        ![ownProfile, ownHistory, ownEditor, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(path)
     )
   ).toEqual([])
   expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])

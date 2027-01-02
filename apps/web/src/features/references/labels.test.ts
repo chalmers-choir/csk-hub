@@ -22,3 +22,19 @@ test("only raw internal links and mention tokens need a live label", () => {
   expect(shortReferenceTitle("Short title")).toBe("Short title")
   expect(shortReferenceTitle("😀".repeat(70))).toBe(`${"😀".repeat(63)}…`)
 })
+
+test("detail cards resolve a standalone authored label, previews keep it unchanged", () => {
+  const id = crypto.randomUUID()
+  const href = `/events/${id}`
+  const document = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text: "My own words", marks: [{ type: "link", attrs: { href } }] }]
+      }
+    ]
+  }
+  expect(documentReferences(document, "https://hub.example")).toEqual([])
+  expect(documentReferences(document, "https://hub.example", true)).toEqual([{ kind: "events", id }])
+})

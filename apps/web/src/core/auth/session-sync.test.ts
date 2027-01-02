@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 import { createClient } from "@csk-hub/api-client/client"
-import { noop, QueryClient, QueryObserver } from "@tanstack/react-query"
+import { MutationObserver, noop, QueryClient, QueryObserver } from "@tanstack/react-query"
 import { ApiRequestError } from "@/core/api-client/result"
 
 const member = { user: { id: "member", banned: false }, session: { id: "session" } }
@@ -49,16 +49,46 @@ async function showUnauthenticatedRead(queryClient: QueryClient) {
 }
 
 describe("session sync", () => {
-  test("a reloaded session for another account drops the previous account's reads and rechecks the page", async () => {
+  test("a reloaded session for another account drops the previous account's reads and writes, and rechecks the page", async () => {
     const { queryClient, router } = await openTab()
     queryClient.setQueryData(["current-profile"], { userId: "member" })
 
     signedIn = { user: { id: "another-member", banned: false }, session: { id: "another-session" } }
+    queryClient.getMutationCache().build(queryClient, { mutationKey: ["unsent"] })
     await queryClient.query({ ...sessionQuery, staleTime: 0 })
 
+    expect(queryClient.getMutationCache().getAll()).toEqual([])
     expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe("another-member")
     expect(queryClient.getQueryData(["current-profile"])).toBeUndefined()
     expect(router.invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  test("a write waiting for an earlier one is never sent once another tab changes the account", async () => {
+    const { queryClient } = await openTab()
+    const earlier = Promise.withResolvers<string>()
+    const sent: string[] = []
+    const write = (name: string) =>
+      new MutationObserver(queryClient, {
+        scope: { id: "in-order" },
+        mutationFn: () => {
+          sent.push(name)
+          return earlier.promise
+        }
+      }).mutate()
+    void write("earlier")
+    void write("waiting")
+    await settled()
+
+    signedIn = { user: { id: "another-member", banned: false }, session: { id: "another-session" } }
+    const otherTab = new BroadcastChannel("csk-hub:session-change")
+    otherTab.postMessage(null)
+    otherTab.close()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    earlier.resolve("saved")
+    await settled()
+
+    expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe("another-member")
+    expect(sent).toEqual(["earlier"])
   })
 
   test("a reloaded session for the same account keeps the cached reads", async () => {

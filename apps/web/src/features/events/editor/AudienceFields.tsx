@@ -1,5 +1,5 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { isPrivateAudience } from "@csk-hub/shared/core/org-structure"
+import { GroupType, isPrivateAudience } from "@csk-hub/shared/core/org-structure"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { audienceMembershipSchema } from "@csk-hub/shared/shared/visibility"
 import { PARTICIPATION_MODES } from "@csk-hub/shared/features/events/model"
@@ -33,6 +33,7 @@ import {
 import { usePastGroupsLabel } from "@/features/org-structure/group-label"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { officialTypeOfForm } from "../editor-links"
 import { asNamedGroups, visibilityAfter } from "./default-visibility"
 import { type EventFieldsProps, invalid, targetableGroups, useNamedGroups, useOptionName } from "./form-fields"
 
@@ -40,7 +41,7 @@ import { type EventFieldsProps, invalid, targetableGroups, useNamedGroups, useOp
 export const AudienceFields = withForm({
   defaultValues: {} as EventFormValues,
   props: {} as EventFieldsProps,
-  render: function Render({ form, options, errorFor }) {
+  render: function Render({ form, options, officialType, errorFor }) {
     const t = useTranslations("Events.form")
     const modes = useTranslations("Events.modes")
     const optionName = useOptionName()
@@ -54,14 +55,32 @@ export const AudienceFields = withForm({
     const capabilityLabel = useVoiceCapabilityLabel()
     const pastGroupsLabel = usePastGroupsLabel()
     const [draft, setDraft] = useState<AudienceValue | null>(null)
+    const type = useSelector(form.store, ({ values }) => values.type)
+    const organiserGroupId = useSelector(form.store, ({ values }) => values.organiserGroupId)
+    const isForWholeChoir = officialTypeOfForm({ type, audienceAll, targets }, options.groups) === "Rehearsal"
+    const isChoirsOwn =
+      (officialType === "Rehearsal" || officialType === "Rephelg") &&
+      options.groups.some(({ id, label }) => id === organiserGroupId && label.type === GroupType.Choir)
+    const isForThatChoir = targets.length === 1 && targets[0]?.groupId === organiserGroupId
     const chosenIds = targets.map(({ groupId }) => groupId)
     const eventDay = startDay.slice(0, 10) || stockholmToday()
+    // Whoever is responsible for an official Event chooses among all Groups.
+    const addressableIds = officialType ? null : (options.audiencesByOrganiser[organiserGroupId] ?? [])
     const groupOptions = useNamedGroups(targetableGroups(options.groups, eventDay, chosenIds)).map((group) => {
       const pastYear = pastYearOf(group, eventDay)
       // The years in its name already say that a committee is over.
       const label = pastYear === undefined ? optionName(group) : group.name
-      return { value: group.id, label, type: group.type, pastYear }
+      const unavailableLabel =
+        addressableIds && !addressableIds.includes(group.id)
+          ? audience("unavailableGroup", { name: group.name })
+          : undefined
+      return { value: group.id, label, type: group.type, pastYear, unavailableLabel }
     })
+
+    // The Groups an Event already has stay allowed until its organiser changes.
+    const mustChooseAgain =
+      organiserGroupId !== form.options.defaultValues?.organiserGroupId &&
+      groupOptions.some(({ value, unavailableLabel }) => unavailableLabel && chosenIds.includes(value))
 
     const chosenTargets = targets.map((row) => ({
       groupId: row.groupId || null,
@@ -139,6 +158,9 @@ export const AudienceFields = withForm({
                 </span>
               </DialogTrigger>
               <FieldError>{errorFor("targets")}</FieldError>
+              {mustChooseAgain ? <FieldError>{t("audienceNotForOrganiser")}</FieldError> : null}
+              {officialType === null && isForWholeChoir ? <FieldError>{t("wholeChoirRehearsal")}</FieldError> : null}
+              {isChoirsOwn && !isForThatChoir ? <FieldError>{t("choirsOwnRehearsal")}</FieldError> : null}
             </div>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
               <DialogHeader>

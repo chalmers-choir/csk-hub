@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router"
+import { Link, useLocation, useNavigate, useRouterState } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 import { Suspense, useEffect, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -100,7 +100,10 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
   const activeIndex = pathname === null ? -1 : SHORTCUTS.findIndex((shortcut) => isActiveRoute(pathname, shortcut.href))
   const CollapsedIcon = activeIndex === -1 ? EllipsisIcon : SHORTCUTS[activeIndex].icon
 
-  const [pendingIndex, choose] = usePendingIndex(pathname)
+  const [pendingIndex, choose] = usePendingIndex(
+    pathname,
+    useRouterState({ select: (state) => state.status === "idle" })
+  )
 
   const rowRef = useRef<HTMLDivElement>(null)
   const { dragIndex, pressed, startGesture, onClickCapture } = useDragToSelect(rowRef, slotCount, (index) => {
@@ -123,7 +126,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
       {/* Keeps the bar readable over whatever scrolls beneath it, as the header does, and shrinks with it. */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 -z-10 mask-t-from-50% bg-background/80 backdrop-blur-lg motion-safe:transition-[height] motion-safe:duration-500"
+        className="absolute inset-x-0 bottom-0 -z-10 mask-t-from-50% bg-background/95 motion-safe:transition-[height] motion-safe:duration-500"
         style={{
           height: `calc(${collapsed ? COLLAPSED_OFFSET : BAR_OFFSET} + 1.5rem)`,
           transitionTimingFunction: SPRING_SOFT

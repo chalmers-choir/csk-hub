@@ -18,7 +18,7 @@ import { WhenFields } from "./WhenFields"
 export const AboutFields = withForm({
   defaultValues: {} as EventFormValues,
   props: {} as EventFieldsProps,
-  render: function Render({ form, options, errorFor }) {
+  render: function Render({ form, options, officialType, withoutGroup, errorFor }) {
     const t = useTranslations("Events.form")
     const types = useTranslations("Events.types")
     const optionName = useOptionName()
@@ -28,7 +28,7 @@ export const AboutFields = withForm({
     // The listener runs once the form already holds the new type.
     const previousType = useRef(type)
     const organiser = useNamedGroups(options.groups).find(
-      ({ id }) => id === organiserGroupId && organiserIds(options, type).includes(id)
+      ({ id }) => id === organiserGroupId && organiserIds(options, officialType).includes(id)
     )
 
     return (
@@ -36,7 +36,7 @@ export const AboutFields = withForm({
         <CardHeader>
           <CardTitle>{t("aboutTitle")}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {t("organisingAs", { name: organiser?.name ?? t("noOrganiserGroup") })}
+            {t("organisingAs", { name: organiser?.name ?? withoutGroup ?? t("noOrganiserGroup") })}
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -71,7 +71,7 @@ export const AboutFields = withForm({
               {(field) => (
                 <field.SelectField
                   label={t("type")}
-                  options={typesFor(options, organiserGroupId).map((value) => ({ value, label: types(value) }))}
+                  options={typesFor(officialType).map((value) => ({ value, label: types(value) }))}
                   required
                 />
               )}

@@ -10,6 +10,7 @@ import {
 import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { OverviewCardSkeleton } from "@/shared/layouts/OverviewCard"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { HomeShortcuts } from "./HomeShortcuts"
 import { useWhatsNew } from "./WhatsNew"
@@ -21,13 +22,15 @@ export function HomeScreen() {
     <ContentPage>
       <Greeting />
       {whatsNew.banner}
-      <div className="grid gap-4">
+      <Reveal className="grid gap-4">
         <NextEventCard />
         <PendingAttendanceCard />
         <ComingUpCard />
         <LatestPostsCard />
-      </div>
-      <HomeShortcuts />
+      </Reveal>
+      <Reveal order={1}>
+        <HomeShortcuts />
+      </Reveal>
       {whatsNew.dialog}
     </ContentPage>
   )
