@@ -419,6 +419,60 @@ if (!database || !redis) {
       }
     })
 
+    test("opting out after a Message is queued suppresses the alert but preserves delivery and unread state", async () => {
+      const { recipient, sent } = await direct()
+      const delivery = await messageDelivery(recipient.userId)
+      const { updateNotificationPreferences, getConversationUnread } = await import("@csk-hub/api-client")
+      const client = harness.client(recipient.cookie)
+      expect((await updateNotificationPreferences({ client, body: { notifyMessages: false } })).data).toEqual({
+        notifyMessages: false,
+        notifyPosts: true
+      })
+      const stream = await streamAs(recipient)
+      try {
+        await stream.read()
+        await dispatchActivity(outbox)
+        const update = parseFrame(await stream.read())
+        expect(update.data).toMatchObject({
+          kind: "message.created",
+          conversationId: sent.conversationId,
+          notify: false
+        })
+        expect(update.data.toast).toBeUndefined()
+        expect(update.data.href).toBeUndefined()
+        expect((await getConversationUnread({ client })).data?.count).toBe(1)
+        await makePushDue()
+        await dispatchActivity(outbox)
+        expect(push).not.toHaveBeenCalled()
+        expect((await storedDelivery(delivery.id)).pushCompletedAt).not.toBeNull()
+      } finally {
+        stream.close()
+      }
+    })
+
+    test("a Message push retry rechecks notification choices rather than using enqueue-time preferences", async () => {
+      const { recipient } = await direct()
+      await makePushDue()
+      push.mockResolvedValueOnce({
+        success: false,
+        error: "deliveryFailed",
+        accepted: 0,
+        failed: 1,
+        failureCategories: {}
+      })
+      using logs = captureLogs()
+      await dispatchActivity(outbox)
+      expect(push).toHaveBeenCalledTimes(1)
+      expect((await messageDelivery(recipient.userId)).pushCompletedAt).toBeNull()
+      expect(logs.warn).toHaveBeenCalledWith("realtime.push.retry", { deliveryId: expect.any(String), attempts: 1 })
+      const { updateNotificationPreferences } = await import("@csk-hub/api-client")
+      await updateNotificationPreferences({ client: harness.client(recipient.cookie), body: { notifyMessages: false } })
+      await makePushDue()
+      await dispatchActivity(outbox)
+      expect(push).toHaveBeenCalledTimes(1)
+      expect((await messageDelivery(recipient.userId)).pushCompletedAt).not.toBeNull()
+    })
+
     test("Group previews retain the send-time group name and push notifications name the sender", async () => {
       const sender = await singer()
       const recipient = await singer()
@@ -736,6 +790,11 @@ if (!database || !redis) {
     test("Admin broadcast push uses one immediate bulk call and never queues fallback push", async () => {
       const recipients = await Promise.all(Array.from({ length: 8 }, () => singer()))
       const ids = recipients.map(({ userId }) => userId)
+      const { updateNotificationPreferences } = await import("@csk-hub/api-client")
+      await updateNotificationPreferences({
+        client: harness.client(recipients[0].cookie),
+        body: { notifyMessages: false, notifyPosts: false }
+      })
       const admin = await singer({ role: "admin" })
       const response = await harness.request("/api/v1/broadcasts", {
         cookie: admin.cookie,
@@ -801,6 +860,53 @@ if (!database || !redis) {
       expect(
         (await testDatabase.db.select().from(activityDelivery)).filter((row) => row.change.kind === "posts.changed")
       ).toHaveLength(2)
+    })
+
+    test("Post opt-out covers publication and mentions while opted-in readers still receive posts and unread counts", async () => {
+      const author = await singer()
+      const muted = await singer()
+      const subscribed = await singer()
+      const { updateNotificationPreferences } = await import("@csk-hub/api-client")
+      const content = {
+        title: "Choir announcement",
+        body: mentioning(muted.userId),
+        publisherGroupId: null,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
+        audienceAll: true,
+        targets: []
+      }
+      await createPost(testDatabase.db, { authorId: author.userId, content, publish: true })
+      // Muted is mentioned, but their later preference overrides the queued mention. The other
+      // member has only disabled Messages, so an ordinary Post is still delivered.
+      await updateNotificationPreferences({ client: harness.client(muted.cookie), body: { notifyPosts: false } })
+      await updateNotificationPreferences({
+        client: harness.client(subscribed.cookie),
+        body: { notifyMessages: false }
+      })
+      const mutedStream = await streamAs(muted)
+      const enabledStream = await streamAs(subscribed)
+      try {
+        await mutedStream.read()
+        await enabledStream.read()
+        await dispatchActivity(outbox)
+        const mutedUpdate = parseFrame(await mutedStream.read())
+        expect(mutedUpdate.data).toMatchObject({ kind: "posts.changed", notify: false })
+        expect(mutedUpdate.data.toast).toBeUndefined()
+        expect(mutedUpdate.data.href).toBeUndefined()
+        const enabledUpdate = parseFrame(await enabledStream.read())
+        expect(enabledUpdate.data).toMatchObject({ kind: "posts.changed", notify: true })
+        expect(enabledUpdate.data.toast?.description).toBe(content.title)
+        expect((await getUnreadState(testDatabase.db, muted.userId)).count).toBe(1)
+        expect((await getUnreadState(testDatabase.db, subscribed.userId)).count).toBe(1)
+        await makePushDue()
+        await dispatchActivity(outbox)
+        expect(push).toHaveBeenCalledTimes(1)
+        expect(push.mock.calls[0][1]).toBe(subscribed.userId)
+      } finally {
+        mutedStream.close()
+        enabledStream.close()
+      }
     })
 
     test("a delayed mention cannot reveal a recalled Post", async () => {

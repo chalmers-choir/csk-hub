@@ -12,6 +12,7 @@ import {
  */
 export type DevicePush = {
   subscription: PushSubscription | null
+  permission: NotificationPermission
   binding: "bound" | "unbound" | "unsupported" | "unknown"
 }
 
@@ -19,7 +20,13 @@ export type DevicePush = {
 export type DevicePushError = "blocked" | "notAllowed" | "notConfigured" | "subscribeFailed" | "unsubscribeFailed"
 
 export function isPushSupported() {
-  return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
+  return (
+    typeof navigator !== "undefined" &&
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  )
 }
 
 async function serviceWorkerRegistration() {
@@ -29,15 +36,24 @@ async function serviceWorkerRegistration() {
 
 export async function readDevicePush(): Promise<DevicePush> {
   let subscription: PushSubscription | null = null
+  const permission = Notification.permission
   try {
     const registration = await serviceWorkerRegistration()
     subscription = await registration.pushManager.getSubscription()
-    if (!subscription) return { subscription, binding: "unbound" }
-    return { subscription, binding: await getPushSubscriptionBinding(subscription.endpoint) }
+    if (!subscription) return { subscription, permission, binding: "unbound" }
+    return { subscription, permission, binding: await getPushSubscriptionBinding(subscription.endpoint) }
   } catch {
     // What the browser holds is kept, so that it can be removed even when Hub can't be reached.
-    return { subscription, binding: "unknown" }
+    return { subscription, permission, binding: "unknown" }
   }
+}
+
+export function devicePushEnabled(push: DevicePush): push is DevicePush & { subscription: PushSubscription } {
+  return push.binding === "bound" && push.permission === "granted" && Boolean(push.subscription)
+}
+
+export function devicePushNeedsSetup(push: DevicePush | undefined) {
+  return Boolean(push && push.binding !== "unknown" && push.binding !== "unsupported" && !devicePushEnabled(push))
 }
 
 function vapidKeyToUint8Array(base64String: string) {
@@ -71,7 +87,7 @@ export async function enablePush(existing: PushSubscription | null): Promise<Dev
     if (existing) await requireNotificationPermission()
     const subscription = existing ?? (await subscribeBrowser())
     await subscribeUserToPush(subscription.toJSON())
-    return { subscription, binding: "bound" }
+    return { subscription, permission: Notification.permission, binding: "bound" }
   } catch (error) {
     if (error instanceof CommandError) throw error
     const refused = error instanceof DOMException && error.name === "NotAllowedError"
@@ -84,7 +100,11 @@ export async function disablePush(subscription: PushSubscription): Promise<Devic
   try {
     const { removed } = await unsubscribeUserFromPush(subscription.endpoint)
     const removedFromBrowser = removed && (await subscription.unsubscribe())
-    return { subscription: removedFromBrowser ? null : subscription, binding: "unbound" }
+    return {
+      subscription: removedFromBrowser ? null : subscription,
+      permission: Notification.permission,
+      binding: "unbound"
+    }
   } catch {
     throw new CommandError("unsubscribeFailed")
   }
@@ -94,5 +114,5 @@ export async function disablePush(subscription: PushSubscription): Promise<Devic
 export async function removeFromBrowser(subscription: PushSubscription): Promise<DevicePush> {
   const removed = await subscription.unsubscribe().catch(() => false)
   if (!removed) throw new CommandError("unsubscribeFailed")
-  return { subscription: null, binding: "unbound" }
+  return { subscription: null, permission: Notification.permission, binding: "unbound" }
 }

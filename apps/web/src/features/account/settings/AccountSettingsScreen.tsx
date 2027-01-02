@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { AccountSettings } from "./AccountSettings"
 import { AccountSettingsSkeleton } from "./AccountSettingsSkeleton"
+import type { AccountSettingsTab } from "./queries"
 
 function SettingsPage({ children }: { children: ReactNode }) {
   const t = useTranslations("AccountSettings")
@@ -13,10 +14,10 @@ function SettingsPage({ children }: { children: ReactNode }) {
   )
 }
 
-export function AccountSettingsScreen() {
+export function AccountSettingsScreen({ tab }: { tab: AccountSettingsTab }) {
   return (
     <SettingsPage>
-      <AccountSettings />
+      <AccountSettings tab={tab} />
     </SettingsPage>
   )
 }

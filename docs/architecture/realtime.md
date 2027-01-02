@@ -179,7 +179,7 @@ cache, at connection, heartbeat and before exposing a received batch; when the c
 sends `unauthorized` and ends, and the web app reloads its session. Message-related events also
 recheck current Conversation access. Impersonation cannot subscribe or acknowledge on another
 User's behalf. Redis payloads contain no Message text, and
-neither does the outbox: the policy's `withContent` reads it from the encrypted Message once access is checked.
+neither does the outbox: the policy's `withContent` reads it from the encrypted Message once access is checked and its current notification preference permits it.
 
 ## Toast payload
 
@@ -192,7 +192,8 @@ its Group Conversation name and sender when queueing, and adds the normalized sn
 
 Outbox `title`/`body` and push scheduling retain their existing contract; toast previews do not
 replace push content. SSE forwards the toast supplied by the producer. Events without a toast
-can still refresh the view.
+can still refresh the view. Disabling Message or Post notifications strips notification payloads without
+suppressing their authorized refreshes, as described in [notification choices](notifications.md#account-wide-notification-choices).
 
 ## Online presence
 

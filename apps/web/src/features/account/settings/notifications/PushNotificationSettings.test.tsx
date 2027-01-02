@@ -4,6 +4,7 @@ import { settle } from "@test/settle"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
+import { sessionQuery, type BrowserSession } from "@/core/auth/session"
 
 // Bun's module mocks persist across files. Keep the translation and API stubs out of other tests.
 if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
@@ -51,7 +52,12 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     unsubscribeUserFromPush: mock(),
     sendPushNotificationTest: mock()
   }))
+  mock.module("./NotificationPreferenceSettings", () => ({ NotificationPreferenceSettings: () => null }))
   const { PushNotificationSettings } = await import("./PushNotificationSettings")
+  const { usePushAttention } = await import("./use-device-push")
+  function Attention() {
+    return usePushAttention() ? <span data-attention="" /> : null
+  }
   let root: Root
   let container: HTMLDivElement
 
@@ -89,9 +95,15 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
   })
 
   async function renderSettings() {
+    const client = new QueryClient()
+    client.setQueryData(sessionQuery.queryKey, {
+      user: { id: "member", role: "user" },
+      session: { id: "current-session" }
+    } as BrowserSession)
     await settle(() =>
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={client}>
+          <Attention />
           <PushNotificationSettings />
         </QueryClientProvider>
       )
@@ -108,6 +120,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     getBinding.mockResolvedValue("unsupported")
     await renderSettings()
     expect(container.textContent).toContain("unsupportedSubscription")
+    expect(container.querySelector("[data-attention]")).toBeNull()
     expect(container.textContent).not.toContain("reconnect")
     await clickButton("removeFromBrowser")
     expect(unsubscribe).toHaveBeenCalledTimes(1)
@@ -118,6 +131,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     getBinding.mockRejectedValue(new Error("Network unavailable"))
     await renderSettings()
     expect(container.textContent).toContain("bindingUnknown")
+    expect(container.querySelector("[data-attention]")).toBeNull()
     expect(container.textContent).not.toContain("unbound")
     getBinding.mockResolvedValue("bound")
     await clickButton("retry")
@@ -137,6 +151,8 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     await renderSettings()
     expect(container.textContent).toContain("reconnect")
     expect(container.textContent).not.toContain("enabled")
+    expect(container.querySelector("[data-attention]")).not.toBeNull()
+    expect(getBinding).toHaveBeenCalledTimes(1)
   })
 
   test("focus refresh rechecks ownership without registering the service worker again", async () => {
@@ -157,6 +173,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     await clickButton("reconnect")
     expect(subscribe).toHaveBeenCalledWith(browserData)
     expect(container.textContent).toContain("enabled")
+    expect(container.querySelector("[data-attention]")).toBeNull()
   })
 
   test("a failed server write remains repairable after refreshing browser state", async () => {
@@ -223,6 +240,29 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
 
     expect(getKey).not.toHaveBeenCalled()
     expect(subscribe).toHaveBeenCalledTimes(1)
+  })
+
+  test("a denied browser permission is not shown as enabled, even with an old binding", async () => {
+    const requestPermission = mock(async () => "denied")
+    getBinding.mockResolvedValue("bound")
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "denied", requestPermission }
+    })
+    await renderSettings()
+    expect(container.querySelector("[data-attention]")).not.toBeNull()
+    expect(container.textContent).toContain("blockedHelp")
+    expect(container.textContent).not.toContain("enabled")
+    expect(requestPermission).not.toHaveBeenCalled()
+  })
+
+  test("a browser without PushManager has no setup badge or speculative activity", async () => {
+    Reflect.deleteProperty(window, "PushManager")
+    await renderSettings()
+    expect(container.querySelector("[data-attention]")).toBeNull()
+    expect(container.textContent).toContain("notSupported")
+    expect(getRegistration).not.toHaveBeenCalled()
+    expect(getBinding).not.toHaveBeenCalled()
   })
 
   test("an older focus lookup cannot replace a newer confirmed binding", async () => {

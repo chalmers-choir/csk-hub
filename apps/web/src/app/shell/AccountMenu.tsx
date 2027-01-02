@@ -1,6 +1,6 @@
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Link } from "@tanstack/react-router"
-import { LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
+import { BellIcon, LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
 import { motion } from "motion/react"
 import { useState, useSyncExternalStore } from "react"
 import { useSessionChanged } from "@/core/auth/session-sync"
@@ -8,6 +8,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { ThemeButtons } from "@/core/theme/ThemeButtons"
 import { toast } from "@/shared/ui/base/toast"
 import { logout } from "@/core/navigation/logout"
+import { NotificationAttentionDot, usePushAttention } from "@/features/account/settings/notifications"
 import { MorphMenu, reveal } from "./MorphMenu"
 import { loginPath } from "@/core/navigation/navigation-utils"
 import { springs } from "@/shared/ui/motion"
@@ -42,6 +43,8 @@ function subscribeConnectivity(onChange: () => void) {
 
 export function AccountMenu({ user }: { user: AccountUser }) {
   const t = useTranslations("Navigation")
+  const notificationsCopy = useTranslations("PushNotifications")
+  const setupNeeded = usePushAttention()
   const realtime = useTranslations("Realtime")
   // This menu is only rendered for the current signed-in member. Show their local connection state,
   // without treating a presence lookup about oneself as another server read.
@@ -98,10 +101,24 @@ export function AccountMenu({ user }: { user: AccountUser }) {
               <UserRoundIcon />
               {t("myAccount")}
             </Link>
-            <Link to="/me/settings" className={itemClass} onClick={() => close()}>
-              <SettingsIcon />
+            <Link
+              to="/me/settings"
+              className={itemClass}
+              aria-description={setupNeeded ? notificationsCopy("setupAttention") : undefined}
+              onClick={() => close()}
+            >
+              <span className="relative">
+                <SettingsIcon />
+                {setupNeeded ? <NotificationAttentionDot /> : null}
+              </span>
               {t("routes.accountSettings")}
             </Link>
+            {setupNeeded ? (
+              <Link to="/me/settings" search={{ tab: "notifications" }} className={itemClass} onClick={() => close()}>
+                <BellIcon />
+                {notificationsCopy("enable")}
+              </Link>
+            ) : null}
             <div className="flex justify-center py-1">
               <ThemeButtons />
             </div>

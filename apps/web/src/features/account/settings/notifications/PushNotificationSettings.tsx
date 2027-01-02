@@ -6,7 +6,8 @@ import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { Spinner } from "@/shared/ui/base/spinner"
-import { type DevicePush, disablePush, enablePush, isPushSupported, removeFromBrowser } from "./device-push"
+import { type DevicePush, devicePushEnabled, disablePush, enablePush, removeFromBrowser } from "./device-push"
+import { NotificationPreferenceSettings } from "./NotificationPreferenceSettings"
 import { sendPushNotificationTest } from "./push-subscriptions"
 import { useDevicePush } from "./use-device-push"
 
@@ -14,31 +15,32 @@ type Change = ReturnType<typeof useDevicePush>["change"]
 
 export function PushNotificationSettings() {
   const t = useTranslations("PushNotifications")
-  const { device, change, refresh } = useDevicePush()
-  if (!isPushSupported()) return <p className="text-sm text-muted-foreground">{t("notSupported")}</p>
+  const { device, change, refresh, supported } = useDevicePush()
+  if (!supported) return <p className="text-sm text-muted-foreground">{t("notSupported")}</p>
 
   const push = device.data
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>{t("settingsTitle")}</CardTitle>
-        <CardDescription>{t("settingsDescription")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {!push || (push.binding === "unknown" && device.isFetching) ? (
-          <Spinner aria-label={t("saving")} />
-        ) : push.binding === "unknown" ? (
-          <UnknownDevice subscription={push.subscription} change={change} onRetry={refresh} />
-        ) : push.subscription && push.binding === "bound" ? (
-          <EnabledDevice subscription={push.subscription} change={change} />
-        ) : (
-          <DisabledDevice push={push} change={change} />
-        )}
-        {change.isError ? <Failure>{t(change.error.kind)}</Failure> : null}
-        {change.data?.binding === "bound" ? <Success>{t("enabled")}</Success> : null}
-        {change.data?.subscription === null ? <Success>{t("disabled")}</Success> : null}
-      </CardContent>
-    </Card>
+    <div className="grid gap-3">
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>{t("settingsTitle")}</CardTitle>
+          <CardDescription>{t("settingsDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {!push || (push.binding === "unknown" && device.isFetching) ? (
+            <Spinner aria-label={t("saving")} />
+          ) : push.binding === "unknown" ? (
+            <UnknownDevice subscription={push.subscription} change={change} onRetry={refresh} />
+          ) : devicePushEnabled(push) ? (
+            <EnabledDevice subscription={push.subscription} change={change} />
+          ) : (
+            <DisabledDevice push={push} change={change} />
+          )}
+          {change.isError ? <Failure>{t(change.error.kind)}</Failure> : null}
+        </CardContent>
+      </Card>
+      {push && devicePushEnabled(push) ? <NotificationPreferenceSettings /> : null}
+    </div>
   )
 }
 
@@ -62,7 +64,7 @@ function EnabledDevice({ subscription, change }: { subscription: PushSubscriptio
   )
 }
 
-function DisabledDevice({ push: { subscription, binding }, change }: { push: DevicePush; change: Change }) {
+function DisabledDevice({ push: { subscription, binding, permission }, change }: { push: DevicePush; change: Change }) {
   const t = useTranslations("PushNotifications")
   if (binding === "unsupported")
     return (
@@ -71,6 +73,27 @@ function DisabledDevice({ push: { subscription, binding }, change }: { push: Dev
         <RemoveFromBrowser subscription={subscription} change={change} />
       </>
     )
+
+  if (permission === "denied") {
+    return (
+      <>
+        <p className="text-sm font-medium">{t("blocked")}</p>
+        <p className="text-sm text-muted-foreground">{t("blockedHelp")}</p>
+        {subscription && binding === "bound" ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={change.isPending}
+            onClick={() => change.mutate(() => disablePush(subscription))}
+          >
+            {change.isPending ? t("saving") : t("disable")}
+          </Button>
+        ) : (
+          <RemoveFromBrowser subscription={subscription} change={change} />
+        )}
+      </>
+    )
+  }
 
   const [idle, busy] = subscription ? [t("reconnect"), t("reconnecting")] : [t("enable"), t("enabling")]
   return (
