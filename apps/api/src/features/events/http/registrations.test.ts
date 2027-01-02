@@ -553,6 +553,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         [bo.member.id, `/events/${eventId}`]
       ])
     )
+    // Losing or gaining a place may change who can see the Event, so their lists refresh too.
+    expect(notices.map(({ change }) => change.kind)).toEqual(["events.changed", "events.changed"])
     expect(await ownRegistration(eventId, ada.cookie)).toMatchObject({ status: "Withdrawn" })
     expect(await ownRegistration(eventId, bo.cookie)).toMatchObject({ status: "Registered" })
     expect(await json(await remove(organiser.cookie))).toEqual({ code: "NOT_REGISTERED" })
