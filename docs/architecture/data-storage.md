@@ -27,6 +27,21 @@ PostgreSQL holds everything Hub knows. The tables are defined as Drizzle schemas
 The schema for sign-in, `schema/auth.ts`, is generated from the Better Auth configuration. After
 changing that configuration, run `bun run auth:generate` before step 2.
 
+### Last sign-in
+
+Hub records each User's last successful sign-in in `user_sign_in`, because Better Auth's sessions can't
+tell: signing out removes them, and turning on two-factor sign-in adds one. Renewing a session, impersonation
+and signing in to another application with an existing session don't count. Only Admins can read it.
+
+| Row | Meaning |
+| --- | --- |
+| With a time | Their last sign-in |
+| Without a time | Unknown: they could sign in before Hub began recording, and haven't since |
+| None | Never signed in |
+
+A failed write is logged as `auth.sign_in_record_failed` and doesn't stop the sign-in, so the table then misses
+that one.
+
 ### Organisation rules as rows
 
 `group_type_policy`, `position` and `position_grant` hold the part of the organisation

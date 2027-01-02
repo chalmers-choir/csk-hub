@@ -25,6 +25,7 @@ import { type PortfolioServiceClients, seedPortfolioServiceClients } from "./por
 import { runSeed } from "./run"
 import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
 import { seedUsers } from "./users"
+import { seedSignInHistory } from "./sign-in-history"
 
 type SharedDemo = {
   password: string
@@ -60,6 +61,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const accounts = await seedAccounts(tx, shared?.password ?? SEED_PASSWORD)
     const formerMembers = await seedUsers(tx, FORMER_MEMBERS, shared ? null : SEED_PASSWORD)
     if (formerMembers.created > 0) await giveFormerMembersTheirHistory(tx)
+    await seedSignInHistory(tx)
     const association = await seedAssociation(tx)
     const groups = await seedGroups(tx)
     if (accounts.created > 0) await giveAccountsAccess(tx)

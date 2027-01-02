@@ -13,6 +13,7 @@ export type InboxConversationRow = {
 export type InboxConversation = {
   kind: "direct"
   id: string
+  otherMemberProfileId: string | null
   otherMemberName: string | null
   preview: string
   sentAt: Date
@@ -25,6 +26,7 @@ export function toInboxConversations(rows: readonly InboxConversationRow[]): Inb
     .map((row) => ({
       kind: "direct" as const,
       id: row.conversationId,
+      otherMemberProfileId: row.otherMemberBanned ? null : row.otherMemberId,
       otherMemberName: row.otherMemberName,
       preview: row.latestMessageText,
       sentAt: row.latestMessageSentAt,

@@ -21,7 +21,7 @@ export function createAuthPlugins(database: Database, allowLocalCallbacks: boole
     passkey(),
     // After the two-factor hooks remove the session of a sign-in still waiting for its second
     // factor, and before the provider, which adds the new session to the request.
-    logSignIns(),
+    logSignIns(database),
     // The provider must see the session cookie after the two-factor hook has run.
     requireServiceClients(database),
     createOAuthProvider(database, allowLocalCallbacks),

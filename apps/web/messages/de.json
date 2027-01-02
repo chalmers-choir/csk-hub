@@ -112,7 +112,7 @@
           },
           "credentials": {
             "label": "Zugangsdaten und Sitzungen",
-            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
+            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Der Zeitpunkt der letzten Anmeldung wird gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
           },
           "oauth": {
             "label": "Zugriff für verbundene Dienste",
@@ -160,7 +160,7 @@
           },
           "redis": {
             "label": "Echtzeit-Zustellung",
-            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab."
+            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab. Die Markierung, dass jemand online ist, liegt unter einem aus der Sitzungs-ID abgeleiteten Schlüssel und läuft nach 90 Sekunden ab."
           },
           "profilePictures": {
             "label": "Profilbilddateien",
@@ -213,7 +213,7 @@
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
-        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
+        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen. Nur Kontoadministratoren sehen den Zeitpunkt deiner letzten erfolgreichen Anmeldung. Angemeldete Mitglieder können sehen, wann du online bist. Diese Anzeige lässt sich nicht ausblenden.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Konten zu schützen und den Dienst verfügbar zu halten. Für im Browser angeforderte Push-Mitteilungen speichern wir Gerätebezeichnung, Abonnementadresse und Verschlüsselungsschlüssel, Browserdaten und Zustellstatus. Der Hub speichert auch Aktivitäts- und Zustelldaten, die Titel, Vorschauen und Links enthalten können. Du kannst Push-Mitteilungen in den Hub-Einstellungen ausschalten oder die Berechtigung im Browser entziehen."
       },
       "sharing": {
@@ -595,6 +595,10 @@
     "detailsSaved": "Mitgliedsdaten gespeichert",
     "detailsFailed": "Mitgliedsdaten konnten nicht gespeichert werden. Überprüfe die Felder und versuche es erneut.",
     "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
+    "sortBy": "Sortieren nach",
+    "lastSignIn": "Letzte Anmeldung",
+    "neverSignedIn": "Nie angemeldet",
+    "signInUnknown": "Unbekannt",
     "userId": "Benutzer-ID",
     "title": "Mitglieder",
     "loading": "Mitglieder werden geladen",
@@ -1713,6 +1717,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Neue Nachricht",
     "newPost": "Neuer Beitrag",

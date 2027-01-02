@@ -14,6 +14,7 @@ const InboxSchema = z
       z.object({
         kind: z.enum(["direct", "group"]),
         id: z.string(),
+        otherMemberProfileId: z.string().nullable(),
         otherMemberName: z
           .string()
           .nullable()

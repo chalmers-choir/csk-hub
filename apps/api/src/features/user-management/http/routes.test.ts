@@ -20,6 +20,7 @@ import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { and, eq, like, ne, sql } from "drizzle-orm"
 import { account, passkey, session, user, verification } from "@/core/db/schema/auth"
+import { userSignIn } from "@/core/db/schema/user-sign-in"
 import { createChoir, placeSinger } from "@/features/org-structure"
 import { totp } from "../../../../../../e2e/totp"
 
@@ -61,6 +62,55 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       email: member.email,
       hasPassword: true,
       deactivated: false
+    })
+  })
+
+  describe("last sign-in", () => {
+    async function lastSignInReader() {
+      const admin = await signedInClient({ role: "admin" })
+      return async (userId: string) => {
+        const row = await listed(admin.client, userId)
+        return { at: row?.lastSignedInAt, never: row?.neverSignedIn }
+      }
+    }
+
+    test("is never, unknown from before recording began, or the time", async () => {
+      const lastSignIn = await lastSignInReader()
+      const member = await h.createMember()
+      expect(await lastSignIn(member.id)).toEqual({ at: null, never: true })
+      await h.db.insert(userSignIn).values({ userId: member.id })
+      expect(await lastSignIn(member.id)).toEqual({ at: null, never: false })
+      await h.signIn(member)
+      expect(await lastSignIn(member.id)).toEqual({ at: expect.stringMatching(/Z$/), never: false })
+    })
+
+    test("advances only when the User signs in, and survives signing out", async () => {
+      const lastSignIn = await lastSignInReader()
+      const { member, cookie } = await h.signedIn()
+      const first = await lastSignIn(member.id)
+
+      const almostExpired = new Date(Date.now() + 60_000)
+      await h.db.update(session).set({ expiresAt: almostExpired }).where(eq(session.userId, member.id))
+      await h.request("/api/auth/get-session?disableCookieCache=true", { cookie })
+      const [renewed] = await h.db.select().from(session).where(eq(session.userId, member.id))
+      expect(renewed?.expiresAt.getTime()).toBeGreaterThan(almostExpired.getTime())
+
+      const withTotp = await h.enableTotp(cookie)
+      await h.request("/api/auth/sign-out", { body: {}, cookie: withTotp.cookie })
+      await h.request("/api/auth/sign-in/email", { body: { email: member.email, password: "wrong-password" } })
+      expect(await lastSignIn(member.id)).toEqual(first)
+    })
+
+    test("a failed write is logged and never stops the sign-in", async () => {
+      const member = await h.createMember()
+      await h.db.execute(sql`alter table user_sign_in rename to user_sign_in_unavailable`)
+      try {
+        using logs = captureLogs()
+        await h.signIn(member)
+        expect(logs.warn).toHaveBeenCalledWith("auth.sign_in_record_failed", { err: expect.anything() })
+      } finally {
+        await h.db.execute(sql`alter table user_sign_in_unavailable rename to user_sign_in`)
+      }
     })
   })
 
@@ -547,12 +597,16 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const admin = await signedInClient({ role: "admin" })
     const { member, cookie, secret } = await h.signedInWithTotp()
     const path = { userId: member.id }
+    const lastSignIn = async () => (await listed(admin.client, member.id))?.lastSignedInAt
+    const initial = await lastSignIn()
     const challenge = await h.signIn(member)
+    expect(await lastSignIn()).toBe(initial)
     const trusted = await h.request("/api/auth/two-factor/verify-totp", {
       body: { code: totp(secret), trustDevice: true },
       cookie: challenge.cookie
     })
     expect(trusted.status).toBe(200)
+    expect(Date.parse((await lastSignIn()) ?? "")).toBeGreaterThan(Date.parse(initial ?? ""))
     expect(await listed(admin.client, member.id)).toMatchObject({ twoFactorEnabled: true })
     using logs = captureLogs()
 
