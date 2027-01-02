@@ -14,6 +14,14 @@ test("members can see who is online but only an Admin sees the last sign-in", as
     )
     await signIn(phone, member)
     await heartbeat
+    let ownLookups = 0
+    phone.on("request", (request) => {
+      if (request.url().endsWith("/presence/lookup")) ownLookups++
+    })
+    await phone.goto("/me")
+    await expect(phone.getByRole("heading", { name: member.name, exact: true })).toBeVisible()
+    await expect(phone.getByRole("img", { name: "Online", exact: true })).toHaveCount(0)
+    expect(ownLookups).toBe(0)
     expect((await phone.request.get("/api/v1/users")).status()).toBe(403)
 
     await signIn(page, fixtures.admin)

@@ -17,7 +17,7 @@ const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 export function Identity({ data }: { data: MemberProfileView }) {
   const { profile, permissions, messageConversationId } = data
   const t = useTranslations("MemberProfiles")
-  const isOnline = useOnlineMembers([profile.id])
+  const isOnline = useOnlineMembers(profile.isOwn ? [] : [profile.id])
   const messageIcon = (
     <>
       <MessageCircle aria-hidden="true" />
