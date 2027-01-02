@@ -57,7 +57,7 @@ describeWithDatabase("Profile pictures", database, (t) => {
     const read = () => hub.request(path, { cookie: viewer.cookie })
     const response = await read()
     expect(response.status).toBe(200)
-    expect(response.headers.get("cache-control")).toBe("private, max-age=300")
+    expect(response.headers.get("cache-control")).toBe("private, max-age=60")
     expect(response.headers.get("content-type")).toBe("image/webp")
     const meta = await sharp(await response.arrayBuffer()).metadata()
     expect(meta).toMatchObject({ width: 512, height: 512, format: "webp" })
@@ -68,15 +68,19 @@ describeWithDatabase("Profile pictures", database, (t) => {
 
     // A picture the browser has is confirmed without reading the file, but only while it may be seen.
     const known = { "If-None-Match": response.headers.get("etag") ?? "" }
-    const confirm = () => hub.request(path, { cookie: viewer.cookie, headers: known })
+    const confirm = (url = path) => hub.request(url, { cookie: viewer.cookie, headers: known })
     const readFile = objects.read
     objects.read = async () => {
       throw new Error("The file was read")
     }
     const confirmed = await confirm()
     expect(confirmed.status).toBe(304)
-    expect(confirmed.headers.get("cache-control")).toBe("private, max-age=300")
+    expect(confirmed.headers.get("cache-control")).toBe("private, max-age=60")
+    expect(confirmed.headers.get("vary")).toContain("Cookie")
+    expect((await hub.request(path, { headers: known })).status).toBe(401)
     objects.read = readFile
+    // The full picture doesn't stand in for the small one.
+    expect((await confirm(`${path}?size=small`)).status).toBe(200)
     expect(await t.db.select().from(storedFiles).where(eq(storedFiles.liveId, fileId))).toHaveLength(1)
     await hub.setAccount(member.id, { banned: true })
     expect((await read()).status).toBe(404)
