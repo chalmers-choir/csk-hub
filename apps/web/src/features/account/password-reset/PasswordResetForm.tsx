@@ -19,7 +19,7 @@ export function PasswordResetForm({
 }: {
   token: string
   initialEmail: string
-  onSuccess: (completion: PasswordResetCompletion) => void
+  onSuccess: (completion: PasswordResetCompletion) => void | Promise<void>
 }) {
   const t = useTranslations("Public.passwordReset")
   const [formError, setFormError] = useState<string | null>(null)
@@ -33,7 +33,7 @@ export function PasswordResetForm({
       return
     }
 
-    onSuccess(result)
+    await onSuccess(result)
   }
 
   const form = useAppForm({

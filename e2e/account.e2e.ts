@@ -161,16 +161,20 @@ test("a temporary session lookup failure offers sign-in and recovers without loa
   await chooseLocale(page, "en")
   await page.setViewportSize({ width: 390, height: 844 })
   let unavailable = true
-  await page.route("**/api/auth/get-session?*", (route) =>
-    unavailable ? route.fulfill({ status: 503, json: { code: "FAILED_TO_GET_SESSION" } }) : route.continue()
-  )
+  let lookups = 0
+  await page.route("**/api/auth/get-session?*", (route) => {
+    lookups++
+    return unavailable ? route.fulfill({ status: 503, json: { code: "FAILED_TO_GET_SESSION" } }) : route.continue()
+  })
   await page.goto("/me")
   await expect(page.getByRole("heading", { name: "Unable to check your session" })).toBeVisible()
   await expect(page.locator("header[data-navigation]")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled()
+  const beforeSignIn = lookups
   await page.getByRole("link", { name: "Go to sign-in" }).click()
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fme$/)
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  expect(lookups - beforeSignIn).toBeLessThanOrEqual(1)
   await expect(page.locator("header[data-navigation]")).toHaveCount(0)
 
   unavailable = false
@@ -241,6 +245,24 @@ test("a member resets a forgotten password from the emailed link and is signed i
   await page.getByRole("button", { name: "Update password" }).click()
 
   await expect(page.getByRole("heading", { level: 1, name: `Hi ${forgetful.name.split(" ")[0]}` })).toBeVisible()
+})
+
+test("a completed password reset offers sign-in if the session cannot be reloaded", async ({ page, users }) => {
+  test.setTimeout(60_000)
+  const member = await users.create("Reset Recovery")
+  await chooseLocale(page, "en")
+  const token = await users.storeEmailToken((token) => `reset-password:${token}`, member.id)
+  await page.goto(`/reset-password?token=${token}`)
+  await page.getByLabel("Email").fill(member.email)
+  await page.getByLabel("New password", { exact: true }).fill("a-better-password")
+  await page.getByLabel("Confirm new password").fill("a-better-password")
+  await page.route("**/api/auth/get-session?*", (route) =>
+    route.fulfill({ status: 503, json: { code: "FAILED_TO_GET_SESSION" } })
+  )
+  await page.getByRole("button", { name: "Update password" }).click()
+  await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible()
+  await expect(page.getByRole("link", { name: /sign in/i })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Update password" })).toHaveCount(0)
 })
 
 test("requesting a reset link confirms without saying whether the account exists", async ({ page }) => {
