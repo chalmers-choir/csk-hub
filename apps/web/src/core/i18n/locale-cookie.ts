@@ -1,4 +1,4 @@
-import { isLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
+import { defaultLocale, isLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 
 export const localeCookie = {
   name: "LOCALE",
@@ -31,4 +31,10 @@ export function readBrowserLocaleCookie(): Locale | undefined {
 
 export function writeBrowserLocaleCookie(locale: Locale) {
   document.cookie = `${localeCookie.name}=${locale}; path=${localeCookie.path}; max-age=${localeCookie.maxAge}; samesite=${localeCookie.sameSite}`
+}
+
+/** Used by route loaders and background reads, including a browser-specific locale override. */
+export function activeContentLocale(): Locale {
+  const lang = globalThis.document?.documentElement?.lang
+  return isLocale(lang) ? lang : defaultLocale
 }

@@ -454,6 +454,11 @@
     "profile": "Profil"
   },
   "Posts": {
+    "originalLanguage": "Originalspråk",
+    "translations": "Översättningar",
+    "addTranslation": "Lägg till {language}",
+    "removeTranslation": "Ta bort översättning",
+    "originalFallback": "Original: {language}",
     "postActions": "Inläggsåtgärder",
     "title": "Nyheter",
     "writePost": "Skriv ett inlägg",

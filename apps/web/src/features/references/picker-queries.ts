@@ -1,5 +1,6 @@
 import { listLatestPosts, listNewsFeed, listUpcomingEvents } from "@csk-hub/api-client"
 import { infiniteQueryOptions } from "@tanstack/react-query"
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { read } from "@/core/api-client/result"
 
 import type { PageCandidate } from "./reference-input"
@@ -14,8 +15,9 @@ export function pageCandidatesQuery(
   session: string | null | undefined,
   scope: "personal" | "all"
 ) {
+  const locale = activeContentLocale()
   return infiniteQueryOptions({
-    queryKey: [kind, "reference-candidates", session, scope],
+    queryKey: [kind, "reference-candidates", session, scope, ...(kind === "posts" ? [locale] : [])],
     enabled: !!session,
     staleTime: 15_000,
     initialPageParam: null as Cursor | null,
@@ -41,14 +43,16 @@ export function pageCandidatesQuery(
         date: publishedAt
       })
       if (scope === "personal" && !pageParam) {
-        const page = await read(listLatestPosts({ query: { limit: PAGE_SIZE }, signal }))
+        const page = await read(listLatestPosts({ query: { limit: PAGE_SIZE, locale }, signal }))
         return {
           items: page.items.map(brief),
           next: page.items.length === PAGE_SIZE ? { when: "posts" } : null
         }
       }
       if (scope === "all") {
-        const page = await read(listNewsFeed({ query: { cursor: pageParam?.value, limit: PAGE_SIZE, scope }, signal }))
+        const page = await read(
+          listNewsFeed({ query: { cursor: pageParam?.value, limit: PAGE_SIZE, scope, locale }, signal })
+        )
         return {
           items: page.items.map(brief),
           next: page.nextCursor ? { when: "posts", value: page.nextCursor } : null
@@ -60,7 +64,7 @@ export function pageCandidatesQuery(
       const items: PageCandidate[] = []
       let cursor: string | undefined
       do {
-        const page = await read(listNewsFeed({ query: { cursor, limit: 100, scope }, signal }))
+        const page = await read(listNewsFeed({ query: { cursor, limit: 100, scope, locale }, signal }))
         items.push(...page.items.map(brief))
         cursor = page.nextCursor ?? undefined
       } while (cursor)

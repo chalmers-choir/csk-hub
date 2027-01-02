@@ -8,13 +8,13 @@ import {
   type PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import type { Voice, VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { choir, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { post } from "@/core/db/schema/posts"
+import { post, postContent } from "@/core/db/schema/posts"
 import { createTestDatabase, type TestDatabase } from "@test/database"
 import { createPostCommand } from "./compose/commands"
 import type { PostContent } from "./lifecycle"
@@ -105,7 +105,11 @@ function fixture(database: TestDatabase) {
     async stored(postId: string) {
       const [row] = await db.select().from(post).where(eq(post.id, postId))
       if (!row) throw new Error("No such Post")
-      return row
+      const [variant] = await db
+        .select()
+        .from(postContent)
+        .where(and(eq(postContent.postId, postId), eq(postContent.locale, row.originalLocale)))
+      return { ...row, title: variant?.title, body: variant?.body }
     }
   }
 }
@@ -114,6 +118,8 @@ function fixture(database: TestDatabase) {
 export function content(address: Partial<PostAddress> = {}, title = "Notice"): PostContent {
   return {
     title,
+    originalLocale: "sv",
+    translations: [],
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Notice" }] }] },
     publisherGroupId: null,
     audienceAll: false,

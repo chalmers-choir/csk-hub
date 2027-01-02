@@ -83,7 +83,7 @@ describeWithDatabase("Posts read and saved at the same time", database, (t) => {
     const { withAccess } = t.access(author)
 
     const write = withAccess(
-      (_access, tx) => tx.update(post).set({ title: "Changed" }).where(eq(post.id, postId)).execute(),
+      (_access, tx) => tx.update(post).set({ revision: 1 }).where(eq(post.id, postId)).execute(),
       t.db,
       { readOnly: true }
     )

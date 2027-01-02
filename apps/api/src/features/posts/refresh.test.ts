@@ -7,6 +7,7 @@ import type { PostAddress } from "@/core/authz/model"
 import { getEnv } from "@/core/config/env"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { activityDelivery } from "@/core/db/schema/activity"
+import { updateUserPreferences } from "@/core/preferences"
 import { user } from "@/core/db/schema/auth"
 import { describeWithDatabase } from "@test/database"
 import { mentioning } from "@test/mentions"
@@ -85,6 +86,35 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
       href: null,
       pushAfter: null
     })
+  })
+
+  test("publication and mentions use recipients' saved locales, once per reader across variants", async () => {
+    await updateUserPreferences(t.db, kkSinger, { locale: "en" })
+    await updateUserPreferences(t.db, mkSinger, { locale: "de" })
+    try {
+      const original = { ...content({ audienceAll: true }), title: "Svenskt original", body: mentioning(kkSinger) }
+      const translations = [{ locale: "en" as const, title: "English notice", body: mentioning(kkSinger) }]
+      const result = await createPostCommand(t.access(author), {
+        content: { ...original, translations },
+        publish: true
+      })
+      if (result.status !== "success") throw new Error(result.status)
+      const { deliveries } = await takeDeliveries()
+      expect(deliveries.filter(({ userId }) => userId === kkSinger)).toMatchObject([
+        { title: "English notice", body: expect.any(String) }
+      ])
+      expect(deliveries.filter(({ userId }) => userId === mkSinger)).toMatchObject([{ body: original.title }])
+      const german = { locale: "de" as const, title: "Deutsche Nachricht", body: mentioning(kkSinger) }
+      await editPublishedPostCommand(t.access(author), {
+        postId: result.postId,
+        revision: 0,
+        content: { ...original, translations: [...translations, german] }
+      })
+      expect((await takeDeliveries()).notified).toEqual([])
+    } finally {
+      await updateUserPreferences(t.db, kkSinger, { locale: null })
+      await updateUserPreferences(t.db, mkSinger, { locale: null })
+    }
   })
 
   test("a Post for everyone notifies every active User but its author", async () => {

@@ -836,6 +836,8 @@ if (!database || !redis) {
     test("published Post events and personal reads propagate, Draft content stays private", async () => {
       const member = await singer()
       const content = {
+        originalLocale: "sv" as const,
+        translations: [],
         title: "Private Draft",
         body: { type: "doc" as const, content: [] },
         publisherGroupId: null,
@@ -868,6 +870,8 @@ if (!database || !redis) {
       const subscribed = await singer()
       const { updateNotificationPreferences } = await import("@csk-hub/api-client")
       const content = {
+        originalLocale: "sv" as const,
+        translations: [],
         title: "Choir announcement",
         body: mentioning(muted.userId),
         publisherGroupId: null,
@@ -913,6 +917,8 @@ if (!database || !redis) {
       const author = await singer()
       const reader = await singer()
       const content = {
+        originalLocale: "sv" as const,
+        translations: [],
         title: "Recalled announcement",
         body: mentioning(reader.userId),
         publisherGroupId: null,

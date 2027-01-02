@@ -16,6 +16,8 @@ const entry = (id: string, unread: boolean) => ({
   id,
   unread,
   title: id,
+  locale: "sv" as const,
+  originalLocale: "sv" as const,
   authorName: null,
   commentCount: 0,
   reactionCount: 0,
@@ -93,7 +95,7 @@ test("optimistically reads all cached copies, including pins, without changing p
   client.setQueryData(feed.queryKey, data)
   const search = newsFeedQuery("one", "all")
   client.setQueryData(search.queryKey, data)
-  client.setQueryData(latestPostsQuery.queryKey, items.slice(0, 2))
+  client.setQueryData(latestPostsQuery().queryKey, items.slice(0, 2))
   client.setQueryData(postUnreadQueryKey, { count: 2, nextChangeAt: null })
   const slow = Promise.withResolvers<{ data: { changed: boolean }; response: { ok: boolean } }>()
   const other = Promise.withResolvers<{ data: { changed: boolean }; response: { ok: boolean } }>()
@@ -118,7 +120,7 @@ test("optimistically reads all cached copies, including pins, without changing p
     expect(page?.pinnedItems[0]?.unread).toBe(false)
     expect(page?.nextCursor).toBe("frozen")
   }
-  expect(client.getQueryData(latestPostsQuery.queryKey)).toEqual([])
+  expect(client.getQueryData(latestPostsQuery().queryKey)).toEqual([])
   expect(client.getQueryData(postUnreadQueryKey)).toMatchObject({ count: 0 })
   other.resolve({ data: { changed: false }, response: { ok: true } })
   await secondRead
@@ -130,7 +132,7 @@ test("optimistically reads all cached copies, including pins, without changing p
     false
   ])
   expect(client.getQueryData<typeof data>(feed.queryKey)?.pages[0]?.pinnedItems[0]?.unread).toBe(true)
-  expect(client.getQueryData(latestPostsQuery.queryKey)?.map(({ id }) => id)).toEqual(["one"])
+  expect(client.getQueryData(latestPostsQuery().queryKey)?.map(({ id }) => id)).toEqual(["one"])
   expect(client.getQueryData(postUnreadQueryKey)).toMatchObject({ count: 1 })
   await markDisplayedPostRead(client, "admin-only", async () => ({ data: { changed: false }, response: { ok: true } }))
   expect(client.getQueryData(postUnreadQueryKey)).toMatchObject({ count: 1 })
@@ -146,7 +148,7 @@ test("discussion counts update all copies of just that post without moving curso
   const search = newsFeedQuery("one", "all")
   client.setQueryData(feed.queryKey, data)
   client.setQueryData(search.queryKey, data)
-  client.setQueryData(latestPostsQuery.queryKey, items)
+  client.setQueryData(latestPostsQuery().queryKey, items)
   applyPostDiscussionCounts(client, "one", { commentCount: 4, reactionCount: 2 })
   for (const key of [feed.queryKey, search.queryKey]) {
     const page = client.getQueryData<typeof data>(key)?.pages[0]
@@ -155,5 +157,23 @@ test("discussion counts update all copies of just that post without moving curso
     expect(page?.pinnedItems[0]).toMatchObject({ id: "one", unread: true, commentCount: 4, reactionCount: 2 })
     expect(page?.items[1]).toEqual(items[1])
   }
-  expect(client.getQueryData(latestPostsQuery.queryKey)?.[0]).toMatchObject({ commentCount: 4, reactionCount: 2 })
+  expect(client.getQueryData(latestPostsQuery().queryKey)?.[0]).toMatchObject({ commentCount: 4, reactionCount: 2 })
+})
+
+test("cached Post titles and initial Home content are selected only for the requested browser locale", () => {
+  const client = new QueryClient()
+  const sv = entry("same", true)
+  const en = { ...sv, title: "English", locale: "en" as const }
+  for (const [locale, item] of [
+    ["sv", sv],
+    ["en", en]
+  ] as const) {
+    client.setQueryData(newsFeedQuery("", "personal", locale).queryKey, {
+      pageParams: [undefined],
+      pages: [{ items: [item], pinnedItems: [], nextCursor: null, permissions: { create: true } }]
+    })
+  }
+  expect(postFromFeed(client, "same", "en")?.title).toBe("English")
+  expect(postFromFeed(client, "same", "sv")?.title).toBe("same")
+  expect(postFromFeed(client, "same", "de")).toBeUndefined()
 })

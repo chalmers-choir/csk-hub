@@ -1,3 +1,5 @@
+import { localeNames } from "@csk-hub/shared/core/i18n/locales"
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import type { ReactNode } from "react"
@@ -95,6 +97,7 @@ function PostControls({
 /** A Post as the reader sees it. `controls` is left out until the reader's permissions are known. */
 function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; controls?: ReactNode }) {
   const namedTargets = useNamedTargets()
+  const t = useTranslations("Posts")
   return (
     <article className="flex flex-col gap-4">
       <header className="flex flex-col gap-3">
@@ -106,11 +109,20 @@ function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; c
           />
           {controls}
         </div>
-        <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
+        <h1 lang={post.locale} className="font-heading text-xl font-semibold break-words">
+          {post.title}
+        </h1>
+        {post.locale !== activeContentLocale() ? (
+          <span className="text-xs text-muted-foreground">
+            {t("originalFallback", { language: localeNames[post.locale] })}
+          </span>
+        ) : null}
       </header>
       <DocumentReferenceGate document={post.body}>
         <PostReadMarker postId={post.id} />
-        <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
+        <div lang={post.locale}>
+          <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
+        </div>
       </DocumentReferenceGate>
     </article>
   )

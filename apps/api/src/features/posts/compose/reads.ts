@@ -1,8 +1,9 @@
+import { defaultLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { desc, eq } from "drizzle-orm"
 import { addressablePastTypes, canAddressGroup, isCurrentGroup } from "@/core/authz/group-policies"
 import { canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
-import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
+import { post, postContent, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
 import {
   editableUnpublishedVisibility,
@@ -12,6 +13,7 @@ import {
   type PostAccess
 } from "../access"
 import { isPostId } from "../post-id"
+import { joinContent, readVariants, type PostVariant } from "../content"
 
 /* What the Post editor needs: the actor's drafts, one Post to edit, and whom they may address. */
 
@@ -20,6 +22,8 @@ export type EditablePost = {
   id: string
   title: string
   body: RichTextDocument
+  originalLocale: Locale
+  translations: PostVariant[]
   state: "draft" | "published"
   savedAt: Date
   publisherGroupId: string | null
@@ -36,18 +40,22 @@ export type EditablePost = {
 }
 
 /** Private Drafts plus Recalled Group Posts currently managed by the actor. */
-export async function listOwnDrafts({ database, withAccess }: PostAccess): Promise<DraftSummary[]> {
+export async function listOwnDrafts(
+  { database, withAccess }: PostAccess,
+  locale: Locale = defaultLocale
+): Promise<DraftSummary[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
       const rows = await tx
         .select({
           id: post.id,
-          title: post.title,
+          title: postContent.title,
           savedAt: post.updatedAt,
           status: post.status
         })
         .from(post)
+        .innerJoin(postContent, joinContent(locale))
         .where(editableUnpublishedVisibility(actor, relationships))
         .orderBy(desc(post.updatedAt))
       return rows.map(({ status, ...row }) => ({
@@ -81,12 +89,17 @@ export async function getEditablePost(
         .from(postTarget)
         .where(eq(postTarget.postId, postId))
 
+      const variants = await readVariants(tx, postId)
+      const original = variants.find(({ locale }) => locale === row.originalLocale)
+      if (!original) throw new Error("Post has no original content")
       const recalled = row.status === "Recalled"
       const context = { post: row, relationships }
       return {
         id: row.id,
-        title: row.title,
-        body: row.body,
+        title: original.title,
+        body: original.body,
+        originalLocale: row.originalLocale,
+        translations: variants.filter(({ locale }) => locale !== row.originalLocale),
         savedAt: row.updatedAt,
         state: row.status === "Published" ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,

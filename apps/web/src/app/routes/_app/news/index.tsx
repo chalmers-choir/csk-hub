@@ -7,7 +7,7 @@ import { newsFeedQuery, newsSearch, ownDraftsQuery } from "@/features/posts/quer
 export const Route = createFileRoute("/_app/news/")({
   validateSearch: newsSearch,
   loaderDeps: ({ search }) => ({ query: search.query }),
-  loader: ({ context, location, deps }) => load(context, location, newsFeedQuery(deps.query ?? ""), ownDraftsQuery),
+  loader: ({ context, location, deps }) => load(context, location, newsFeedQuery(deps.query ?? ""), ownDraftsQuery()),
   head: ({ match }) => pageTitle(match, match.context.t("Posts.title")),
   pendingComponent: NewsScreenSkeleton,
   component: NewsRoute

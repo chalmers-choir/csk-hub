@@ -1,3 +1,4 @@
+import { defaultLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { and, eq, inArray, isNull, type SQL, count, sql } from "drizzle-orm"
@@ -9,10 +10,11 @@ import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { comment, postReaction } from "@/core/db/schema/comments"
-import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
+import { post, postContent, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
 import { getPostReadScope, hiddenWhenDenied, POST_READ, type PostAccess, publishedPostVisibility } from "./access"
 import { isPostId } from "./post-id"
+import { joinContent } from "./content"
 
 /* Published Posts as their readers see them: which targets, author and editor each reader gets. */
 
@@ -21,6 +23,8 @@ export type NewsFeedEntry = {
   reactionCount: number
   id: string
   title: string
+  locale: Locale
+  originalLocale: Locale
   authorName: string | null
   authorImage: string | null
   /** The author has since left CSK. */
@@ -52,7 +56,8 @@ export type PublishedPost = NewsFeedEntry & {
 /** Missing and forbidden Posts are indistinguishable. */
 export async function getPublishedPost(
   { database, withAccess }: PostAccess,
-  postId: string
+  postId: string,
+  locale: Locale = defaultLocale
 ): Promise<PublishedPost | null> {
   if (!isPostId(postId)) return null
 
@@ -62,7 +67,8 @@ export async function getPublishedPost(
       const [row] = await selectPublishedCandidates(
         tx,
         { ...publishedPostColumns, revision: post.revision },
-        and(eq(post.id, postId), publishedPostVisibility(tx, actor, relationships))
+        and(eq(post.id, postId), publishedPostVisibility(tx, actor, relationships)),
+        locale
       )
       if (!row) return null
 
@@ -86,8 +92,10 @@ export async function getPublishedPost(
 
 const editor = alias(user, "post_editor")
 export const publishedPostColumns = {
-  title: post.title,
-  body: post.body,
+  title: postContent.title,
+  body: postContent.body,
+  locale: postContent.locale,
+  originalLocale: post.originalLocale,
   authorName: user.name,
   authorImage: user.image,
   authorBanned: user.banned,
@@ -108,11 +116,13 @@ export const publishedPostColumns = {
 export function selectPublishedCandidates<Columns extends SelectedFields>(
   database: Database,
   columns: Columns,
-  filter: SQL | undefined
+  filter: SQL | undefined,
+  locale: Locale = defaultLocale
 ) {
   return database
     .select({ id: post.id, ...columns })
     .from(post)
+    .innerJoin(postContent, joinContent(locale))
     .leftJoin(user, eq(post.authorId, user.id))
     .leftJoin(associationMembership, currentAssociationOf(user.id))
     .leftJoin(editor, eq(post.lastEditorId, editor.id))

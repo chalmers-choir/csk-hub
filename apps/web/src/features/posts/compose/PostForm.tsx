@@ -1,3 +1,4 @@
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router"
@@ -73,7 +74,7 @@ export function PostForm({
   const unsaved = useUnsavedPost({
     ...storage,
     version: initial?.revision === undefined ? storage.version : String(initial.revision),
-    initial: initial ?? NOTHING_WRITTEN
+    initial: initial ?? { ...NOTHING_WRITTEN, originalLocale: activeContentLocale(), translations: [] }
   })
   const failure = mutation.error
   const pending = mutation.isPending || leaving
@@ -128,6 +129,8 @@ export function PostForm({
         startFrom={{
           title: startedFrom?.title ?? "",
           body: startedFrom?.body,
+          originalLocale: startedFrom?.originalLocale ?? activeContentLocale(),
+          translations: startedFrom?.translations ?? [],
           publisherGroupId: initial?.publisherGroupId ?? null,
           visibility: startedFrom?.visibility ?? initial?.visibility ?? NOBODY_ELSE,
           audienceAll: startedFrom?.audienceAll ?? false,

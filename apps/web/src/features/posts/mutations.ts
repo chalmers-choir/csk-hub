@@ -1,3 +1,4 @@
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { discardDraft, setPostPin, unpublishPost } from "@csk-hub/api-client"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import type { ApiResult } from "@/core/api-client/result"
@@ -95,7 +96,7 @@ export type PinCandidate = { postId: string; title: string; pinnedAt: string }
 export function postPinMutation(postId: string) {
   return mutationOptions({
     mutationFn: async (body: { pinned: boolean; replacement?: Omit<PinCandidate, "title"> }) => {
-      const result = await setPostPin({ path: { postId }, body })
+      const result = await setPostPin({ path: { postId }, body: { ...body, locale: activeContentLocale() } })
       if (result.response?.ok) return null
       if (result.error?.code === "POST_PIN_LIMIT" && result.error.replacement) return result.error.replacement
       throw new CommandError(result.response?.status === 403 ? "writeUnauthorized" : "pinFailed")

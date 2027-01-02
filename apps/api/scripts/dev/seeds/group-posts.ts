@@ -7,7 +7,7 @@ import type { JSONContent } from "@tiptap/core"
 import { and, eq, lt } from "drizzle-orm"
 import { activeOn } from "@/core/db/periods"
 import { group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { post, postRead, postTarget } from "@/core/db/schema/posts"
+import { post, postContent, postRead, postTarget } from "@/core/db/schema/posts"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
 import { CURRENT_MEMBERS, FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
 import { publishedDaysAgo } from "./posts"
@@ -167,33 +167,35 @@ export async function seedGroupPosts(database: SeedDatabase) {
     }
     const body = postDocument.normalize(document)
     if (!body) throw new Error(`Invalid demo Post: ${title}`)
-    const [row] = await database
-      .insert(post)
-      .values({
-        id,
-        title,
-        body,
-        authorId,
-        publisherGroupId: publisher ?? null,
-        audienceAll: targets.length === 0,
-        audienceMembership,
-        visibility: fixture.visibility,
-        status: STATUS_OF[state ?? "published"],
-        firstPublishedAt: state === "draft" ? null : writtenAt,
-        publishedAt,
-        pinnedAt: fixture.pinned ? publishedAt : null,
-        editedAt,
-        lastEditorId: editedAt && authorId,
-        revision: state === "edited" || state === "recalled" ? 1 : 0,
-        createdAt: writtenAt,
-        updatedAt: editedAt ?? writtenAt
-      })
-      .onConflictDoNothing({ target: post.id })
-      .returning({ id: post.id })
-    if (!row) continue
-    created++
-    if (targets.length > 0)
-      await database.insert(postTarget).values(targets.map((target) => ({ postId: id, ...target })))
+    const row = await database.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(post)
+        .values({
+          id,
+          originalLocale: "sv",
+          authorId,
+          publisherGroupId: publisher ?? null,
+          audienceAll: targets.length === 0,
+          audienceMembership,
+          visibility: fixture.visibility,
+          status: STATUS_OF[state ?? "published"],
+          firstPublishedAt: state === "draft" ? null : writtenAt,
+          publishedAt,
+          pinnedAt: fixture.pinned ? publishedAt : null,
+          editedAt,
+          lastEditorId: editedAt && authorId,
+          revision: state === "edited" || state === "recalled" ? 1 : 0,
+          createdAt: writtenAt,
+          updatedAt: editedAt ?? writtenAt
+        })
+        .onConflictDoNothing({ target: post.id })
+        .returning({ id: post.id })
+      if (!row) return null
+      await tx.insert(postContent).values({ postId: id, locale: "sv", title, body })
+      if (targets.length > 0) await tx.insert(postTarget).values(targets.map((target) => ({ postId: id, ...target })))
+      return row
+    })
+    if (row) created++
   }
   return { created }
 }

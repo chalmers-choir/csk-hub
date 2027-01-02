@@ -1,3 +1,4 @@
+import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { EVENT_TYPES } from "@csk-hub/shared/features/events/model"
 import { memberId } from "@csk-hub/shared/features/references"
 import { createRoute, z } from "@hono/zod-openapi"
@@ -16,7 +17,8 @@ const resolveReferencesRoute = createRoute({
       .object({
         posts: z.array(z.uuid()).max(50),
         events: z.array(z.uuid()).max(50),
-        members: z.array(memberId).max(50)
+        members: z.array(memberId).max(50),
+        locale: z.enum(locales).default("sv")
       })
       .refine(({ posts, events, members }) => posts.length + events.length + members.length <= 50)
   ),
@@ -25,7 +27,15 @@ const resolveReferencesRoute = createRoute({
       "Visible references.",
       z
         .object({
-          posts: z.array(z.object({ id: z.uuid(), title: z.string(), publishedAt: z.iso.datetime() })),
+          posts: z.array(
+            z.object({
+              id: z.uuid(),
+              title: z.string(),
+              locale: z.enum(locales),
+              originalLocale: z.enum(locales),
+              publishedAt: z.iso.datetime()
+            })
+          ),
           events: z.array(
             z.object({
               id: z.uuid(),
@@ -46,5 +56,13 @@ const resolveReferencesRoute = createRoute({
 })
 
 export const referencesRouter = createRouter().openapi(resolveReferencesRoute, async (c) =>
-  c.json(await resolveReferences(c.var.services.database, c.var.actor.userId, c.req.valid("json")), 200)
+  c.json(
+    await resolveReferences(
+      c.var.services.database,
+      c.var.actor.userId,
+      c.req.valid("json"),
+      c.req.valid("json").locale
+    ),
+    200
+  )
 )

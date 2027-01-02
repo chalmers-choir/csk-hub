@@ -19,6 +19,7 @@ import {
 } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { z } from "zod"
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
 import { prefetchDocumentReferences, prefetchReferenceTargets } from "@/features/references/queries"
@@ -87,8 +88,8 @@ export async function markDisplayedPostRead(
   state.ids.add(postId)
   state.active++
   const feeds = client.getQueriesData<FeedData>({ queryKey: newsFeedQueryKey })
-  const latest = client.getQueryData(latestPostsQuery.queryKey)
-  const fromHome = latest?.find(({ id }) => id === postId)
+  const latest = client.getQueriesData<LatestPosts>({ queryKey: latestUnreadPostsQueryKey })
+  const fromHome = latest.some(([, items]) => items?.some(({ id }) => id === postId))
   const fromFeed = feeds.some(([, data]) =>
     data?.pages.some((page) =>
       [...page.items, ...(page.pinnedItems ?? [])].some((item) => item.id === postId && item.unread)
@@ -107,7 +108,9 @@ export async function markDisplayedPostRead(
     { queryKey: newsFeedQueryKey },
     (data) => data && { ...data, pages: data.pages.map((page) => markPageRead(page, one)) }
   )
-  client.setQueryData(latestPostsQuery.queryKey, (posts) => posts?.filter(({ id }) => id !== postId))
+  client.setQueriesData<LatestPosts>({ queryKey: latestUnreadPostsQueryKey }, (posts) =>
+    posts?.filter(({ id }) => id !== postId)
+  )
   const before = client.getQueryData<{ count: number; nextChangeAt: number | null }>(postUnreadQueryKey)
   if (wasUnread && before) {
     client.setQueryData(postUnreadQueryKey, { ...before, count: Math.max(0, before.count - 1) })
@@ -141,15 +144,18 @@ export async function markDisplayedPostRead(
           }
       )
     }
-    if (fromHome)
-      client.setQueryData(
-        latestPostsQuery.queryKey,
-        (posts) =>
-          posts &&
-          [...posts.filter(({ id }) => id !== postId), fromHome]
-            .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
-            .slice(0, LATEST_POSTS_LIMIT)
-      )
+    for (const [key, items] of latest) {
+      const fromHome = items?.find(({ id }) => id === postId)
+      if (fromHome)
+        client.setQueryData<LatestPosts>(
+          key,
+          (posts) =>
+            posts &&
+            [...posts.filter(({ id }) => id !== postId), fromHome]
+              .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+              .slice(0, LATEST_POSTS_LIMIT)
+        )
+    }
     if (wasUnread && before)
       client.setQueryData(
         postUnreadQueryKey,
@@ -171,14 +177,16 @@ export async function markDisplayedPostRead(
 }
 
 /** The News feed, unread first for the personal feed, a page at a time; with `query`, only matching Posts. */
-export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal") {
+export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal", locale = activeContentLocale()) {
   return infiniteQueryOptions({
-    queryKey: [...newsFeedQueryKey, scope, query],
+    queryKey: [...newsFeedQueryKey, scope, query, locale],
     staleTime: BRIEFLY_FRESH,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal, client }) => {
       const account = scopeOf(client)
-      const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope }, signal }))
+      const page = await read(
+        listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope, locale }, signal })
+      )
       const result = { ...page, items: page.items.map(published), pinnedItems: (page.pinnedItems ?? []).map(published) }
       if (account && !signal.aborted && scopeOf(client) === account)
         prefetchReferenceTargets(
@@ -196,33 +204,43 @@ export function newsFeedQuery(query: string, scope: "personal" | "all" = "person
 }
 
 /** A Post as a News feed already loaded it: all its page shows, except what the reader may do with it. */
-export function postFromFeed(queryClient: QueryClient, postId: string) {
+export function postFromFeed(queryClient: QueryClient, postId: string, locale = activeContentLocale()) {
   return queryClient
     .getQueriesData<InfiniteData<{ items: NewsFeedItem[]; pinnedItems?: NewsFeedItem[] }>>({
-      queryKey: newsFeedQueryKey
+      queryKey: newsFeedQueryKey,
+      predicate: ({ queryKey }) => queryKey.at(-1) === locale
     })
     .flatMap(([, feed]) => feed?.pages ?? [])
     .flatMap((page) => [...(page.pinnedItems ?? []), ...page.items])
     .find((post) => post.id === postId)
 }
 
-export const ownDraftsQuery = queryOptions({
-  queryKey: [...postsQueryKey, "drafts"],
-  staleTime: BRIEFLY_FRESH,
-  queryFn: async () =>
-    (await read(listOwnDrafts())).items.map((draft) => ({ ...draft, savedAt: new Date(draft.savedAt) }))
-})
+export function ownDraftsQuery(locale = activeContentLocale()) {
+  return queryOptions({
+    queryKey: [...postsQueryKey, "drafts", locale],
+    staleTime: BRIEFLY_FRESH,
+    queryFn: async () =>
+      (await read(listOwnDrafts({ query: { locale } }))).items.map((draft) => ({
+        ...draft,
+        savedAt: new Date(draft.savedAt)
+      }))
+  })
+}
 
 const LATEST_POSTS_LIMIT = 3
 
-export const latestPostsQuery = queryOptions({
-  queryKey: [...latestUnreadPostsQueryKey, LATEST_POSTS_LIMIT],
-  staleTime: BRIEFLY_FRESH,
-  queryFn: async ({ client }) =>
-    (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT, unread: "true" } }))).items
-      .filter(({ id }) => !pending(client)?.has(id))
-      .map(published)
-})
+export function latestPostsQuery(locale = activeContentLocale()) {
+  return queryOptions({
+    queryKey: [...latestUnreadPostsQueryKey, LATEST_POSTS_LIMIT, locale],
+    staleTime: BRIEFLY_FRESH,
+    queryFn: async ({ client }) =>
+      (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT, unread: "true", locale } }))).items
+        .filter(({ id }) => !pending(client)?.has(id))
+        .map(published)
+  })
+}
+
+type LatestPosts = Omit<NewsFeedItem, "body" | "targets" | "unread">[]
 
 export function latestPostsQueryFromCache(queryClient: QueryClient) {
   const feed = queryClient.getQueryState(newsFeedQuery("").queryKey)
@@ -236,7 +254,7 @@ export function latestPostsQueryFromCache(queryClient: QueryClient) {
       entries?.some((entry) => !entry.unread) ||
       pages?.at(-1)?.nextCursor === null)
   return {
-    ...latestPostsQuery,
+    ...latestPostsQuery(),
     initialData: () =>
       !feed?.isInvalidated && !pending(queryClient)?.size && complete
         ? unread
@@ -284,15 +302,15 @@ export function applyPostDiscussionCounts(
         }))
       }
   )
-  client.setQueryData(latestPostsQuery.queryKey, (items) => items?.map(update))
+  client.setQueriesData<LatestPosts>({ queryKey: latestUnreadPostsQueryKey }, (items) => items?.map(update))
 }
 
-export function postQuery(postId: string) {
+export function postQuery(postId: string, locale = activeContentLocale()) {
   return queryOptions({
-    queryKey: [...postsQueryKey, "post", postId],
+    queryKey: [...postsQueryKey, "post", postId, locale],
     queryFn: async ({ client, signal }) => {
       const account = scopeOf(client)
-      const post = published(await read(getPost({ path: { postId }, signal })))
+      const post = published(await read(getPost({ path: { postId }, query: { locale }, signal })))
       if (account && !signal.aborted && scopeOf(client) === account)
         prefetchDocumentReferences(client, account, [post.body], true)
       return post

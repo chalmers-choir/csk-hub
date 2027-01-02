@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, expect, test } from "bun:test"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { user } from "@/core/db/schema/auth"
-import { post } from "@/core/db/schema/posts"
+import { post, postContent } from "@/core/db/schema/posts"
 import { getUnreadState, listUnreadPostIds, markPostRead } from "./service"
 
 const database = await createTestDatabase()
@@ -27,11 +27,17 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
 
   async function publish(publishedAt: Date | null) {
     const publication = publishedAt && { status: "Published" as const, publishedAt, firstPublishedAt: publishedAt }
-    const [created] = await db
-      .insert(post)
-      .values({ title: "Rehearsal moved", body: { type: "doc", content: [] }, audienceAll: true, ...publication })
-      .returning({ id: post.id })
-    return (created as { id: string }).id
+    return db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(post)
+        .values({ originalLocale: "sv", audienceAll: true, ...publication })
+        .returning({ id: post.id })
+      if (!created) throw new Error("No Post created")
+      await tx
+        .insert(postContent)
+        .values({ postId: created.id, locale: "sv", title: "Rehearsal moved", body: { type: "doc", content: [] } })
+      return created.id
+    })
   }
 
   test("a Post from the last month is unread until the User opens it", async () => {

@@ -61,7 +61,7 @@ function Page({
   const label =
     card && item ? (
       <span className="my-1 block rounded-lg border border-current/30 px-3 py-2 text-left leading-snug">
-        <strong className="block truncate" title={item.title}>
+        <strong lang={"locale" in item ? item.locale : undefined} className="block truncate" title={item.title}>
           {shortReferenceTitle(item.title)}
         </strong>
         <span className="text-xs">
@@ -78,7 +78,9 @@ function Page({
         </span>
       </span>
     ) : showTitle && item ? (
-      <span title={item.title}>{shortReferenceTitle(item.title)}</span>
+      <span lang={"locale" in item ? item.locale : undefined} title={item.title}>
+        {shortReferenceTitle(item.title)}
+      </span>
     ) : (showTitle || card) && data === undefined && !isError ? (
       t(page.kind)
     ) : (

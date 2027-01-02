@@ -728,6 +728,8 @@ export type EditablePost = {
         id: string;
         title: string;
         body: RichTextDocument;
+        originalLocale: 'en' | 'sv' | 'de';
+        translations: Array<PostVariant>;
         state: 'draft' | 'published';
         savedAt: string;
         publisherGroupId: string | null;
@@ -761,6 +763,12 @@ export type EditablePost = {
  */
 export type RichTextDocument = {
     [key: string]: unknown;
+};
+
+export type PostVariant = {
+    locale: 'en' | 'sv' | 'de';
+    title: string;
+    body: RichTextDocument;
 };
 
 /**
@@ -865,6 +873,8 @@ export type NewsFeedEntry = {
     reactionCount: number;
     id: string;
     title: string;
+    locale: 'en' | 'sv' | 'de';
+    originalLocale: 'en' | 'sv' | 'de';
     /**
      * Null when the reader may not see who wrote a Group Post, or after Erasure.
      */
@@ -938,6 +948,8 @@ export type LatestPosts = {
         reactionCount: number;
         id: string;
         title: string;
+        locale: 'en' | 'sv' | 'de';
+        originalLocale: 'en' | 'sv' | 'de';
         /**
          * Null when the reader may not see who wrote a Group Post, or after Erasure.
          */
@@ -1005,6 +1017,8 @@ export type VisibleReferences = {
     posts: Array<{
         id: string;
         title: string;
+        locale: 'en' | 'sv' | 'de';
+        originalLocale: 'en' | 'sv' | 'de';
         publishedAt: string;
     }>;
     events: Array<{
@@ -4563,11 +4577,17 @@ export type LeaveGroupConversationResponse = LeaveGroupConversationResponses[key
 export type ListOwnDraftsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        locale?: 'en' | 'sv' | 'de';
+    };
     url: '/api/v1/posts/drafts';
 };
 
 export type ListOwnDraftsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */
@@ -4652,6 +4672,7 @@ export type ListNewsFeedData = {
         limit?: number;
         query?: string;
         scope?: 'personal' | 'all';
+        locale?: 'en' | 'sv' | 'de';
     };
     url: '/api/v1/posts';
 };
@@ -4686,6 +4707,8 @@ export type CreatePostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        originalLocale: 'en' | 'sv' | 'de';
+        translations: Array<PostVariant>;
         publisherGroupId: string | null;
         audienceMembership: {
             active: boolean;
@@ -4768,6 +4791,8 @@ export type SaveDraftData = {
     body: {
         title: string;
         body: RichTextDocument;
+        originalLocale: 'en' | 'sv' | 'de';
+        translations: Array<PostVariant>;
         publisherGroupId: string | null;
         audienceMembership: {
             active: boolean;
@@ -4856,6 +4881,8 @@ export type EditPublishedPostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        originalLocale: 'en' | 'sv' | 'de';
+        translations: Array<PostVariant>;
         publisherGroupId: string | null;
         audienceMembership: {
             active: boolean;
@@ -5054,6 +5081,7 @@ export type DiscardDraftResponse = DiscardDraftResponses[keyof DiscardDraftRespo
 export type SetPostPinData = {
     body: {
         pinned: boolean;
+        locale?: 'en' | 'sv' | 'de';
         /**
          * The oldest pin the actor explicitly confirmed replacing.
          */
@@ -5177,6 +5205,7 @@ export type ListLatestPostsData = {
     query?: {
         limit?: number;
         unread?: 'true' | 'false';
+        locale?: 'en' | 'sv' | 'de';
     };
     url: '/api/v1/posts/latest';
 };
@@ -5208,11 +5237,17 @@ export type GetPostData = {
     path: {
         postId: string;
     };
-    query?: never;
+    query?: {
+        locale?: 'en' | 'sv' | 'de';
+    };
     url: '/api/v1/posts/{postId}';
 };
 
 export type GetPostErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */
@@ -5239,6 +5274,7 @@ export type ResolveReferencesData = {
         posts: Array<string>;
         events: Array<string>;
         members: Array<string>;
+        locale?: 'en' | 'sv' | 'de';
     };
     path?: never;
     query?: never;

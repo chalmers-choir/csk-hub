@@ -30,9 +30,12 @@ test("the personal feed pages unread posts first and moves a read post into chro
     content: [{ type: "paragraph", content: [{ type: "text", text: "A pagination fixture." }] }]
   }
   const inserted = await sql(
-    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
-     select $1 || ' ' || number, $2::jsonb, $3, false, 'Published', now() - number * interval '1 second', now() - number * interval '1 second'
-     from generate_series(1, 23) as number returning id, title`,
+    `with fixture as (select gen_random_uuid() id, $1 || ' ' || number title, $2::jsonb body, now() - number * interval '1 second' at
+     from generate_series(1, 23) as number), inserted as (
+       insert into post(id, original_locale, author_id, audience_all, status, published_at, first_published_at)
+       select id, 'en', $3, false, 'Published', at, at from fixture returning id)
+     insert into post_content(post_id, locale, title, body)
+     select fixture.id, 'en', title, body from fixture join inserted using (id) returning post_id as id, title`,
     [keyword, JSON.stringify(body), author.id]
   )
   for (const { id } of inserted.rows)
@@ -83,7 +86,7 @@ test("the personal feed pages unread posts first and moves a read post into chro
   await expect(page.getByText(`${keyword} 2`, { exact: true })).toHaveCount(1)
 
   await sql(
-    "insert into post_read (post_id, user_id) select id, $1 from post where title like $2 on conflict do nothing",
+    "insert into post_read (post_id, user_id) select post_id, $1 from post_content where title like $2 on conflict do nothing",
     [listener.id, `${keyword} %`]
   )
   await page.reload()

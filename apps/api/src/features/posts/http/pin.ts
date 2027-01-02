@@ -11,7 +11,7 @@ import {
 } from "@/core/http"
 import { setPostPin } from "../pin"
 import { postAccess } from "./context"
-import { postIdParams } from "./schemas"
+import { postIdParams, PostLocaleSchema } from "./schemas"
 
 const replacement = z.object({ postId: z.uuid(), pinnedAt: z.iso.datetime() })
 
@@ -27,6 +27,7 @@ const pin = createRoute({
     ...jsonBody(
       z.object({
         pinned: z.boolean(),
+        locale: PostLocaleSchema.default("sv"),
         replacement: replacement
           .optional()
           .openapi({ description: "The oldest pin the actor explicitly confirmed replacing." })

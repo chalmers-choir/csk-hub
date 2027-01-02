@@ -38,6 +38,8 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
       authorId,
       publish,
       content: {
+        originalLocale: "sv",
+        translations: [],
         title: "Notice",
         body: { type: "doc", content: [{ type: "paragraph" }] },
         publisherGroupId: null,

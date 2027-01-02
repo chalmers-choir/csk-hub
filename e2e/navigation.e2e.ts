@@ -169,8 +169,9 @@ test("only app navigations move pages; browser Back and Forward don't animate tw
 
   // No list knows what a Post's editor shows, so it has a loading state. The Post is for its author only.
   const post = await sql(
-    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
-     values ('Slow editor', $1::jsonb, $2, false, 'Published', now(), now()) returning id`,
+    `with inserted as (insert into post (original_locale, author_id, audience_all, status, published_at, first_published_at)
+     values ('en', $2, false, 'Published', now(), now()) returning id)
+     insert into post_content (post_id, locale, title, body) select id, 'en', 'Slow editor', $1::jsonb from inserted returning post_id as id`,
     [JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] }), alto.id]
   )
   const postId = post.rows[0].id
