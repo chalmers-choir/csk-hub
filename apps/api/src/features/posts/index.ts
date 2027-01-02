@@ -1,4 +1,4 @@
-import { photoIds } from "@csk-hub/shared/features/rich-text/document"
+import { photoIds } from "@csk-hub/shared/features/rich-text/photo"
 import type { AuthorizationActor } from "@/core/authz"
 import type { Database } from "@/core/db"
 import { getEditablePost } from "./compose/reads"

@@ -1,5 +1,5 @@
 import { Node } from "@tiptap/core"
-import { photoUrl } from "./photo"
+import { photoUrl } from "../photo"
 
 /** The photo in the editor's schema. Apart from the helpers, so that pages showing a photo don't load the editor. */
 export const Photo = Node.create({

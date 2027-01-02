@@ -1,7 +1,7 @@
 import { type Extensions, getSchema, type JSONContent } from "@tiptap/core"
 import { Node as ProseMirrorNode, type Schema } from "@tiptap/pm/model"
 import { baseFeatures, type HeadingLevel } from "./features"
-import { MAX_INLINE_PHOTOS, photoIds, photoUrl } from "./photo"
+import { MAX_INLINE_PHOTOS, photoIds, photoUrl } from "../photo"
 import { safeLinkHref } from "./safe-link-href"
 
 export type RichTextDocument = JSONContent

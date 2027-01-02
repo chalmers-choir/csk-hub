@@ -4,7 +4,7 @@ import {
   MAX_INLINE_PHOTO_BASE64_LENGTH,
   MAX_INLINE_PHOTO_BYTES,
   SMALL_PHOTO
-} from "@csk-hub/shared/features/rich-text/document/photo"
+} from "@csk-hub/shared/features/rich-text/photo"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import sharp from "sharp"

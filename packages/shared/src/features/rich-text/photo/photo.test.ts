@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { postDocument } from "../../posts/post-document"
 import { eventDocument } from "../../events/event-document"
-import { photoIds, photoUrl } from "./photo"
+import { photoIds, photoUrl } from "."
 
 test("only managed photo ids survive both document schemas, even with no words", () => {
   const fileId = crypto.randomUUID()

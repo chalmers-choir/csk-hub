@@ -1,4 +1,4 @@
-import { photoIds, photoUrl } from "@csk-hub/shared/features/rich-text/document/photo"
+import { photoIds, photoUrl } from "@csk-hub/shared/features/rich-text/photo"
 import { mentionLabel, referenceKey, shortReferenceTitle, useReferenceNames } from "@/features/references"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"

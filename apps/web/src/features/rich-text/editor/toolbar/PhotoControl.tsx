@@ -1,5 +1,5 @@
 import { uploadContentPhoto } from "@csk-hub/api-client"
-import { MAX_INLINE_PHOTO_BYTES, MAX_INLINE_PHOTOS, photoIds } from "@csk-hub/shared/features/rich-text/document"
+import { MAX_INLINE_PHOTO_BYTES, MAX_INLINE_PHOTOS, photoIds } from "@csk-hub/shared/features/rich-text/photo"
 import type { Editor } from "@tiptap/react"
 import { ImagePlus, LoaderCircle } from "lucide-react"
 import { useRef, useState } from "react"

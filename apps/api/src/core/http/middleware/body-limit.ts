@@ -1,4 +1,4 @@
-import { MAX_INLINE_PHOTO_BASE64_LENGTH } from "@csk-hub/shared/features/rich-text/document"
+import { MAX_INLINE_PHOTO_BASE64_LENGTH } from "@csk-hub/shared/features/rich-text/photo"
 import { MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
 import { bodyLimit } from "hono/body-limit"
 import { defineMiddleware } from "hono/handler"

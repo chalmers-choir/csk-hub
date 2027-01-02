@@ -1,4 +1,4 @@
-import { MAX_INLINE_PHOTOS, photoIds } from "@csk-hub/shared/features/rich-text/document"
+import { MAX_INLINE_PHOTOS, photoIds } from "@csk-hub/shared/features/rich-text/photo"
 import type { JSONContent } from "@tiptap/core"
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"

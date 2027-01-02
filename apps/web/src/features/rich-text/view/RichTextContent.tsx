@@ -1,7 +1,7 @@
 import { MemberMention, Reference, PageReferenceLabel, nodeReference } from "@/features/references"
 import { internalMember, internalPage, mentionedMember, messageParts } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { photoUrl } from "@csk-hub/shared/features/rich-text/document/photo"
+import { photoUrl } from "@csk-hub/shared/features/rich-text/photo"
 import { safeLinkHref } from "@csk-hub/shared/features/rich-text/document/safe-link-href"
 import {
   type JSONMarkType,
