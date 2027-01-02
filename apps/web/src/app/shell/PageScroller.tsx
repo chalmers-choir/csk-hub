@@ -42,3 +42,13 @@ function usePageNames() {
 export function pageScrollTop() {
   return window.scrollY || (document.querySelector(PAGE_SCROLLER)?.scrollTop ?? 0)
 }
+
+/** The desktop inbox owns a separate scrolling list; ordinary desktop pages scroll the window. */
+export function scrollPageToTop() {
+  const pane = document.querySelector<HTMLElement>(PAGE_SCROLLER)
+  const target = window.matchMedia("(width < 48rem)").matches
+    ? pane
+    : pane?.querySelector<HTMLElement>("[data-page-scroll-target]")
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+  ;(target ?? window).scrollTo({ top: 0, behavior })
+}

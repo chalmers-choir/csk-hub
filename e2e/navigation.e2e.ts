@@ -216,6 +216,13 @@ test("own profile History keeps the Profile tab active and slides only on app na
   await expect(history).toBeVisible()
   expect(await moves()).toEqual([])
   await expect(activeTab).toHaveAttribute("aria-current", "page")
+
+  // The Profile tab is also highlighted on History, but this still navigates to the overview.
+  await history.click()
+  await expect(back).toBeVisible()
+  await activeTab.click()
+  await expect(page).toHaveURL("/me")
+  await expect(history).toBeVisible()
 })
 
 test("no untyped fallback moves a page on browsers without transition types", async ({ page }) => {
@@ -561,6 +568,44 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible({ timeout: 1_000 })
     await page.getByRole("link", { name: "Go to the start page" }).click()
     await expect(greeting(page)).toBeVisible()
+  }
+})
+
+test("Support and Privacy reveal on app links but not native history traversal", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  for (const [name, path] of [
+    ["Support", "/support"],
+    ["Privacy policy", "/privacy"]
+  ] as const) {
+    await page.getByRole("link", { name, exact: true }).click()
+    await expect(page).toHaveURL(path)
+    const content = page.getByRole("main").locator("[data-reveal-motion]")
+    await expect(content).toHaveAttribute("data-reveal-motion", "enabled")
+    await page.goBack()
+    await expect(greeting(page)).toBeVisible()
+    await page.goForward()
+    await expect(page).toHaveURL(path)
+    await expect(content).toHaveAttribute("data-reveal-motion", "none")
+    await page.goBack()
+    await expect(greeting(page)).toBeVisible()
+  }
+
+  const publicContext = await browser.newContext()
+  try {
+    const visitor = await publicContext.newPage()
+    await chooseLocale(visitor, "en")
+    await visitor.goto("/support")
+    const content = visitor.getByRole("main").locator("[data-reveal-motion]")
+    await expect(content).toHaveAttribute("data-reveal-motion", "enabled")
+    // The public Help page links to the login page. Browser Back must restore it without a second reveal.
+    await visitor.getByRole("link", { name: "Sign in", exact: true }).click()
+    await expect(visitor).toHaveURL("/login")
+    await visitor.goBack()
+    await expect(visitor).toHaveURL("/support")
+    await expect(content).toHaveAttribute("data-reveal-motion", "none")
+  } finally {
+    await publicContext.close()
   }
 })
 
