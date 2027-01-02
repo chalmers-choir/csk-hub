@@ -41,7 +41,7 @@ export function MemberProfileSkeleton({ memberId }: { memberId?: string }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6" aria-busy="true">
       <IdentitySkeleton known={known} />
-      <Skeleton className="h-32 rounded-4xl" />
+      <Skeleton className="h-28 rounded-4xl" />
       <Skeleton className="h-24 rounded-4xl" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-28" />
