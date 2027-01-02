@@ -31,9 +31,7 @@ export {
   getGroupAuthorizationFacts,
   getPostAuthorizationFacts,
   getPostRefreshFacts,
-  lockCurrentGroupAuthorizationFacts,
-  lockGroupAuthorizationFacts,
-  lockRepresentationFacts
+  lockCurrentGroupAuthorizationFacts
 } from "./read-models/authorization-facts"
 export { listMembershipsOfUser, listMembershipsOnDate } from "./read-models/dated-memberships"
 export {

@@ -93,6 +93,7 @@ operation needs one of these guarantees.
   the statement. For a separate check, take the appropriate lock before checking and hold it
   through the write. The lock must also constrain concurrent changes to the checked facts.
   A profile edit holds a User row lock through the active-status check and capability write.
+  This is for data that must add up. Don't lock only to make a permission change take effect at once.
 - **Several reads share one snapshot.** Use a read-only `REPEATABLE READ` transaction.
   Under PostgreSQL's default `READ COMMITTED`, each statement gets its own snapshot.
 - **A lock spans several statements.** Keep the protected work inside the transaction.

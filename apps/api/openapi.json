@@ -3859,12 +3859,17 @@
               "$ref": "#/components/schemas/ManagedEvent"
             }
           },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
           "permissions": {
             "$ref": "#/components/schemas/EventManagementCapabilities"
           }
         },
         "required": [
           "items",
+          "nextCursor",
           "permissions"
         ]
       },
@@ -15516,7 +15521,7 @@
     "/api/v1/events/managed": {
       "get": {
         "operationId": "listManagedEvents",
-        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all.",
+        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all, in pages.",
         "tags": [
           "events"
         ],
@@ -15564,6 +15569,14 @@
             },
             "required": false,
             "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
             "in": "query"
           },
           {

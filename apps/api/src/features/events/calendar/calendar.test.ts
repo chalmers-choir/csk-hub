@@ -7,17 +7,19 @@ import {
   addDirectMembership,
   createChoir,
   createOrganisationGroup,
+  getGroupAuthorizationFacts,
   leaveChoir,
   placeSinger
 } from "@/features/org-structure"
+import type { Database } from "@/core/db"
 import { eventAttendance } from "@/core/db/schema/events"
 import { createEvent, type EventInput } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { respondToEvent } from "../responses"
 import { createEventsTestDatabase, expectSuccess } from "../test-support"
 import { decodeCalendarCursor } from "./cursor"
-import { getEventPage } from "./event-page"
-import { listUpcomingEvents } from "./upcoming"
+import * as eventPage from "./event-page"
+import * as upcoming from "./upcoming"
 
 // The calendar reads against a real database. The groups and Memberships come from the
 // org-structure module's own commands, the Events from this module's, so both modules' rules hold.
@@ -26,6 +28,20 @@ const database = await createEventsTestDatabase()
 
 const at = (value: string) => stockholmInstant(value) as Date
 const NOW = at("2026-10-19T12:00")
+
+type Viewer = { userId: string; isAdmin: boolean }
+
+async function listUpcomingEvents(
+  db: Database,
+  viewer: Viewer,
+  options: Parameters<typeof upcoming.listUpcomingEvents>[2]
+) {
+  return upcoming.listUpcomingEvents(db, viewer, options, await getGroupAuthorizationFacts(db, viewer.userId))
+}
+
+async function getEventPage(db: Database, eventId: string, viewer: Viewer, now = new Date()) {
+  return eventPage.getEventPage(db, eventId, viewer, now, await getGroupAuthorizationFacts(db, viewer.userId))
+}
 
 function ok<T>(result: OrgStructureResult<T>): T {
   if (!result.success) throw new Error(`Expected success, got violation "${result.error}".`)

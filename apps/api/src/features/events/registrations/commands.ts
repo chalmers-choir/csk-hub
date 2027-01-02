@@ -4,8 +4,8 @@ import { and, eq, ne, type SQL } from "drizzle-orm"
 import { isOpenTo } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { eventRegistration } from "@/core/db/schema/events"
-import { getAudienceMember, lockGroupAuthorizationFacts } from "@/features/org-structure"
-import type { EventAuthorizer, EventsAccess } from "../access"
+import { getAudienceMember } from "@/features/org-structure"
+import type { EventsAccess } from "../access"
 import { RuleViolation, runEventCommand } from "../operation"
 import { queueRegistrationsRefresh } from "../refresh"
 import { audienceTargets } from "../responses"
@@ -32,7 +32,7 @@ export function saveRegistration(
   { eventId, answers, now = new Date() }: { eventId: string; answers: RegistrationAnswerInput[]; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
-    const userId = await lockActiveUser(tx, authorize)
+    const { userId } = (await authorize(tx)).requirePermission({ action: "app.access" })
     const row = await lockRegistrationEvent(tx, eventId)
     await requireOpenTo(tx, row, { userId, now })
     requireRegistrationEvent(row, now)
@@ -64,7 +64,7 @@ export function withdrawRegistration(
   { eventId, now = new Date() }: { eventId: string; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
-    const userId = await lockActiveUser(tx, authorize)
+    const { userId } = (await authorize(tx)).requirePermission({ action: "app.access" })
     const row = await lockRegistrationEvent(tx, eventId)
     requireRegistrationEvent(row, now)
     await withdraw(tx, ownRegistration(eventId, userId), now)
@@ -109,14 +109,6 @@ export function promoteRegistration(
     requireRegistrationEvent(row, now)
     if (await promoteFirstInLine(tx, row, { registrationId, now })) await queueRegistrationsRefresh(tx, eventId)
   })
-}
-
-/** Locks the User's standing and Memberships before the Event, and checks the account again under the lock. */
-async function lockActiveUser(tx: Transaction, authorize: EventAuthorizer) {
-  const { userId } = (await authorize(tx)).requirePermission({ action: "app.access" })
-  await lockGroupAuthorizationFacts(tx, { userId, groupIds: [] })
-  const access = await authorize(tx)
-  return access.requirePermission({ action: "app.access" }).userId
 }
 
 async function requireOpenTo(tx: Transaction, row: RegistrationEvent, { userId, now }: { userId: string; now: Date }) {

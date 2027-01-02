@@ -3,7 +3,7 @@ import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead } from "@/core/db/schema/posts"
 import { queueActivity } from "@/core/realtime/outbox"
-import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
+import { getPostAuthorizationFacts } from "@/features/org-structure"
 import { publishedPostAudience } from "../access"
 import { isPostId } from "../post-id"
 
@@ -57,16 +57,15 @@ export async function markPostRead(
 ): Promise<boolean> {
   if (!isPostId(postId)) return false
   return database.transaction(async (tx) => {
-    const [reader] = await findReader(tx, userId).for("share")
+    const [reader] = await findReader(tx, userId)
     if (!reader || reader.banned) return false
-    const relationships = await lockCurrentGroupAuthorizationFacts(tx, { userId: userId, selectedGroupIds: [] })
+    const relationships = await getPostAuthorizationFacts(tx, userId)
     const addressed = publishedPostAudience(tx, { userId, isAdmin: false }, relationships)
-    const matches = and(eq(post.id, postId), addressed)
-    const [locked] = await tx.select({ id: post.id }).from(post).where(matches).for("share")
-    if (!locked) return false
-    // The second statement sees audience changes committed before the Post lock was acquired.
-    const [stillAddressed] = await tx.select({ id: post.id }).from(post).where(matches)
-    if (!stillAddressed) return false
+    const [readable] = await tx
+      .select({ id: post.id })
+      .from(post)
+      .where(and(eq(post.id, postId), addressed))
+    if (!readable) return false
     const inserted = await tx
       .insert(postRead)
       .values({ userId, postId })

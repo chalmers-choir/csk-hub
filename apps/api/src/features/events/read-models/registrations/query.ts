@@ -3,7 +3,7 @@ import { AuthorizationDeniedError } from "@/core/authz"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventRegistration } from "@/core/db/schema/events"
-import { type EventsAccess, withEventPermission } from "../../access"
+import { type EventsAccess, readManagedEvent } from "../../access"
 import { answersByRegistration } from "../../registrations/answers"
 import { listRegistrationQuestions } from "../../registrations/questions"
 import { listWaitlist, registrationOpen } from "../../registrations/queue"
@@ -19,7 +19,7 @@ export async function getEventRegistrations(
   access: EventsAccess,
   { eventId, now = new Date() }: { eventId: string; now?: Date }
 ) {
-  return withEventPermission(access, { action: "event.manage", eventId }, async (db) => {
+  return readManagedEvent(access, eventId, async (db) => {
     const [row] = await db
       .select({
         id: event.id,

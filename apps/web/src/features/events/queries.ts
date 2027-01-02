@@ -173,12 +173,14 @@ export function officialEventFilters(
 
 /** The Events the caller may manage, and their Events capabilities. */
 export function managedEventsQuery({ when, status, type, scope = "mine" }: EventListFilters) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: [...eventsQueryKey, "managed", { when, status, type, scope }],
-    queryFn: async () => {
-      const managed = await read(listManagedEvents({ query: { when, status, type, scope } }))
-      return { items: managed.items.map(dated), permissions: managed.permissions }
-    }
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const managed = await read(listManagedEvents({ query: { when, status, type, scope, cursor: pageParam } }))
+      return { ...managed, items: managed.items.map(dated) }
+    },
+    getNextPageParam: (page) => page.nextCursor ?? undefined
   })
 }
 

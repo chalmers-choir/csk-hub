@@ -23,12 +23,7 @@ import {
 import type { Database, Transaction } from "@/core/db"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
-import {
-  getGroupAuthorizationFacts,
-  listMembershipsOfUser,
-  lockGroupAuthorizationFacts,
-  lockRepresentationFacts
-} from "@/features/org-structure"
+import { getGroupAuthorizationFacts, listMembershipsOfUser } from "@/features/org-structure"
 
 /**
  * Resolves the request's actor afresh on a connection, as `forCurrentRequest` of
@@ -41,13 +36,26 @@ export type EventsAccess = { database: Database; authorize: EventAuthorizer }
 
 type EventAccess = RequestAuthorization
 export type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
-type EventAction = "event.manage" | "event.update" | "event.changeStatus" | "event.delete"
+type EventAction = "event.update" | "event.changeStatus" | "event.delete"
 
-/** The actor with the facts of today, locked until the transaction ends. */
-export async function getEventManagementScope(tx: Transaction, authorize: EventAuthorizer) {
+export type EventScope = Awaited<ReturnType<typeof getEventScope>>
+
+/** The actor with the Group facts of today. They aren't locked: a change to them applies from the next request. */
+export async function getEventScope(tx: Transaction, authorize: EventAuthorizer) {
   const access = await authorize(tx)
   const actor = access.requirePermission({ action: "app.access" })
-  return { access, actor, facts: await lockRepresentationFacts(tx, { userId: actor.userId }) }
+  return { access, actor, facts: await getGroupAuthorizationFacts(tx, actor.userId) }
+}
+
+/** Runs a read on one committed state throughout, so it takes no locks and waits for nobody. */
+export function readEvents<T>(
+  { database, authorize }: EventsAccess,
+  work: (tx: Transaction, scope: EventScope) => Promise<T>
+): Promise<T> {
+  return database.transaction(async (tx) => {
+    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
+    return work(tx, await getEventScope(tx, authorize))
+  })
 }
 
 export function eventGroupContext(facts: GroupFacts, groupId: string | null | undefined) {
@@ -58,7 +66,7 @@ function findGroup(facts: GroupFacts, groupId: string | null | undefined) {
   return facts.groups.find(({ id }) => id === groupId) ?? null
 }
 
-/** The Board groups the actor holds a Position in, whose archival would end the Board's authority. */
+/** The Board groups the actor holds a Position in. */
 function boardGroupIds(facts: GroupFacts) {
   const boards = new Set(facts.groups.filter(({ type }) => type === GroupType.Board).map(({ id }) => id))
   return facts.positionAppointments.flatMap(({ contextGroupId }) =>
@@ -169,10 +177,36 @@ async function mayAddressTargets(
   })
 }
 
+/** Reads an Event that the actor manages, or throws like a refused write. */
+export function readManagedEvent<T>(
+  access: EventsAccess,
+  eventId: string,
+  work: (tx: Transaction, scope: EventScope) => Promise<T>
+) {
+  return readEvents(access, async (tx, scope) => {
+    const [resource = null] = await tx.select().from(event).where(eq(event.id, eventId))
+    scope.access.requirePermission({ action: "event.manage", context: await storedContext(tx, scope.facts, resource) })
+    return work(tx, scope)
+  })
+}
+
+/** What a policy needs to know about a stored Event. */
+async function storedContext(tx: Transaction, facts: GroupFacts, resource: typeof event.$inferSelect | null) {
+  const stored = resource
+    ? await tx
+        .select({ ...eventTargetColumns })
+        .from(eventTarget)
+        .where(eq(eventTarget.eventId, resource.id))
+    : []
+  return {
+    ...eventGroupContext(facts, resource?.organiserGroupId),
+    event: resource,
+    targets: targetFacts(facts, stored)
+  }
+}
+
 /**
- * Authorize and execute in one transaction. Relationship locks precede Event locks; after
- * observing an Event, recheck its locked organiser so a concurrent reassignment cannot grant
- * access. A changed organiser fails closed; the caller can retry with current facts.
+ * Authorize and execute in one transaction, with the Event locked so that two edits can't overwrite each other.
  * Supplying a proposed organiser checks both sides of an update, including removing one. An
  * update that proposes no type, visibility or Targets keeps the Event's own.
  */
@@ -196,22 +230,8 @@ export async function withEventPermission<T>(
   work: (database: Transaction, actorId: string) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
-    const [observed] = eventId
-      ? await tx.select({ organiserGroupId: event.organiserGroupId }).from(event).where(eq(event.id, eventId))
-      : []
-    const organisers = [observed?.organiserGroupId, proposed?.organiserGroupId].filter((id): id is string =>
-      Boolean(id)
-    )
-    const facts = await lockRepresentationFacts(tx, { userId: actor.userId, groupIds: organisers })
-    const [resource] = eventId
-      ? await tx
-          .select()
-          .from(event)
-          .where(eq(event.id, eventId))
-          .for(action === "event.manage" ? "share" : "update")
-      : []
+    const { access, actor, facts } = await getEventScope(tx, authorize)
+    const [resource = null] = eventId ? await tx.select().from(event).where(eq(event.id, eventId)).for("update") : []
     if (action === "event.create") {
       const context = {
         ...eventGroupContext(facts, proposed?.organiserGroupId),
@@ -230,22 +250,8 @@ export async function withEventPermission<T>(
       if (!(await mayAddressTargets(tx, actor, facts, { proposed: address })))
         throw new AuthorizationDeniedError(request, actor)
     } else {
-      // If reassigned during lock acquisition, force fresh facts rather than using an unlocked Group.
-      const stable = resource && resource.organiserGroupId === observed?.organiserGroupId
-      const stored = resource
-        ? await tx
-            .select({
-              ...eventTargetColumns
-            })
-            .from(eventTarget)
-            .where(eq(eventTarget.eventId, resource.id))
-        : []
-      const targets = targetFacts(facts, stored)
-      const context = {
-        ...eventGroupContext(facts, resource?.organiserGroupId),
-        event: stable ? resource : null,
-        targets
-      }
+      const context = await storedContext(tx, facts, resource)
+      const { targets } = context
       if (action === "event.update") {
         const request = {
           action,
@@ -268,7 +274,7 @@ export async function withEventPermission<T>(
           targets: proposed?.targets ?? [],
           isOfficial: officialTypeOf(request.context.proposedEvent) !== null
         }
-        const storedAddress = { organiserGroupId: resource?.organiserGroupId ?? null, targets: stored }
+        const storedAddress = { organiserGroupId: resource?.organiserGroupId ?? null, targets }
         if (!(await mayAddressTargets(tx, actor, facts, { proposed: address, stored: storedAddress })))
           throw new AuthorizationDeniedError(request, actor)
       } else {
@@ -378,32 +384,26 @@ export function mayUseRehearsalSchedule(access: EventAccess, facts: GroupFacts) 
 }
 
 /** Presentation hints only; command and read entrypoints establish authority independently. */
-export async function getEventManagementCapabilities({ database, authorize }: EventsAccess) {
-  return database.transaction(async (tx) => {
-    const { access, actor, facts } = await getEventManagementScope(tx, authorize)
-    const { official } = organiserChoices(access, facts)
-    const own = await tx.select({ id: event.id }).from(event).where(ownEvents(actor, facts)).limit(1)
-    return {
-      hasOwnEvents: own.length > 0,
-      canAdminister: access.can({ action: "event.administer" }),
-      creatableOfficialTypes: OFFICIAL_EVENT_TYPES.filter((type) => official[type].length > 0),
-      canScheduleRehearsals: mayUseRehearsalSchedule(access, facts)
-    }
-  })
+export async function getEventManagementCapabilities(tx: Transaction, { access, actor, facts }: EventScope) {
+  const { official } = organiserChoices(access, facts)
+  const own = await tx.select({ id: event.id }).from(event).where(ownEvents(actor, facts)).limit(1)
+  return {
+    hasOwnEvents: own.length > 0,
+    canAdminister: access.can({ action: "event.administer" }),
+    creatableOfficialTypes: OFFICIAL_EVENT_TYPES.filter((type) => official[type].length > 0),
+    canScheduleRehearsals: mayUseRehearsalSchedule(access, facts)
+  }
 }
 
-/** Lock the Groups that grant schedule access before reading or writing Rehearsals. */
+/** Checks which Rehearsals the actor schedules, before reading or writing them. */
 export async function withRehearsalSchedulePermission<T>(
   { database, authorize }: EventsAccess,
   selection: { choirGroupId: string | undefined } | "all",
   work: (database: Database, scope: RehearsalScheduleScope) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
-    const initial = await getGroupAuthorizationFacts(tx, actor.userId)
-    const groupIds = selection === "all" ? boardGroupIds(initial) : rehearsalGroupIds(initial)
-    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds })
+    const { access, actor, facts } = await getEventScope(tx, authorize)
+    const groupIds = selection === "all" ? boardGroupIds(facts) : rehearsalGroupIds(facts)
     // A conductor's schedule uses the rehearsal grant even if they represent another Group elsewhere.
     const scheduleFacts = {
       ...facts,

@@ -3,7 +3,9 @@ import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-or
 import { user } from "@/core/db/schema/auth"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
-import { type EventsAccess, getEventManagementScope, managedThroughSchedule, ownEvents } from "../../access"
+import type { Transaction } from "@/core/db"
+import { type EventScope, managedThroughSchedule, ownEvents } from "../../access"
+import { afterCalendarCursor, type CalendarCursor, cursorDate, encodeCalendarCursor } from "../../calendar/cursor"
 
 export type EventListFilters = {
   /** Upcoming includes ongoing Events. */
@@ -14,85 +16,90 @@ export type EventListFilters = {
   scope?: "mine" | "responsible" | "all"
 }
 
-export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
+const PAGE_SIZE = 30
 
 /**
- * Filtered to manageable Events before loading. Upcoming soonest first, past most recent first.
+ * A page of the Events the actor may manage. Upcoming soonest first, past most recent first.
  * Groups come with the parts a client names them by, archived or not; clients order the Targets by
  * their own labels.
  */
 export async function listManagedEvents(
-  { database, authorize }: EventsAccess,
-  { now, scope = "mine", ...filters }: EventListFilters & { now: Date }
+  db: Transaction,
+  { access, actor, facts }: EventScope,
+  { now, scope = "mine", after, ...filters }: EventListFilters & { now: Date; after?: CalendarCursor | null }
 ) {
-  return database.transaction(async (db) => {
-    const { access, actor, facts } = await getEventManagementScope(db, authorize)
-    if (scope === "all") access.requirePermission({ action: "event.administer" })
-    const mine = ownEvents(actor, facts)
-    const responsible = or(
-      mine,
-      managedThroughSchedule(db, access, facts),
-      actor.isAdmin ? ne(event.status, "Draft") : undefined
-    )
-    const visible = { mine, responsible, all: undefined }[scope]
+  if (scope === "all") access.requirePermission({ action: "event.administer" })
+  const mine = ownEvents(actor, facts)
+  const responsible = or(
+    mine,
+    managedThroughSchedule(db, access, facts),
+    actor.isAdmin ? ne(event.status, "Draft") : undefined
+  )
+  const visible = { mine, responsible, all: undefined }[scope]
 
-    const upcoming = filters.when === "upcoming"
-    const rows = await db
-      .select({
-        id: event.id,
-        title: event.title,
-        type: event.type,
-        status: event.status,
-        startsAt: event.startsAt,
-        endsAt: event.endsAt,
-        allDay: event.allDay,
-        organiserGroupId: event.organiserGroupId,
-        organiserName: user.name,
-        audienceAll: event.audienceAll
-      })
-      .from(event)
-      .leftJoin(user, and(isNull(event.organiserGroupId), eq(user.id, event.createdBy)))
-      .where(
-        and(
-          visible,
-          upcoming ? gt(event.endsAt, now) : lte(event.endsAt, now),
-          filters.status ? eq(event.status, filters.status) : undefined,
-          filters.type ? eq(event.type, filters.type) : undefined
-        )
+  const upcoming = filters.when === "upcoming"
+  const found = await db
+    .select({
+      id: event.id,
+      title: event.title,
+      type: event.type,
+      status: event.status,
+      startsAt: event.startsAt,
+      cursorDate,
+      endsAt: event.endsAt,
+      allDay: event.allDay,
+      organiserGroupId: event.organiserGroupId,
+      organiserName: user.name,
+      audienceAll: event.audienceAll
+    })
+    .from(event)
+    .leftJoin(user, and(isNull(event.organiserGroupId), eq(user.id, event.createdBy)))
+    .where(
+      and(
+        visible,
+        upcoming ? gt(event.endsAt, now) : lte(event.endsAt, now),
+        filters.status ? eq(event.status, filters.status) : undefined,
+        filters.type ? eq(event.type, filters.type) : undefined,
+        after ? afterCalendarCursor(upcoming ? "upcoming" : "recent", after) : undefined
       )
-      .orderBy(upcoming ? asc(event.startsAt) : desc(event.startsAt), asc(event.title))
-      .for("share", { of: event })
+    )
+    .orderBy(upcoming ? asc(event.startsAt) : desc(event.startsAt), asc(event.title), asc(event.id))
+    .limit(PAGE_SIZE + 1)
+  const rows = found.slice(0, PAGE_SIZE)
+  const last = rows.at(-1)
 
-    const targets =
-      rows.length === 0
-        ? []
-        : await db
-            .select({
-              eventId: eventTarget.eventId,
-              ...eventTargetColumns
-            })
-            .from(eventTarget)
-            .where(
-              inArray(
-                eventTarget.eventId,
-                rows.map(({ id }) => id)
-              )
+  const targets =
+    rows.length === 0
+      ? []
+      : await db
+          .select({
+            eventId: eventTarget.eventId,
+            ...eventTargetColumns
+          })
+          .from(eventTarget)
+          .where(
+            inArray(
+              eventTarget.eventId,
+              rows.map(({ id }) => id)
             )
-            .orderBy(asc(eventTarget.id))
+          )
+          .orderBy(asc(eventTarget.id))
 
-    const groupIds = [...rows.map(({ organiserGroupId }) => organiserGroupId), ...targets.map(({ groupId }) => groupId)]
-    const labels = await listGroupLabelParts(db, [...new Set(groupIds.filter((id): id is string => id !== null))])
-    const labelOf = (groupId: string | null) => (groupId ? (labels.get(groupId) ?? null) : null)
+  const groupIds = [...rows.map(({ organiserGroupId }) => organiserGroupId), ...targets.map(({ groupId }) => groupId)]
+  const labels = await listGroupLabelParts(db, [...new Set(groupIds.filter((id): id is string => id !== null))])
+  const labelOf = (groupId: string | null) => (groupId ? (labels.get(groupId) ?? null) : null)
 
-    return rows.map(({ organiserGroupId, ...row }) => ({
-      ...row,
-      organiserGroup: labelOf(organiserGroupId),
-      targets: targets
-        .filter(({ eventId }) => eventId === row.id)
-        .map(({ eventId: _eventId, groupId, ...target }) => ({
-          ...target,
-          group: labelOf(groupId)
-        }))
-    }))
-  })
+  const items = rows.map(({ organiserGroupId, cursorDate: _cursorDate, ...row }) => ({
+    ...row,
+    organiserGroup: labelOf(organiserGroupId),
+    targets: targets
+      .filter(({ eventId }) => eventId === row.id)
+      .map(({ eventId: _eventId, groupId, ...target }) => ({
+        ...target,
+        group: labelOf(groupId)
+      }))
+  }))
+  const nextCursor =
+    last && found.length > rows.length ? encodeCalendarCursor({ ...last, startsAt: last.cursorDate }) : null
+  return { items, nextCursor }
 }

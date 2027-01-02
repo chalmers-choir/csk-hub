@@ -999,6 +999,7 @@ export type VisibleReferences = {
 
 export type ManagedEvents = {
     items: Array<ManagedEvent>;
+    nextCursor: string | null;
     permissions: EventManagementCapabilities;
 };
 
@@ -5124,6 +5125,7 @@ export type ListManagedEventsData = {
         when?: 'upcoming' | 'past';
         status?: 'Draft' | 'Published' | 'Cancelled';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        cursor?: string;
         /**
          * Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin.
          */

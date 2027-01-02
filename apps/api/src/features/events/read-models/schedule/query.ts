@@ -97,7 +97,6 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
       )
       .orderBy(upcoming ? asc(event.startsAt) : desc(event.startsAt), asc(event.title))
       .limit(LIST_LIMIT)
-      .for("share", { of: event })
 
     const visible = rows.filter((row) =>
       access.can({

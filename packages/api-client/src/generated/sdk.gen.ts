@@ -507,7 +507,7 @@ export const resolveReferences = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * The caller’s own managed Events, or every Event for an Admin requesting all.
+ * The caller’s own managed Events, or every Event for an Admin requesting all, in pages.
  */
 export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
 
