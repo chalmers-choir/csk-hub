@@ -1,18 +1,26 @@
-import { messageParts } from "@csk-hub/shared/features/references"
-import type { Candidate } from "@/features/references"
+import { internalPage, messageParts } from "@csk-hub/shared/features/references"
+import { referenceKey, shortReferenceTitle, type Candidate } from "@/features/references"
 
 /** Textarea offsets count display characters. Editing inside a name turns it back into ordinary text. */
-export function mentionText(value: string, participants: Candidate[]) {
+export function mentionText(
+  value: string,
+  participants: Candidate[],
+  pageTitles: ReadonlyMap<string, string> = new Map(),
+  origin = ""
+) {
   const mentions: { start: number; end: number; token: string }[] = []
   let display = ""
   for (const part of messageParts(value)) {
     const member = part.member && participants.find(({ id }) => id === part.member)
-    if (!member) {
+    const page = part.href && internalPage(part.href, origin)
+    const title = page && pageTitles.get(referenceKey(page))
+    const label = member ? `@${member.name}` : title ? shortReferenceTitle(title) : null
+    if (!label) {
       display += part.text
       continue
     }
     const start = display.length
-    display += `@${member.name}`
+    display += label
     mentions.push({ start, end: display.length, token: part.text })
   }
   function slice(from: number, to: number) {

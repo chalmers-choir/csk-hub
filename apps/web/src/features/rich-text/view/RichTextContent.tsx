@@ -1,4 +1,4 @@
-import { MemberMention, Reference } from "@/features/references"
+import { MemberMention, Reference, PageReferenceLabel, nodeReference } from "@/features/references"
 import { internalMember, internalPage, mentionedMember, messageParts } from "@csk-hub/shared/features/references"
 import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import {
@@ -145,7 +145,11 @@ const markMapping = {
     const href = safeLinkHref(mark.attrs?.href)
     // Drop the unsafe destination, keep the words it was wrapped around.
     if (!href) return <Fragment>{children}</Fragment>
-    return <Reference href={href}>{children}</Reference>
+    return (
+      <Reference href={href} showTitle={!!nodeReference(node, globalThis.location?.origin ?? "")}>
+        {children}
+      </Reference>
+    )
   }
 } satisfies RenderOptions["markMapping"]
 
@@ -178,7 +182,13 @@ const renderDocumentWithoutLinks = renderJSONContentToReactElement({
     ...markMapping,
     link: ({ node, children }) => {
       const member = mentionedMember(node)
-      return member ? <MemberMention id={member} plain /> : <Fragment>{children}</Fragment>
+      if (member) return <MemberMention id={member} plain />
+      const page = nodeReference(node, globalThis.location?.origin ?? "")
+      return page && page.kind !== "members" ? (
+        <PageReferenceLabel page={{ kind: page.kind, id: page.id }} />
+      ) : (
+        <Fragment>{children}</Fragment>
+      )
     }
   },
   ...unhandled,

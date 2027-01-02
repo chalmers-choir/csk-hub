@@ -1,4 +1,5 @@
-export { MemberMention, MessageText, Reference } from "./Reference"
-export { mentionLabel, useMemberNames } from "./queries"
+export { MemberMention, MessageText, Reference, PageReferenceLabel } from "./Reference"
+export { mentionLabel, useMemberNames, useReferenceNames } from "./queries"
+export { documentReferences, nodeReference, referenceKey, shortReferenceTitle, type ReferenceTarget } from "./labels"
 export { ReferencePicker, type Candidate } from "./MentionPicker"
 export { referenceInput, referenceHref, type ReferenceInput } from "./reference-input"

@@ -3,7 +3,12 @@ import { mentionLink } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { postPreview } from "./post-preview"
 
-const preview = (document: RichTextDocument) => postPreview(document, (id) => `@name of ${id}`)
+const preview = (document: RichTextDocument) =>
+  postPreview(
+    document,
+    (id) => `@name of ${id}`,
+    ({ kind }) => (kind === "events" ? "Concert" : "News")
+  )
 
 test("a preview names the mentioned member, never their ID or a bare @", () => {
   const mention = { type: "text", text: "@", marks: [{ type: "link", attrs: { href: mentionLink("ada") } }] }
@@ -38,4 +43,14 @@ test("long previews are bounded without splitting emoji", () => {
   expect(
     preview({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "😀".repeat(500) }] }] })
   ).toBe(`${"😀".repeat(450)}…`)
+})
+
+test("post previews show the resolved page title and keep an authored link label", () => {
+  const href = `/events/${crypto.randomUUID()}`
+  const content = [
+    { type: "text", text: href, marks: [{ type: "link", attrs: { href } }] },
+    { type: "text", text: " and " },
+    { type: "text", text: "details", marks: [{ type: "link", attrs: { href } }] }
+  ]
+  expect(preview({ type: "doc", content: [{ type: "paragraph", content }] })).toBe("Concert and details")
 })

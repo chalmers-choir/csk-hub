@@ -181,3 +181,13 @@
 .ProseMirror [data-mention]::after {
   content: attr(data-mention);
 }
+
+/* Keep the canonical URL in the document without making its UUID the visible label. */
+.ProseMirror [data-reference-title] {
+  font-size: 0;
+}
+
+.ProseMirror [data-reference-title]::after {
+  content: attr(data-reference-title);
+  font-size: 1rem;
+}

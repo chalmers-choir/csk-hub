@@ -1,5 +1,10 @@
-import { documentMentions } from "@csk-hub/shared/features/references"
-import { referenceInput, type ReferenceInput } from "@/features/references"
+import {
+  documentReferences,
+  referenceInput,
+  referenceKey,
+  type ReferenceInput,
+  type ReferenceTarget
+} from "@/features/references"
 import { EditorPicker, EditorLabels } from "./EditorMentions"
 import type { Editor } from "@tiptap/core"
 import type { DocumentSchema, RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
@@ -60,7 +65,18 @@ function EditorSurface({
   const editorId = useId()
 
   const [query, setQuery] = useState<ReferenceInput>()
-  const [ids, setIds] = useState(() => [...documentMentions(defaultValue)])
+  const origin = globalThis.location?.origin ?? ""
+  const [targets, setTargets] = useState(() => documentReferences(defaultValue, origin))
+  const [picked, setPicked] = useState<{ scope: string | null | undefined; names: Map<string, string> }>({
+    scope: undefined,
+    names: new Map()
+  })
+  function onPicked(target: ReferenceTarget, name: string, scope: string | null | undefined) {
+    setPicked((previous) => ({
+      scope,
+      names: new Map(previous.scope === scope ? previous.names : []).set(referenceKey(target), name)
+    }))
+  }
   function changed({ editor }: { editor: Editor }) {
     const { empty, $from } = editor.state.selection
     const before = $from.parent.textBetween(0, $from.parentOffset)
@@ -91,9 +107,12 @@ function EditorSurface({
     // rerender the editor and its toolbar on every keystroke for nothing.
     onUpdate: ({ editor: current }) => {
       const document = current.getJSON()
-      const mentions = [...documentMentions(document)]
-      setIds((previous) =>
-        previous.length === mentions.length && previous.every((id, i) => id === mentions[i]) ? previous : mentions
+      const references = documentReferences(document, origin)
+      setTargets((previous) =>
+        previous.length === references.length &&
+        previous.every((target, i) => referenceKey(target) === referenceKey(references[i]))
+          ? previous
+          : references
       )
       const written = field.current
       if (written) written.value = JSON.stringify(document)
@@ -111,9 +130,9 @@ function EditorSurface({
       {editor ? <RichTextToolbar editor={editor} schema={schema} controls={editorId} /> : null}
       <RichTextProse className={cn(FRAME, !editor && "min-h-56 rounded-t-none px-3 py-2")}>
         <EditorContent editor={editor} />
-        {editor && ids.length > 0 ? <EditorLabels editor={editor} ids={ids} /> : null}
+        {editor && targets.length > 0 ? <EditorLabels editor={editor} targets={targets} picked={picked} /> : null}
         {editor && query !== undefined ? (
-          <EditorPicker editor={editor} input={query} onClose={() => setQuery(undefined)} />
+          <EditorPicker editor={editor} input={query} onPicked={onPicked} onClose={() => setQuery(undefined)} />
         ) : null}
       </RichTextProse>
     </>

@@ -2,6 +2,7 @@ import { resolveReferences, type VisibleReferences } from "@csk-hub/api-client"
 import { type QueryClient, queryOptions, useQueries } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 import { sessionScope, useSession } from "@/core/auth/session"
+import { referenceKey, type ReferenceTarget } from "./labels"
 
 type Kind = keyof VisibleReferences
 type Batch = { scope: string; ids: Record<Kind, string[]>; result: Promise<VisibleReferences> }
@@ -38,15 +39,27 @@ export function referenceQuery<K extends Kind>(scope: string | null | undefined,
   })
 }
 
-/** Each member's current name: null when they have none to show, and nothing until it has loaded. */
-export function useMemberNames(ids: string[]) {
+/** Resolved names/titles have the same session and permission boundary as cards. */
+export function useReferenceNames(targets: ReferenceTarget[]) {
   const scope = sessionScope(useSession())
-  const results = useQueries({ queries: ids.map((id) => referenceQuery(scope, "members", id)) })
+  const results = useQueries({ queries: targets.map(({ kind, id }) => referenceQuery(scope, kind, id)) })
   const names = new Map<string, string | null>()
   results.forEach(({ data, isPending, isError }, index) => {
-    if (!isPending) names.set(ids[index], isError ? null : (data?.name ?? null))
+    if (!isPending)
+      names.set(referenceKey(targets[index]), isError || !data ? null : "name" in data ? data.name : data.title)
   })
   return names
+}
+
+/** Each member's current name: null when they have none to show, and nothing until it has loaded. */
+export function useMemberNames(ids: string[]) {
+  const names = useReferenceNames(ids.map((id) => ({ kind: "members", id })))
+  const members = new Map<string, string | null>()
+  for (const id of ids) {
+    const name = names.get(referenceKey({ kind: "members", id }))
+    if (name !== undefined) members.set(id, name)
+  }
+  return members
 }
 
 /** How a mention reads wherever it isn't a link. */

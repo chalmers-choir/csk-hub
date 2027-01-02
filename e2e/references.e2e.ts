@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test"
-import { signIn, sql } from "./support"
+import { holdBack, signIn, sql } from "./support"
 import { test } from "./user-fixtures"
 
 /** A Group of its own, so that what a journey publishes stays out of everyone else's News and calendar. */
@@ -36,6 +36,8 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await page.getByLabel("Title").fill(title)
   const body = page.getByRole("textbox", { name: "Post", exact: true })
   await body.click()
+  // The picker has the labels already. Neither selection should wait for the reference resolver.
+  const resume = await holdBack(page, "/api/v1/references/resolve")
   await page.keyboard.type(`@${tenor.name}`)
   await expect(page.getByRole("option", { name: new RegExp(tenor.username) })).toBeVisible()
   await page.keyboard.press("Enter")
@@ -45,6 +47,8 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await page.keyboard.type(`/events/${eventTitle}`)
   await expect(page.getByRole("option", { name: new RegExp(eventTitle) })).toBeVisible()
   await page.keyboard.press("Enter")
+  await expect(body.locator("[data-reference-title]")).toHaveAttribute("data-reference-title", eventTitle)
+  resume()
   await page.getByRole("button", { name: "Save draft" }).click()
   await expect(
     page
@@ -59,6 +63,8 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await page.goto("/news")
   const feedCard = page.getByRole("link", { name: new RegExp(title) })
   await expect(feedCard).toContainText(`@${tenor.name} has the details.`)
+  await expect(feedCard).toContainText(eventTitle)
+  await expect(feedCard).not.toContainText(eventId)
   await feedCard.click()
   await expect(page.getByRole("link", { name: `@${tenor.name}` })).toHaveAttribute("href", `/members/${tenor.id}`)
   const card = page.getByRole("link", { name: new RegExp(eventTitle) })
@@ -116,7 +122,7 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   await message.fill(`See /events/${eventTitle}`)
   await expect(dialog.getByRole("option", { name: new RegExp(eventTitle) })).toBeVisible()
   await message.press("Enter")
-  await expect(message).toHaveValue(`See ${origin}/events/${eventId} `)
+  await expect(message).toHaveValue(`See ${eventTitle} `)
   const profile = `${origin}/members/${tenor.id}`
   await message.fill(`See ${origin}/events/${eventId} and ${hidden} and ${missing} and ${external} and ${profile}`)
   await dialog.getByRole("button", { name: "Send message" }).click()
@@ -135,7 +141,7 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   await expect(card).toContainText("Cancelled")
 
   await page.goto("/messages")
-  await expect(page.getByText("See [Event] and [Post] and [Post] and")).toBeVisible()
+  await expect(page.getByText(`See ${eventTitle} and [Post] and [Post] and`, { exact: false })).toBeVisible()
 })
 
 test("an Event description links only readable published Posts and stores no title", async ({ page, users }) => {
@@ -171,6 +177,7 @@ test("an Event description links only readable published Posts and stores no tit
   await expect(picker.getByRole("option")).toHaveCount(1)
   await expect(picker.getByRole("option")).toContainText(name)
   await page.keyboard.press("Enter")
+  await expect(description.locator("[data-reference-title]")).toHaveAttribute("data-reference-title", name)
   const document = page.locator('input[type="hidden"][name="description"]')
   await expect(document).toHaveValue(new RegExp(`/news/${rows[0].id}`))
   await expect(document).not.toHaveValue(new RegExp(name))

@@ -1,5 +1,10 @@
-import { documentMentions } from "@csk-hub/shared/features/references"
-import { mentionLabel, useMemberNames } from "@/features/references"
+import {
+  documentReferences,
+  mentionLabel,
+  referenceKey,
+  shortReferenceTitle,
+  useReferenceNames
+} from "@/features/references"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -12,7 +17,8 @@ import type { NewsFeedItem } from "./queries"
 export function NewsCard({ entry }: { entry: NewsFeedItem }) {
   const t = useTranslations("Posts")
   const namedTargets = useNamedTargets()
-  const names = useMemberNames([...documentMentions(entry.body)])
+  const origin = globalThis.location?.origin ?? ""
+  const names = useReferenceNames(documentReferences(entry.body, origin))
   const tReferences = useTranslations("References")
 
   return (
@@ -24,7 +30,16 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
         <CardHeader className="gap-1">
           <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
             <PostByline {...entry} editedAt={null} />
-            <PostAudience {...entry} className="ml-auto max-w-full justify-end" targets={namedTargets(entry.targets)} />
+            <PostAudience
+              audienceAll={entry.audienceAll}
+              audienceMembership={
+                entry.audienceMembership.passive || entry.audienceMembership.former
+                  ? entry.audienceMembership
+                  : undefined
+              }
+              className="ml-auto max-w-full justify-end"
+              targets={namedTargets(entry.targets)}
+            />
           </div>
           <CardTitle
             className={cn(
@@ -45,7 +60,15 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <p className="line-clamp-4 text-sm leading-relaxed break-words">
-            {postPreview(entry.body, (id) => mentionLabel(names.get(id), tReferences("unknown")))}
+            {postPreview(
+              entry.body,
+              (id) => mentionLabel(names.get(referenceKey({ kind: "members", id })), tReferences("unknown")),
+              (target) => {
+                const name = names.get(referenceKey(target))
+                return name ? shortReferenceTitle(name) : tReferences(target.kind)
+              },
+              origin
+            )}
           </p>
         </CardContent>
       </Card>

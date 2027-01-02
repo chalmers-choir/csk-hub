@@ -6,6 +6,8 @@ import {
   ReferencePicker,
   referenceInput,
   referenceHref,
+  referenceKey,
+  shortReferenceTitle,
   type Candidate,
   type ReferenceInput
 } from "@/features/references"
@@ -23,12 +25,15 @@ export function MessageField({
   onChange: (text: string) => void
 }) {
   const [cursor, setCursor] = useState<{ anchor: HTMLTextAreaElement; end: number; input: ReferenceInput }>()
-  const { display, slice, edit } = mentionText(value, participants)
+  const [pageTitles, setPageTitles] = useState(() => new Map<string, string>())
+  if (!value && pageTitles.size) setPageTitles(new Map())
+  const origin = globalThis.location?.origin ?? ""
+  const { display, slice, edit } = mentionText(value, participants, pageTitles, origin)
   function track(anchor: HTMLTextAreaElement, model = value) {
     const end = anchor.selectionEnd
     const input = referenceInput(anchor.value.slice(0, end))
     const start = end - (input?.length ?? 0)
-    const current = mentionText(model, participants)
+    const current = mentionText(model, participants, pageTitles, origin)
     // A displayed mention is already a token; moving the caret to it should not open the picker.
     setCursor(
       input && anchor.selectionStart === end && current.slice(start, end) === current.display.slice(start, end)
@@ -64,10 +69,14 @@ export function MessageField({
             if (next.length > MAX_MESSAGE_BODY_LENGTH) return
             // The caret can only move once the name is in the field, and must move before anything more is typed.
             flushSync(() => {
+              if (cursor.input.kind !== "members") {
+                setPageTitles(new Map(pageTitles).set(referenceKey({ kind: cursor.input.kind, id }), name))
+              }
               onChange(next)
               setCursor(undefined)
             })
-            const offset = start + (cursor.input.kind === "members" ? name.length + 1 : insertion.length) + 1
+            const offset =
+              start + (cursor.input.kind === "members" ? name.length + 1 : shortReferenceTitle(name).length) + 1
             cursor.anchor.focus()
             cursor.anchor.setSelectionRange(offset, offset)
           }}

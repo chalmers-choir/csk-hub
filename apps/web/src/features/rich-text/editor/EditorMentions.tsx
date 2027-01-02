@@ -1,20 +1,33 @@
-import { mentionLink, mentionedMember } from "@csk-hub/shared/features/references"
+import { mentionLink } from "@csk-hub/shared/features/references"
 import type { Editor } from "@tiptap/core"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
-import { useEffect } from "react"
+import { useLayoutEffect } from "react"
+import { sessionScope, useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
-import { ReferencePicker, referenceHref, useMemberNames, type ReferenceInput } from "@/features/references"
+import {
+  ReferencePicker,
+  referenceHref,
+  useReferenceNames,
+  nodeReference,
+  referenceKey,
+  shortReferenceTitle,
+  type ReferenceInput,
+  type ReferenceTarget
+} from "@/features/references"
 
 export function EditorPicker({
   editor,
   input,
-  onClose
+  onClose,
+  onPicked
 }: {
   editor: Editor
   input: ReferenceInput
   onClose: () => void
+  onPicked: (target: ReferenceTarget, name: string, scope: string | null | undefined) => void
 }) {
+  const scope = sessionScope(useSession())
   const { from } = editor.state.selection
   const { left, bottom, top } = editor.view.coordsAtPos(from)
   const viewport = window.visualViewport
@@ -30,7 +43,8 @@ export function EditorPicker({
         bottom: above ? window.innerHeight - top : "auto"
       }}
       onClose={onClose}
-      onSelect={({ id }) => {
+      onSelect={({ id, name }) => {
+        onPicked({ kind: input.kind, id }, name, scope)
         const href = input.kind === "members" ? mentionLink(id) : referenceHref(input.kind, id)
         editor
           .chain()
@@ -47,13 +61,22 @@ export function EditorPicker({
   )
 }
 
-const key = new PluginKey("mention-labels")
+const key = new PluginKey("reference-labels")
 
-/** Names belong only to the editor view. Copying or saving its document keeps just the profile link. */
-export function EditorLabels({ editor, ids }: { editor: Editor; ids: string[] }) {
-  const names = useMemberNames(ids)
+/** Picker labels are view-only, used until the permission-filtered lookup returns. */
+export function EditorLabels({
+  editor,
+  targets,
+  picked
+}: {
+  editor: Editor
+  targets: ReferenceTarget[]
+  picked: { scope: string | null | undefined; names: ReadonlyMap<string, string> }
+}) {
+  const names = useReferenceNames(targets)
+  const scope = sessionScope(useSession())
   const t = useTranslations("References")
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (editor.isDestroyed) return
     editor.registerPlugin(
       new Plugin({
@@ -62,10 +85,27 @@ export function EditorLabels({ editor, ids }: { editor: Editor; ids: string[] })
           decorations({ doc }) {
             const labels: Decoration[] = []
             doc.descendants((node, pos) => {
-              const id = mentionedMember(node.toJSON())
-              if (!id || !names.has(id)) return
-              const name = names.get(id) ?? t("unknown")
-              labels.push(Decoration.inline(pos, pos + node.nodeSize, { "data-mention": name }))
+              if (!node.isText) return
+              const target = nodeReference(node.toJSON(), window.location.origin)
+              if (!target) return
+              const key = referenceKey(target)
+              const name = names.has(key)
+                ? names.get(key)
+                : scope && picked.scope === scope
+                  ? picked.names.get(key)
+                  : undefined
+              if (target.kind === "members") {
+                if (name !== undefined) {
+                  labels.push(Decoration.inline(pos, pos + node.nodeSize, { "data-mention": name ?? t("unknown") }))
+                }
+              } else {
+                labels.push(
+                  Decoration.inline(pos, pos + node.nodeSize, {
+                    "data-reference-title": name ? shortReferenceTitle(name) : t(target.kind),
+                    ...(name ? { title: name } : {})
+                  })
+                )
+              }
             })
             return DecorationSet.create(doc, labels)
           }
@@ -75,6 +115,6 @@ export function EditorLabels({ editor, ids }: { editor: Editor; ids: string[] })
     return () => {
       if (!editor.isDestroyed) editor.unregisterPlugin(key)
     }
-  }, [editor, names, t])
+  }, [editor, names, picked, scope, t])
   return null
 }
