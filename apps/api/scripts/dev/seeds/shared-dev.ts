@@ -1,4 +1,10 @@
 #!/usr/bin/env bun
+import { storage } from "@chalmers-choir/storage"
+import { runtimeSchema } from "@/core/config/env"
+import { createStorage } from "@/core/config/storage"
+import { createFileStorage } from "@/core/storage"
+import { DEMO_ACCOUNTS } from "./accounts"
+import { seedDemoAvatars } from "./avatars"
 import { createDb } from "@/core/db/client"
 import { parseBookieServiceClient } from "./bookie-service-client"
 import { seedDemo } from "./demo"
@@ -41,6 +47,22 @@ try {
     bookieServiceClient,
     portfolioServiceClients
   })
+  // Storage writes have their own transactions; only a fresh demo gets sample portraits.
+  if (accounts.created === DEMO_ACCOUNTS.length) {
+    const { runtime, APP_ORIGIN } = runtimeSchema.parse(process.env)
+    // The DEV reset already uses this private Garage address for its bucket reset.
+    const internal = process.env.S3_ENDPOINT === "http://csk-dev-garage:3900"
+    if (
+      internal &&
+      (runtime.environment !== "development" ||
+        process.env.S3_BUCKET !== "csk-hub" ||
+        process.env.S3_REGION !== "garage")
+    ) {
+      throw new Error("Unexpected shared DEV storage settings")
+    }
+    const objects = internal ? storage(process.env) : createStorage(runtime)
+    await seedDemoAvatars(database, createFileStorage(database, objects), APP_ORIGIN)
+  }
   console.log(
     `Demo data is ready. Added ${accounts.created} accounts, ${users.created} singers and ${clients.created} clients.`
   )

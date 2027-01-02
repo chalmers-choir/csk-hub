@@ -26,6 +26,7 @@ import { runSeed } from "./run"
 import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
 import { seedUsers } from "./users"
 import { seedSignInHistory } from "./sign-in-history"
+import { seedDemoPreferencesAndLog } from "./preferences-and-log"
 
 type SharedDemo = {
   password: string
@@ -71,6 +72,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       await giveAccountsTheirHistory(tx)
       await seedArchivedCommittees(tx)
     }
+    if (accounts.created === DEMO_ACCOUNTS.length) await seedDemoPreferencesAndLog(tx)
     const posts = await seedPosts(tx)
     const events = await seedEvents(tx)
     const groupPosts = await seedGroupPosts(tx)

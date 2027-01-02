@@ -61,9 +61,9 @@ The API logs which optional features are on when it starts.
 - **Organisation:** every Position and committee this year, with the Boards and committees of the two
   years before.
 - **Posts:** some to everyone and some to a Choir, Section, Voice or committee, with Drafts, an edited
-  Post and a Recalled Group Post.
+  Post, a Recalled Group Post, a CSK pin and choir-specific pins. A notice for basses is visible to all current members.
 - **Events:** four weeks back, with answers and Attendance, and about nine weeks ahead. The demo accounts
-  haven't answered the coming ones.
+  haven't answered the coming ones. _Alumnikväll_ targets Arvika but is visible to current CSK members.
 - **Registrations:** parties and weekends with questions and answers. Sign in as `sexmasteriet@example.com`
   to manage those with limited places:
   - _Åttiotalssittning_ is full. `webmasteriet` has a place and `medlem` waits third in line.
@@ -71,8 +71,9 @@ The API logs which optional features are on when it starts.
   - _Spelkväll_ has places left and no deadline.
   - _Kubbturnering_ is Cancelled and keeps its roster.
   - _Bastukalas_ starts from what you last wrote about food: sign up as `medlem`.
-- **Messages:** Direct and Group Conversations between the demo accounts, some unread.
-- **References:** member mentions and links to related Posts and Events, in each of the three content areas.
+- **Messages:** Direct and Group Conversations with unread positions, replies, emoji reactions and a read-receipt opt-out (`sexmasteriet`). _Turné – reseplanering_ has 57 messages for testing older-message pagination.
+- **References:** member mentions and links to related Posts and Events, in all three content areas. The conversation between `konsertmastare` and `medlem` mentions a nonparticipant and links to a restricted committee Post; _Luciatåg – repertoar_ links to a section rehearsal. The reader's permissions determine what resolves.
+- **Admin:** historical fictional association and appointment audit entries. Shared dev also has managed illustrated profile pictures for a few fictional members; the others have initials.
 
 Recent events expose the attendance workflow; historical
 attendance remains accessible from their event pages.

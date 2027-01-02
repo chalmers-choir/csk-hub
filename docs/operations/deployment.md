@@ -43,7 +43,7 @@ Editing a comment or pushing a commit does not deploy. Deploy only code you trus
 ### Demo data on shared dev
 
 Shared dev has the same [demo data](../getting-started.md#demo-data) as a local database, except that only
-the five named accounts can sign in. Their password is in csk-infra's `secrets/dev/`. csk-infra decides
+the five named accounts can sign in, and a fresh seed adds a few fictional profile illustrations to its private Garage bucket. Their password is in csk-infra's `secrets/dev/`. csk-infra decides
 [when the data is reset](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md), and then runs
 `bun run db:seed:demo` in the `migrate` container with these settings:
 
