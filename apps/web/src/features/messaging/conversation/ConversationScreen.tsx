@@ -45,6 +45,8 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
   const t = useTranslations("Messages")
   const pending = usePendingMessages(conversation)
+  const [newSend, setNewSend] = useState<string>()
+  const consumeArrival = (key: string) => setNewSend((current) => (current === key ? undefined : current))
   const timeline = [...conversation.messages, ...pending]
   const layout = getMessageLayout(timeline, createMessageCalendarDayKey(timeZone))
   const [reply, setReply] = useState<number>()
@@ -153,7 +155,13 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                   <Fragment key={item.idempotencyKey}>
                     {position > 0 ? <TimelineBreak item={item} layout={layout[position]} /> : null}
                     <MessageScrollerItem messageId={item.idempotencyKey} className="pt-0.5">
-                      <PendingMessageBubble message={item} conversationId={conversationId} onJump={jumpTo} />
+                      <PendingMessageBubble
+                        message={item}
+                        conversationId={conversationId}
+                        onJump={jumpTo}
+                        animateArrival={item.idempotencyKey === newSend}
+                        consumeArrival={() => consumeArrival(item.idempotencyKey)}
+                      />
                     </MessageScrollerItem>
                   </Fragment>
                 )
@@ -184,6 +192,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             otherMemberName={conversation.kind === "direct" ? conversation.otherMemberName : null}
             clearReply={() => setReply(undefined)}
             fieldRef={composer}
+            onLocalSend={setNewSend}
           />
         </div>
       </MessageScrollerProvider>

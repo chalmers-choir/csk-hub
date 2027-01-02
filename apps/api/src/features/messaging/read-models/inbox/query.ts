@@ -42,6 +42,7 @@ export async function listDirectConversations(context: MessagingContext) {
       conversationId: conversationReadState.conversationId,
       otherMemberId: otherMember.id,
       otherMemberName: otherMember.name,
+      otherMemberImage: otherMember.image,
       otherMemberBanned: otherMember.banned,
       latestMessageSequence: latestMessage.sequence,
       latestMessageText: latestMessage.text,
@@ -126,6 +127,7 @@ async function listGroupConversations(context: MessagingContext) {
     sentAt: new Date(row.sentAt),
     unreadCount: Number(row.unreadCount),
     otherMemberProfileId: null,
+    otherMemberImage: null,
     canSend: row.leftAt === null
   }))
 }

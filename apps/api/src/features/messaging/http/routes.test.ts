@@ -237,6 +237,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
         id: conversationId,
         otherMemberName: "Sender Siv",
         otherMemberProfileId: sender.member.id,
+        otherMemberImage: null,
         preview: "Rehearsal at seven",
         sentAt: expect.any(String),
         unreadCount: 1,
@@ -427,6 +428,26 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(malformedSend.response?.status).toBe(404)
     expect(malformedSend.error).toEqual({ code: "CONVERSATION_NOT_FOUND" })
     expect((await listConversations({ client: h.client() })).response?.status).toBe(401)
+  })
+
+  test("the inbox returns the direct counterpart's managed avatar without a separate request", async () => {
+    const { sender, recipient, conversationId } = await direct()
+    const image = avatarUrl("https://hub.test", sender.member.id, crypto.randomUUID())
+    const inbox = async () =>
+      (await listConversations({ client: recipient.client })).data?.items.find(({ id }) => id === conversationId)
+    await t.db.update(user).set({ image }).where(eq(user.id, sender.member.id))
+    expect((await inbox())?.otherMemberImage).toBe(image)
+    const outsider = await signedIn()
+    expect((await listConversations({ client: outsider.client })).data?.items).toEqual([])
+    await t.db
+      .update(user)
+      .set({ image: avatarUrl("https://hub.test", recipient.member.id, crypto.randomUUID()) })
+      .where(eq(user.id, sender.member.id))
+    expect((await inbox())?.otherMemberImage).toBeNull()
+    await t.db.update(user).set({ image }).where(eq(user.id, sender.member.id))
+    await h.setAccount(sender.member.id, { banned: true })
+    expect((await inbox())?.otherMemberImage).toBeNull()
+    expect((await inbox())?.otherMemberProfileId).toBeNull()
   })
 
   test("keeps history up to departure readable but closed to a member who left a Group", async () => {

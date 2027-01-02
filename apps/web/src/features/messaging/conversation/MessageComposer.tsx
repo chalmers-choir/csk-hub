@@ -21,7 +21,8 @@ export function MessageComposer({
   reply,
   otherMemberName,
   clearReply,
-  fieldRef
+  fieldRef,
+  onLocalSend
 }: {
   conversationId: string
   readOnly: boolean
@@ -29,6 +30,7 @@ export function MessageComposer({
   otherMemberName: string | null
   clearReply: () => void
   fieldRef: Ref<MessageFieldHandle>
+  onLocalSend: (idempotencyKey: string) => void
 }) {
   const t = useTranslations("Messages")
 
@@ -47,8 +49,10 @@ export function MessageComposer({
       const body = validateMessageBody(value.text)
       setTooLong(!body.success && body.error === "message-too-long")
       if (!body.success) return
+      const idempotencyKey = createMessageIdempotencyKey()
+      onLocalSend(idempotencyKey)
       send.mutate({
-        idempotencyKey: createMessageIdempotencyKey(),
+        idempotencyKey,
         text: body.data,
         replyToSequence: reply?.sequence
       })

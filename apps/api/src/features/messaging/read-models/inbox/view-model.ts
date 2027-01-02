@@ -1,9 +1,11 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { canReceiveDirectMessages } from "../../model/direct-conversation"
 
 export type InboxConversationRow = {
   conversationId: string
   otherMemberId: string | null
   otherMemberName: string | null
+  otherMemberImage: string | null
   otherMemberBanned: boolean | null
   latestMessageText: string
   latestMessageSentAt: Date
@@ -15,6 +17,7 @@ export type InboxConversation = {
   id: string
   otherMemberProfileId: string | null
   otherMemberName: string | null
+  otherMemberImage: string | null
   preview: string
   sentAt: Date
   unreadCount: number
@@ -28,6 +31,10 @@ export function toInboxConversations(rows: readonly InboxConversationRow[]): Inb
       id: row.conversationId,
       otherMemberProfileId: row.otherMemberBanned ? null : row.otherMemberId,
       otherMemberName: row.otherMemberName,
+      otherMemberImage:
+        !row.otherMemberBanned && row.otherMemberId && avatarFileId(row.otherMemberImage, row.otherMemberId)
+          ? row.otherMemberImage
+          : null,
       preview: row.latestMessageText,
       sentAt: row.latestMessageSentAt,
       unreadCount: Number(row.unreadCount),

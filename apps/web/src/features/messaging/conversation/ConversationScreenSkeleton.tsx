@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { conversationFromInbox } from "../queries"
@@ -21,7 +22,11 @@ export function ConversationScreenSkeleton({ conversationId }: { conversationId?
             "min-w-0 font-heading font-semibold max-md:col-start-2 max-md:max-w-full max-md:justify-self-center max-md:text-xs md:text-lg"
           )}
         >
-          {known?.kind === "group" ? null : <Skeleton className="size-6 shrink-0 rounded-full" />}
+          {known?.kind === "group" ? null : known ? (
+            <MemberAvatar small name={known.otherMemberName ?? ""} image={known.otherMemberImage} />
+          ) : (
+            <Skeleton className="size-6 shrink-0 rounded-full" />
+          )}
           {known ? (
             <span className="truncate">{known.otherMemberName ?? t("erasedMember")}</span>
           ) : (

@@ -16,6 +16,10 @@ const InboxSchema = z
         kind: z.enum(["direct", "group"]),
         id: z.string(),
         otherMemberProfileId: z.string().nullable(),
+        otherMemberImage: z
+          .string()
+          .nullable()
+          .openapi({ description: "Direct only: the active member’s avatar URL." }),
         otherMemberName: z
           .string()
           .nullable()
