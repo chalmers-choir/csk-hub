@@ -79,7 +79,10 @@ export const startConversationMutation = mutationOptions<
     if (!body.memberIds.length) throw new CommandError("recipient-required")
     return messagingCommand(() => startConversation({ body }))
   },
-  onSuccess: (_data, _input, _context, { client }) => refreshConversationSummaries(client)
+  onSuccess: (_data, input, _context, { client }) => {
+    // An empty direct conversation is invisible in the inbox until its first Message.
+    if (new Set(input.memberIds).size > 1 || input.text !== undefined) refreshConversationSummaries(client)
+  }
 })
 
 export const addGroupMembersMutation = mutationOptions<

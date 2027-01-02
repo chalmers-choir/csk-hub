@@ -23,7 +23,7 @@ export async function startDirectConversation(context: MessagingContext, input: 
 
     const [firstMemberId, secondMemberId] = [userId, recipientId].sort()
 
-    // A pair may own only one Direct Conversation. This lock makes simultaneous first messages
+    // A pair may own only one Direct Conversation. This lock makes simultaneous starts
     // wait for one another, so the second request finds the Conversation made by the first.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${firstMemberId}:${secondMemberId}`}))`)
 
