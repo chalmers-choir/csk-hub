@@ -32,11 +32,6 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
             <PostByline {...entry} editedAt={null} />
             <PostAudience
               audienceAll={entry.audienceAll}
-              audienceMembership={
-                entry.audienceMembership.passive || entry.audienceMembership.former
-                  ? entry.audienceMembership
-                  : undefined
-              }
               className="ml-auto max-w-full justify-end"
               targets={namedTargets(entry.targets)}
             />
