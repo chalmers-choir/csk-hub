@@ -1,7 +1,7 @@
 import { createECDH, randomBytes } from "node:crypto"
 import { expect, type Page } from "@playwright/test"
 import { E2E_PASSWORD } from "./fixtures"
-import { chooseLocale, signIn, sql, submitLogin, submitRateLimited } from "./support"
+import { chooseLocale, holdBack, signIn, sql, submitLogin, submitRateLimited } from "./support"
 import { totp } from "./totp"
 import { test } from "./user-fixtures"
 
@@ -62,26 +62,37 @@ test("read receipts are an account preference, not an inbox control", async ({ p
 
 test("a read that started before a setting was saved doesn't put the old choice back", async ({ page, users }) => {
   await signIn(page, await users.create("Receipt Rut"))
+  const openLive = await holdBack(page, "/api/realtime/events")
   const overtaken = Promise.withResolvers<void>()
+  const staleResponse = Promise.withResolvers<void>()
   let reads = 0
   await page.route("**/api/v1/messaging/read-receipts", async (route) => {
     if (route.request().method() !== "GET") return route.continue()
-    reads++
+    const ordinal = ++reads
     const response = await route.fetch()
-    if (reads > 1) await overtaken.promise
+    if (ordinal > 1) {
+      staleResponse.resolve()
+      await overtaken.promise
+    }
     // The app may have given up on the read by now.
     await route.fulfill({ response }).catch(() => {})
   })
-  await page.goto("/me/settings")
-  const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
-  await expect(receipts).toBeChecked()
-  // Connecting to live updates reads everything on screen again.
-  await expect.poll(() => reads).toBeGreaterThan(1)
-  await receipts.click()
-  await expect(receipts).not.toBeChecked()
-  overtaken.resolve()
-  await page.waitForLoadState("networkidle", { timeout: 1_000 }).catch(() => {})
-  await expect(receipts).not.toBeChecked()
+  try {
+    await page.goto("/me/settings")
+    const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
+    await expect(receipts).toBeChecked()
+    // Make the initial SSE reset happen after the settings read, not before it has mounted.
+    openLive()
+    await staleResponse.promise
+    await receipts.click()
+    await expect(receipts).not.toBeChecked()
+    overtaken.resolve()
+    await page.waitForLoadState("networkidle", { timeout: 1_000 }).catch(() => {})
+    await expect(receipts).not.toBeChecked()
+  } finally {
+    openLive()
+    overtaken.resolve()
+  }
 })
 
 /** A browser authenticator that confirms the User's presence by itself. */
@@ -249,6 +260,65 @@ async function stubPushManager(page: Page, subscription: { endpoint: string; p25
     }
   }, subscription)
 }
+
+test("Notifications opens while unrelated settings reads are held and warms choices before permission", async ({
+  page,
+  users
+}) => {
+  const member = await users.create("Warm notifications")
+  const endpoint = `https://fcm.googleapis.com/fcm/send/journey-${crypto.randomUUID()}`
+  await stubPushManager(page, {
+    endpoint,
+    p256dh: createECDH("prime256v1").generateKeys().toString("base64url"),
+    auth: randomBytes(16).toString("base64url")
+  })
+  const releaseProfile = await holdBack(page, "/api/v1/messaging/read-receipts")
+  const preferencesReady = Promise.withResolvers<void>()
+  const preferencePath = "/api/v1/account/notification-preferences"
+  let preferenceReads = 0
+  await page.route(
+    (url) => url.pathname === preferencePath,
+    async (route) => {
+      if (route.request().method() === "GET") {
+        preferenceReads++
+        await preferencesReady.promise
+      }
+      await route.continue()
+    }
+  )
+  try {
+    await signIn(page, member)
+    // Idle navigation warming starts the preferences read even though this browser has no subscription.
+    await expect.poll(() => preferenceReads).toBe(1)
+    expect(await page.evaluate(() => localStorage.getItem("journey-push-prompts"))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem("journey-push-subscribed"))).toBeNull()
+    await page.getByRole("button", { name: "My account" }).click()
+    await page.getByRole("link", { name: "Enable notifications" }).click()
+    await expect(page).toHaveURL(/\/me\/settings\?tab=notifications$/)
+    await expect(page.getByRole("tab", { name: "Notifications" })).toHaveAttribute("aria-selected", "true")
+    await expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible()
+    await expect(page.getByText("Receive updates from CSK Hub, even when the app is not open.")).toBeVisible()
+    await expect(page.locator("[data-reveal-motion]")).not.toHaveCount(0)
+    await expect(page.locator('main [data-slot="skeleton"]')).toHaveCount(0)
+    expect(await page.evaluate(() => localStorage.getItem("journey-push-prompts"))).toBeNull()
+    expect((await sql("select user_id from push_subscription where endpoint=$1", [endpoint])).rows).toEqual([])
+    await page.getByRole("button", { name: "Enable notifications" }).click()
+    await expect(page.getByText("Push notifications are enabled on this device.")).toBeVisible()
+    // Static copy should not wait for preference values; no unchecked/incorrect switch is shown.
+    await expect(page.getByText("New messages and mentions in conversations.")).toBeVisible()
+    await expect(page.getByText("New posts and mentions in posts.")).toBeVisible()
+    await expect(page.getByRole("switch", { name: "Messages" })).toHaveCount(0)
+    await expect(page.getByRole("switch", { name: "Posts" })).toHaveCount(0)
+    preferencesReady.resolve()
+    await expect(page.getByRole("switch", { name: "Messages" })).toBeChecked()
+    await expect(page.getByRole("switch", { name: "Posts" })).toBeChecked()
+    expect(preferenceReads).toBe(1)
+    expect(await page.evaluate(() => localStorage.getItem("journey-push-prompts"))).toBe("1")
+  } finally {
+    releaseProfile()
+    preferencesReady.resolve()
+  }
+})
 
 test("notification setup badge, blocked permission, per-account choices and device binding", async ({
   page,

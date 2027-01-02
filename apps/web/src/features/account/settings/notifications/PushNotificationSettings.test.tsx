@@ -4,7 +4,7 @@ import { settle } from "@test/settle"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { sessionQuery, type BrowserSession } from "@/core/auth/session"
+import { sessionQuery, sessionScope, type BrowserSession } from "@/core/auth/session"
 
 // Bun's module mocks persist across files. Keep the translation and API stubs out of other tests.
 if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
@@ -43,6 +43,10 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
   const originalNotification = Object.getOwnPropertyDescriptor(window, "Notification")
   const getKey = mock(async (): Promise<string | null> => "AQAB")
 
+  const preferenceValues = { notifyMessages: false, notifyPosts: true }
+  const readPreferences = mock(async () => ({ data: preferenceValues, response: new Response() }))
+  const api = await import("@csk-hub/api-client")
+  mock.module("@csk-hub/api-client", () => ({ ...api, getNotificationPreferences: readPreferences }))
   const translate = (key: string) => key
   mock.module("@/core/i18n/translations", () => ({ useTranslations: () => translate }))
   mock.module("./push-subscriptions", () => ({
@@ -55,6 +59,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
   mock.module("./NotificationPreferenceSettings", () => ({ NotificationPreferenceSettings: () => null }))
   const { PushNotificationSettings } = await import("./PushNotificationSettings")
   const { usePushAttention } = await import("./use-device-push")
+  const { warmNotificationPreferences, notificationPreferencesQuery } = await import("./queries")
   function Attention() {
     return usePushAttention() ? <span data-attention="" /> : null
   }
@@ -70,6 +75,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     getSubscription.mockReset().mockResolvedValue(subscription)
     browserSubscribe.mockReset().mockResolvedValue(subscription)
     getKey.mockReset().mockResolvedValue("AQAB")
+    readPreferences.mockReset().mockResolvedValue({ data: preferenceValues, response: new Response() })
     Object.defineProperty(navigator, "serviceWorker", {
       configurable: true,
       value: { register, getRegistration, ready: Promise.resolve(registration) }
@@ -115,6 +121,47 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     expect(button).toBeDefined()
     await settle(() => button?.click())
   }
+
+  test("preloads account choices without accessing the push service or requesting permission", async () => {
+    const client = new QueryClient()
+    const session = {
+      user: { id: "member", role: "user" },
+      session: { id: "current-session" }
+    } as BrowserSession
+    const requestPermission = mock(async () => "granted")
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "default", requestPermission }
+    })
+    await settle(() => warmNotificationPreferences(client, session))
+    expect(client.getQueryData(notificationPreferencesQuery(sessionScope(session)).queryKey)).toEqual(preferenceValues)
+    expect(readPreferences).toHaveBeenCalledTimes(1)
+    expect(getRegistration).not.toHaveBeenCalled()
+    expect(getSubscription).not.toHaveBeenCalled()
+    expect(requestPermission).not.toHaveBeenCalled()
+    expect(browserSubscribe).not.toHaveBeenCalled()
+
+    const impersonated = { ...session, session: { ...session.session, id: "other", impersonatedBy: "admin" } }
+    await settle(() => warmNotificationPreferences(client, impersonated))
+    expect(client.getQueryData(notificationPreferencesQuery(sessionScope(impersonated)).queryKey)).toBeUndefined()
+    Reflect.deleteProperty(window, "PushManager")
+    await settle(() => warmNotificationPreferences(client, { ...session, session: { ...session.session, id: "new" } }))
+    expect(readPreferences).toHaveBeenCalledTimes(1)
+  })
+
+  test("the settings panel warms choices even when the browser has no subscription", async () => {
+    getSubscription.mockResolvedValueOnce(null)
+    const requestPermission = mock(async () => "granted")
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "default", requestPermission }
+    })
+    await renderSettings()
+    expect(container.textContent).toContain("disabled")
+    expect(readPreferences).toHaveBeenCalledTimes(1)
+    expect(requestPermission).not.toHaveBeenCalled()
+    expect(browserSubscribe).not.toHaveBeenCalled()
+  })
 
   test("unsupported endpoints offer browser removal without reconnect", async () => {
     getBinding.mockResolvedValue("unsupported")

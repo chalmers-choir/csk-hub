@@ -1,3 +1,4 @@
+import { type BrowserSession, sessionScope } from "@/core/auth/session"
 import { CommandError } from "@/shared/forms/command-state"
 import {
   getPushSubscriptionBinding,
@@ -27,6 +28,11 @@ export function isPushSupported() {
     "PushManager" in window &&
     "Notification" in window
   )
+}
+
+/** Push setup is only available for the signed-in member's own session. */
+export function canUseDevicePush(session: BrowserSession | null | undefined) {
+  return isPushSupported() && Boolean(sessionScope(session)) && !session?.session.impersonatedBy
 }
 
 async function serviceWorkerRegistration() {

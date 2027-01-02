@@ -1,5 +1,7 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { type ReactNode, useState } from "react"
+import { useSession, sessionScope } from "@/core/auth/session"
+import { notificationPreferencesQuery } from "./queries"
 import { useTranslations } from "@/core/i18n/translations"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
@@ -15,7 +17,11 @@ type Change = ReturnType<typeof useDevicePush>["change"]
 
 export function PushNotificationSettings() {
   const t = useTranslations("PushNotifications")
+  const common = useTranslations("Common")
   const { device, change, refresh, supported } = useDevicePush()
+  const scope = sessionScope(useSession())
+  // Keep the account's choices warm even before this browser is activated.
+  const preferences = useQuery({ ...notificationPreferencesQuery(scope), enabled: supported })
   if (!supported) return <p className="text-sm text-muted-foreground">{t("notSupported")}</p>
 
   const push = device.data
@@ -28,7 +34,7 @@ export function PushNotificationSettings() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {!push || (push.binding === "unknown" && device.isFetching) ? (
-            <Spinner aria-label={t("saving")} />
+            <Spinner aria-label={common("loading")} />
           ) : push.binding === "unknown" ? (
             <UnknownDevice subscription={push.subscription} change={change} onRetry={refresh} />
           ) : devicePushEnabled(push) ? (
@@ -39,7 +45,9 @@ export function PushNotificationSettings() {
           {change.isError ? <Failure>{t(change.error.kind)}</Failure> : null}
         </CardContent>
       </Card>
-      {push && devicePushEnabled(push) ? <NotificationPreferenceSettings /> : null}
+      {push && devicePushEnabled(push) ? (
+        <NotificationPreferenceSettings scope={scope} preferences={preferences} />
+      ) : null}
     </div>
   )
 }
