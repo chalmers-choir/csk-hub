@@ -33,7 +33,7 @@ export function Identity({ data }: { data: MemberProfileView }) {
   return (
     <header className="flex items-center gap-4">
       <WithOnlineIndicator online={isOnline(profile.id)}>
-        <ProfilePicture key={profile.image} profile={profile} />
+        <ProfilePicture key={`${profile.id}:${profile.image ?? ""}`} profile={profile} />
       </WithOnlineIndicator>
       <div className="min-w-0 flex-1">
         <h1 className={nameClass}>{profile.name}</h1>
@@ -133,6 +133,7 @@ function ProfilePicture({ profile }: { profile: MemberProfile }) {
         <MemberAvatar
           name={profile.name}
           image={profile.image}
+          zoom
           className="aspect-square size-full [&_[data-slot=avatar-fallback]]:text-6xl"
         />
       </DialogContent>
