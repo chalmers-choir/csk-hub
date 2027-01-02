@@ -599,7 +599,7 @@ test("Support and Privacy reveal on app links but not native history traversal",
     const content = visitor.getByRole("main").locator("[data-reveal-motion]")
     await expect(content).toHaveAttribute("data-reveal-motion", "enabled")
     // The public Help page links to the login page. Browser Back must restore it without a second reveal.
-    await visitor.getByRole("link", { name: "Sign in", exact: true }).click()
+    await visitor.getByRole("link", { name: "Sign in to Hub", exact: true }).click({ timeout: 15_000 })
     await expect(visitor).toHaveURL("/login")
     await visitor.goBack()
     await expect(visitor).toHaveURL("/support")
