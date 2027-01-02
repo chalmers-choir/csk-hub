@@ -1469,6 +1469,11 @@ export type PublishRehearsalDraftsInput = {
 };
 
 export type EventResponseSaved = {
+    answer: 'Yes' | 'No' | 'Maybe';
+    comment: string | null;
+    absenceReasonId: string | null;
+    reasonText: string | null;
+    respondedAt: string;
     late: boolean;
 };
 
@@ -1532,6 +1537,12 @@ export type EventAttendanceRoster = {
         recordedAt: string | null;
         selfReported: boolean;
     }>;
+};
+
+export type EventAttendanceSaved = {
+    status: 'Present' | 'Absent' | 'Excused';
+    recordedAt: string;
+    selfReported: boolean;
 };
 
 export type EventAttendanceInput = {
@@ -6009,7 +6020,7 @@ export type RespondToEventError = RespondToEventErrors[keyof RespondToEventError
 
 export type RespondToEventResponses = {
     /**
-     * Saved; `late` when given after the respond-by deadline.
+     * The Response as saved; `late` when given after the respond-by deadline.
      */
     200: EventResponseSaved;
 };
@@ -6114,9 +6125,9 @@ export type RecordEventAttendanceError = RecordEventAttendanceErrors[keyof Recor
 
 export type RecordEventAttendanceResponses = {
     /**
-     * Attendance recorded.
+     * The record as saved.
      */
-    204: void;
+    200: EventAttendanceSaved;
 };
 
 export type RecordEventAttendanceResponse = RecordEventAttendanceResponses[keyof RecordEventAttendanceResponses];

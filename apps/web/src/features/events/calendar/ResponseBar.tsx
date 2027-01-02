@@ -23,7 +23,6 @@ type OwnResponse = {
   comment: string | null
   absenceReasonId: string | null
   reasonText: string | null
-  respondedAt: Date
   late: boolean
 }
 
@@ -53,13 +52,13 @@ export function ResponseBar({
   eventId,
   mode,
   reasons,
-  own,
+  own: saved,
   deadline
 }: {
   eventId: string
   mode: ParticipationMode
   reasons: Reasons
-  own: OwnResponse | null
+  own: (OwnResponse & { respondedAt: Date }) | null
   /** Already in words. */
   deadline: string | null
 }) {
@@ -69,11 +68,12 @@ export function ResponseBar({
   const errorMessage = useEventErrorMessage()
   const respond = useMutation(respondMutation)
   const state = commandState(respond)
-  const pending = respond.isPending
+  // Shows the answer while it saves; a refused one falls back to the saved Response.
+  const own = respond.isPending ? unsavedResponse(respond.variables) : saved
   const [changing, setChanging] = useState(false)
 
-  // A newly saved answer, from a button or the dialog, ends the change.
-  const answeredAt = own?.respondedAt.getTime()
+  // A newly saved answer, from the dialog, ends the change.
+  const answeredAt = saved?.respondedAt.getTime()
   const [seenAnswer, setSeenAnswer] = useState(answeredAt)
   if (seenAnswer !== answeredAt) {
     setSeenAnswer(answeredAt)
@@ -82,6 +82,7 @@ export function ResponseBar({
 
   // Changing the answer keeps the comment; a reason goes only with No, so it is dropped.
   function answer(value: "Yes" | "Maybe") {
+    setChanging(false)
     respond.mutate(
       { eventId, answer: value, comment: own?.comment ?? undefined },
       { onSuccess: () => toast.add({ type: "success", title: t("saved") }) }
@@ -92,7 +93,6 @@ export function ResponseBar({
     const Icon = ANSWER_ICON[value]
     return {
       type: "button" as const,
-      disabled: pending,
       "aria-pressed": own?.answer === value,
       className: cn(buttonVariants({ variant: "outline", size: "sm" }), ANSWER_STYLE[value]),
       ...press,
@@ -180,6 +180,10 @@ export function ResponseBar({
       <FieldError>{state.status === "error" ? errorMessage(state.error) : undefined}</FieldError>
     </>
   )
+}
+
+function unsavedResponse({ answer, comment }: ResponseInput): OwnResponse {
+  return { answer, comment: comment ?? null, absenceReasonId: null, reasonText: null, late: false }
 }
 
 function ResponseDialog({

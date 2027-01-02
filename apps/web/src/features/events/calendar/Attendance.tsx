@@ -18,8 +18,9 @@ type Attendance = NonNullable<EventPage["attendance"]>
 export function AttendanceRow({ eventId, attendance }: { eventId: string; attendance: Attendance }) {
   const t = useTranslations("Events.attendance")
   const errorMessage = useEventErrorMessage()
-  const save = useMutation(recordAttendanceMutation)
-  const current = attendance.own?.status ?? null
+  const save = useMutation(recordAttendanceMutation(eventId))
+  // Shows the choice while it saves; a refused one falls back to what was saved before.
+  const current = save.isPending ? save.variables.status : (attendance.own?.status ?? null)
   // The page renders this only for the viewer’s own attendance.
   return (
     <section className="rounded-3xl border border-primary/20 bg-primary/5 px-4 py-4 text-sm space-y-3">
@@ -27,7 +28,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-medium">{t("question")}</h2>
-            {current && !attendance.own?.selfReported ? (
+            {attendance.own && !attendance.own.selfReported ? (
               <p className="text-muted-foreground text-xs">{t("staffRecorded")}</p>
             ) : null}
           </div>
@@ -37,9 +38,8 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
                 type="button"
                 variant={current === "Present" ? "default" : "outline"}
                 size="sm"
-                disabled={save.isPending}
                 aria-pressed={current === "Present"}
-                onClick={() => save.mutate({ eventId, input: { kind: "self", status: "Present" } })}
+                onClick={() => save.mutate({ kind: "self", status: "Present" })}
               >
                 <Check aria-hidden="true" />
                 {t("yes")}
@@ -48,9 +48,8 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
                 type="button"
                 variant={current === "Absent" ? "default" : "outline"}
                 size="sm"
-                disabled={save.isPending}
                 aria-pressed={current === "Absent"}
-                onClick={() => save.mutate({ eventId, input: { kind: "self", status: "Absent" } })}
+                onClick={() => save.mutate({ kind: "self", status: "Absent" })}
               >
                 <X aria-hidden="true" />
                 {t("no")}
@@ -157,11 +156,12 @@ function AttendanceMember({
 }) {
   const t = useTranslations("Events.attendance")
   const errorMessage = useEventErrorMessage()
-  const save = useMutation(recordAttendanceMutation)
+  const save = useMutation(recordAttendanceMutation(eventId, member.userId))
   const answers = useTranslations("Events.answers")
+  const status = save.isPending ? save.variables.status : member.status
   const statuses = ["Present", "Absent", "Excused"] as const
   function set(status: Extract<EventAttendanceInput, { kind: "management" }>["status"]) {
-    save.mutate({ eventId, input: { kind: "management", subjectId: member.userId, status } })
+    save.mutate({ kind: "management", subjectId: member.userId, status })
   }
   return (
     <li className="py-2 flex flex-wrap items-center justify-between gap-2">
@@ -178,17 +178,17 @@ function AttendanceMember({
         ) : null}
       </div>
       <div className="flex gap-1 flex-wrap">
-        {statuses.map((status) => (
+        {statuses.map((option) => (
           <Button
-            key={status}
+            key={option}
             type="button"
-            variant={member.status === status ? "default" : "outline"}
+            variant={status === option ? "default" : "outline"}
             size="sm"
-            aria-pressed={member.status === status}
-            disabled={save.isPending || !canEdit}
-            onClick={() => set(status)}
+            aria-pressed={status === option}
+            disabled={!canEdit}
+            onClick={() => set(option)}
           >
-            {t(status)}
+            {t(option)}
           </Button>
         ))}
       </div>
