@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import type { DiscussionPage } from "@csk-hub/api-client"
+import { isReaction } from "@csk-hub/shared/shared/reactions"
+import { cookieHeader, createApiHarness } from "@test/api"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { COMMITTEE_TYPES, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
@@ -20,6 +23,7 @@ import { resolveReferences } from "@/features/references/resolve"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { account, session, user } from "@/core/db/schema/auth"
+import { comment, commentReaction, postReaction } from "@/core/db/schema/comments"
 import {
   event,
   eventAttendance,
@@ -518,6 +522,115 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(new Set(reactions.map(({ messageId }) => messageId)).size).toBeLessThan(reactions.length)
   })
 
+  test("seeds scoped discussion threads, paging, member-specific reactions and canonical references", async () => {
+    const comments = await db.select().from(comment)
+    const posts = await db.select().from(postReaction)
+    const reactions = await db.select().from(commentReaction)
+    const boardId = seedId("group-post:Styret har haft möte")
+    const board = comments.filter(({ postId }) => postId === boardId)
+    const rootId = seedId("discussion:board/questions")
+    expect(board).toHaveLength(14)
+    expect(board.filter(({ parentCommentId }) => parentCommentId === rootId)).toHaveLength(12)
+    expect(board.filter(({ parentCommentId }) => !parentCommentId)).toHaveLength(2)
+    expect(board.find(({ id }) => id === rootId)).toMatchObject({ authorId: accountId("medlem") })
+    expect(board.find(({ id }) => id === rootId)?.editedAt).not.toBeNull()
+    expect(
+      posts
+        .filter(({ userId }) => userId === accountId("medlem"))
+        .map(({ emoji }) => emoji)
+        .sort()
+    ).toEqual(["❤️", "📗"].sort())
+    expect(posts).toHaveLength(7)
+    expect(reactions.some(({ emoji }) => emoji === "👏")).toBe(true)
+    expect([...posts, ...reactions].every(({ emoji }) => isReaction(emoji))).toBe(true)
+    expect(new Set(reactions.map(({ commentId, userId }) => `${commentId}:${userId}`)).size).toBe(reactions.length)
+    for (const reply of comments.filter(({ parentCommentId }) => parentCommentId)) {
+      expect(comments.find(({ id }) => id === reply.parentCommentId)).toMatchObject({
+        postId: reply.postId,
+        eventId: reply.eventId,
+        parentCommentId: null
+      })
+    }
+    const targetByTitle = async (title: string) => {
+      const [found] = await db.select({ id: event.id }).from(event).where(eq(event.title, title))
+      if (!found) throw new Error(`Missing fixture Event: ${title}`)
+      return found.id
+    }
+    const partyId = await targetByTitle("Bastukalas")
+    expect(comments.filter(({ eventId }) => eventId === partyId)).toHaveLength(5)
+    expect(comments.find(({ id }) => id === seedId("discussion:party/removed"))).toMatchObject({
+      text: "",
+      authorId: null,
+      editedAt: null
+    })
+    expect(comments.find(({ id }) => id === seedId("discussion:party/removed"))?.deletedAt).not.toBeNull()
+    const references = comments.flatMap(({ text }) => messageParts(text))
+    expect(references.map(({ member }) => member)).toContain(accountId("medlem"))
+    expect(references.map(({ href }) => href)).toContain(`/news/${boardId}`)
+    expect(references.map(({ href }) => href)).toContain(`/events/${await targetByTitle("Decembermötet")}`)
+
+    const hub = createApiHarness(database)
+    const signIn = async (account: string) => {
+      const response = await hub.request("/api/auth/sign-in/email", {
+        body: { email: `${account}@example.com`, password: SEED_PASSWORD }
+      })
+      expect(response.status).toBe(200)
+      return cookieHeader(response)
+    }
+    const member = await signIn("medlem")
+    const webmaster = await signIn("webmasteriet")
+    const concertmaster = await signIn("konsertmastare")
+    const read = (kind: "posts" | "events", parentId: string, cookie: string, query = "") =>
+      hub.request(`/api/v1/discussions/${kind}/${parentId}/comments${query}`, { cookie })
+    const page = async (request: Promise<Response> | Response) => {
+      const response = await request
+      expect(response.status).toBe(200)
+      return (await response.json()) as DiscussionPage
+    }
+    const main = await page(read("posts", boardId, member))
+    expect(main.items.find(({ id }) => id === rootId)).toMatchObject({ replyCount: 12, canEdit: true })
+    expect(
+      main.postReactions
+        .filter(({ mine }) => mine)
+        .map(({ emoji }) => emoji)
+        .sort()
+    ).toEqual(["❤️", "📗"].sort())
+    const other = await page(read("posts", boardId, webmaster))
+    expect(other.items.find(({ id }) => id === rootId)).toMatchObject({ replyCount: 12, canEdit: false })
+    expect(other.postReactions.filter(({ mine }) => mine).map(({ emoji }) => emoji)).toEqual(["📗"])
+    const threadQuery = `?parentCommentId=${rootId}&limit=10`
+    const newest = await page(read("posts", boardId, member, threadQuery))
+    expect(newest.items).toHaveLength(10)
+    if (!newest.nextCursor) throw new Error("Missing demo reply cursor")
+    const older = await page(
+      read("posts", boardId, member, `${threadQuery}&cursor=${encodeURIComponent(newest.nextCursor)}`)
+    )
+    expect(older.items).toHaveLength(2)
+    expect(older.nextCursor).toBeNull()
+    expect(new Set([...newest.items, ...older.items].map(({ id }) => id)).size).toBe(12)
+    const partyPage = await page(read("events", partyId, member))
+    expect(partyPage.items.find(({ id }) => id === seedId("discussion:party/removed"))).toMatchObject({
+      authorName: null,
+      deleted: true,
+      text: "",
+      replyCount: 1,
+      reactions: []
+    })
+    const privatePostId = seedId("group-post:Konsertmästeriet: genrep och publikinsläpp")
+    expect((await read("posts", privatePostId, member)).status).toBe(404)
+    expect((await page(read("posts", privatePostId, concertmaster))).items).toHaveLength(1)
+    const sectionalId = await targetByTitle("MKT1 stämrep")
+    expect((await read("events", sectionalId, concertmaster)).status).toBe(404)
+    expect((await page(read("events", sectionalId, member))).items).toHaveLength(1)
+    const extras = await page(read("posts", seedId("group-post:Alla basar: vi behöver fler till giget"), webmaster))
+    expect(extras.items).toMatchObject([{ canEdit: true, replyCount: 1 }])
+    const reunion = await page(
+      read("posts", seedId("group-post:Jubileumskonsert: gamla körvänner är också välkomna"), member)
+    )
+    expect(reunion.items).toMatchObject([{ authorIsFormer: true, replyCount: 1 }])
+    expect(await db.select().from(activityDelivery)).toHaveLength(0)
+  }, 30_000)
+
   test("distinguishes visibility from the targeted audience", async () => {
     const [row] = await db.select().from(post).where(eq(post.title, "Alla basar: vi behöver fler till giget"))
     if (!row) throw new Error("Missing targeted demo post")
@@ -577,7 +690,23 @@ describe.skipIf(!database)("complete local demo seed", () => {
       .update(userSignIn)
       .set({ lastSignedInAt: recentSignIn })
       .where(eq(userSignIn.userId, accountId("admin")))
+    // Reseeding must never resurrect a deleted comment or removed reaction or overwrite an edit.
+    await db
+      .update(comment)
+      .set({ text: "Lokalt redigerad kommentar" })
+      .where(eq(comment.id, seedId("discussion:board/questions")))
+    await db.delete(comment).where(eq(comment.id, seedId("discussion:board/questions/1")))
+    await db.delete(postReaction).where(eq(postReaction.userId, accountId("medlem")))
     const before = {
+      comments: await db.select().from(comment).orderBy(comment.id),
+      postReactions: await db
+        .select()
+        .from(postReaction)
+        .orderBy(postReaction.postId, postReaction.userId, postReaction.emoji),
+      commentReactions: await db
+        .select()
+        .from(commentReaction)
+        .orderBy(commentReaction.commentId, commentReaction.userId),
       signIns: await db.select().from(userSignIn).orderBy(userSignIn.userId),
       memberships: await membershipsWhere(db, {}),
       holdings: await db.select().from(positionAppointment),
@@ -601,6 +730,13 @@ describe.skipIf(!database)("complete local demo seed", () => {
       conversations: { created: 0 },
       clients: { created: 0 }
     })
+    expect(await db.select().from(comment).orderBy(comment.id)).toEqual(before.comments)
+    expect(
+      await db.select().from(postReaction).orderBy(postReaction.postId, postReaction.userId, postReaction.emoji)
+    ).toEqual(before.postReactions)
+    expect(await db.select().from(commentReaction).orderBy(commentReaction.commentId, commentReaction.userId)).toEqual(
+      before.commentReactions
+    )
     expect(await db.select().from(userSignIn).orderBy(userSignIn.userId)).toEqual(before.signIns)
     expect(await membershipsWhere(db, {})).toEqual(before.memberships)
     expect(await db.select().from(positionAppointment)).toEqual(before.holdings)

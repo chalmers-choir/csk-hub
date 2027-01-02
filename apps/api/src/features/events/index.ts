@@ -1,3 +1,4 @@
+export { eventDiscussionFacts } from "./calendar/event-page"
 export { manageableOfficialTypes, mayUseRehearsalSchedule } from "./access"
 export type {
   EventResult,

@@ -31,7 +31,7 @@ import { createMessageCalendarDayKey } from "./timestamp"
 import { TypingIndicator } from "./TypingIndicator"
 import { useLoadOlderNearTop } from "./use-load-older-near-top"
 import { useSwipeTimestamps } from "./use-swipe-timestamps"
-import { useVisibleViewport } from "./use-visible-viewport"
+import { useVisibleViewport } from "@/shared/hooks/use-visible-viewport"
 
 export function ConversationScreen({ conversationId }: { conversationId: string }) {
   const {

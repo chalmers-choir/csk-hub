@@ -1,6 +1,9 @@
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
-import type { CSSProperties, ReactNode } from "react"
+import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
+import { useVisibleViewport } from "@/shared/hooks/use-visible-viewport"
+import { DetailFooterSlot } from "@/shared/layouts/DetailFooter"
 import { revealPage } from "@/app/page-movement"
+import { pageHasFullScreenDetail } from "@/core/navigation/breadcrumbs"
 import { RevealPageContext } from "@/shared/ui/Reveal"
 
 const PAGE_SCROLLER_ID = "page"
@@ -14,17 +17,40 @@ export const PAGE_SCROLLER = `[data-scroll-restoration-id="${PAGE_SCROLLER_ID}"]
  */
 export function PageScroller({ children }: { children: ReactNode }) {
   const names = usePageNames()
+  const fullScreenDetail = useMatches({ select: pageHasFullScreenDetail })
+  const phone = useSyncExternalStore(subscribeToPhoneWidth, isPhoneWidth, () => false)
+  const mobileDetail = phone && fullScreenDetail
+  const viewport = useRef<HTMLDivElement>(null)
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null)
+  useVisibleViewport(viewport, mobileDetail)
   const router = useRouter()
   const entryKey = useLocation({ select: (location) => location.state.__TSR_key })
   return (
-    <div
-      style={names as CSSProperties}
-      data-scroll-restoration-id={PAGE_SCROLLER_ID}
-      className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
-    >
-      <RevealPageContext.Provider value={revealPage(router, entryKey)}>{children}</RevealPageContext.Provider>
-    </div>
+    <DetailFooterSlot.Provider value={mobileDetail ? { target: footer } : null}>
+      <div ref={viewport} className="contents" data-detail-viewport={mobileDetail ? "" : undefined}>
+        <div
+          style={names as CSSProperties}
+          data-scroll-restoration-id={PAGE_SCROLLER_ID}
+          data-full-screen-detail={fullScreenDetail ? "" : undefined}
+          className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
+        >
+          <RevealPageContext.Provider value={revealPage(router, entryKey)}>{children}</RevealPageContext.Provider>
+        </div>
+        {mobileDetail ? <div ref={setFooter} data-detail-footer="" /> : null}
+      </div>
+    </DetailFooterSlot.Provider>
   )
+}
+
+const phoneWidth = "(width < 48rem)"
+function isPhoneWidth() {
+  return window.matchMedia(phoneWidth).matches
+}
+
+function subscribeToPhoneWidth(notify: () => void) {
+  const media = window.matchMedia(phoneWidth)
+  media.addEventListener("change", notify)
+  return () => media.removeEventListener("change", notify)
 }
 
 /** Names for the page and the screen shown, by which `globals.css` tells the old one from the new one as they move. */

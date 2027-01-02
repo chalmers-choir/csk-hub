@@ -37,7 +37,7 @@ erDiagram
 
 A new Event is a **Draft**. Publishing makes it visible to its Audience. A Published Event never goes back
 to Draft: it is **Cancelled**, stays in the calendar struck through, and can be reinstated. Deleting an
-Event also deletes its answers; the form warns first.
+Event also deletes its answers, Comments and their Reactions. The form warns first.
 
 Publishing notifies those whom the description mentions with `@`, and a later edit the newly mentioned, if they can see
 the Event. Someone mentioned in several Rehearsals that are published together is notified once.
@@ -93,6 +93,15 @@ Responses, Registrations and Attendance share them. Use them rather than writing
 **Removing additional viewers** hides the Event from them at once. Answers they gave stay in the
 managers' lists and counts, but they can no longer open the Event to change them. Whoever holds a confirmed place keeps
 it, and keeps seeing the Event until they withdraw or a manager takes them off.
+
+## Discussion
+
+Anyone who can open a Published or Cancelled Event can comment and react to Comments, including
+those outside the Audience. The discussion follows [the same rules as on a Post](posts.md#discussion)
+for authors, deletion and Erasure. Admins and Event managers moderate it.
+
+Everyone who can see the Event can read the discussion. To send a private message to the organisers,
+use the message field in your Response.
 
 ## Responses
 
@@ -226,7 +235,7 @@ also members of Konsertmästeriet, and manage whatever it organises.
 - The Event page shows the names of those who answered Yes to everyone who can see the Event, by Voice when
   a Rehearsal calls one whole Choir. Someone who can see a Rehearsal without being in its Audience doesn't get the
   names. Only those who manage the Event see the other answers.
-- A comment or reason is shown only to the person who wrote it, and to those who manage the Event: its
+- A message to the organiser or reason is shown only to the person who wrote it, and to those who manage the Event: its
   organisers and Admins.
 - A Registration's answers are only for the person who wrote them and the Event's managers. The Event page
   shows the viewer only their own status, place in the queue and answers.
@@ -237,7 +246,7 @@ also members of Konsertmästeriet, and manage whatever it organises.
 
 The Attendance workflow uses the existing table. These rules were agreed ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
 
-- Private Response comments and reasons are for the person who wrote them, Admins and current managers.
+- Private messages and reasons in Responses are for the person who wrote them, Admins and current managers.
 - Attendance records what happened, whatever was answered before. The person, Admins and managers see it.
   A current Stämförälder may also record it for Rehearsals and Concerts, for people who were in their
   exact Section when the Event started, if the Event is for that Section.

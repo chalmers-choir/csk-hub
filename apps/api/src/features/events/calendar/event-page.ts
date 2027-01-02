@@ -8,10 +8,16 @@ import { z } from "zod"
 import { hasAttendance } from "@/core/authz/attendance-policies"
 import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import type { Database } from "@/core/db"
+import type { EventViewAttributes } from "@/core/authz/model"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventResponse, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
-import { getAudienceMember, listGroupLabelParts, listMembershipsOnDate } from "@/features/org-structure"
+import {
+  getAudienceMember,
+  getGroupAuthorizationFacts,
+  listGroupLabelParts,
+  listMembershipsOnDate
+} from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext, type GroupFacts, readEvents } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
 import { getRegistrationForReader } from "../registrations/event-page"
@@ -50,19 +56,8 @@ export async function getEventPage(
   const row = await readEvent(database, eventId)
   if (!row || row.status === "Draft") return null
 
-  const targets = (await targetsOf(database, [row.id])).get(row.id) ?? []
-  const member = await getAudienceMember(database, {
-    userId: viewer.userId,
-    from: stockholmDate(row.startsAt)
-  })
-  const context = {
-    ...eventGroupContext(facts, row.organiserGroupId),
-    event: row,
-    targets,
-    member,
-    holdsPlace: await holdsPlace(database, { eventId: row.id, userId: viewer.userId }),
-    now
-  }
+  const context = await eventViewFacts(database, row, viewer, now, facts)
+  const { targets, member } = context
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
 
   const canManage = evaluatePermission(viewer, { action: "event.manage", context })
@@ -78,7 +73,7 @@ export async function getEventPage(
       context: { event: row, targets, member, holdsPlace: context.holdsPlace, ownRecord: own, now }
     })
     const canManageAttendance =
-      recorded && (canManage || (await attendanceRoster(database, { ...row, targets }, viewer, facts, now)) !== null)
+      recorded && (canManage || (await attendanceRoster(database, { ...row, targets }, viewer, context, now)) !== null)
     if (!own && !canSelfReport && !canManageAttendance) return null
 
     return {
@@ -132,6 +127,54 @@ export async function getEventPage(
           now
         })
       : null
+  }
+}
+
+export async function eventDiscussionFacts(
+  tx: Transaction,
+  viewer: EventPageViewer,
+  eventId: string,
+  mode: "read" | "write"
+) {
+  const query = tx
+    .select({
+      id: event.id,
+      organiserGroupId: event.organiserGroupId,
+      createdBy: event.createdBy,
+      status: event.status,
+      type: event.type,
+      seriesId: event.seriesId,
+      startsAt: event.startsAt,
+      audienceAll: event.audienceAll,
+      audienceMembership: event.audienceMembership,
+      visibility: event.visibility
+    })
+    .from(event)
+    .where(eq(event.id, eventId))
+  const [row] = await (mode === "write" ? query.for("share") : query)
+  if (!row) return null
+  return eventViewFacts(tx, row, viewer, new Date(), await getGroupAuthorizationFacts(tx, viewer.userId))
+}
+
+async function eventViewFacts(
+  database: Database,
+  row: EventViewAttributes,
+  viewer: EventPageViewer,
+  now: Date,
+  facts: GroupFacts
+) {
+  const targets = (await targetsOf(database, [row.id])).get(row.id) ?? []
+  const member = await getAudienceMember(database, {
+    userId: viewer.userId,
+    from: stockholmDate(row.startsAt)
+  })
+  return {
+    ...eventGroupContext(facts, row.organiserGroupId),
+    event: row,
+    targets,
+    member,
+    holdsPlace: await holdsPlace(database, { eventId: row.id, userId: viewer.userId }),
+    now
   }
 }
 

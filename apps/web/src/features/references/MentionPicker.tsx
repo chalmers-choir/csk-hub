@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { pageCandidatesQuery } from "./picker-queries"
 import { flattenCandidates, matchesReference, type ReferenceInput } from "./reference-input"
+import type { ReferenceTarget } from "./labels"
 import { directoryQuery } from "@/features/members/queries"
 
 export type Candidate = { id: string; name: string; username?: string | null }
@@ -17,12 +18,16 @@ export function ReferencePicker({
   anchor,
   onSelect,
   onClose,
+  showNotificationHint = true,
+  exclude,
   style
 }: {
   input: ReferenceInput
   anchor: HTMLElement
   onSelect: (candidate: ReferenceCandidate) => void
   onClose: () => void
+  showNotificationHint?: boolean
+  exclude?: ReferenceTarget
   style?: CSSProperties
 }) {
   const t = useTranslations("References")
@@ -50,8 +55,10 @@ export function ReferencePicker({
       ? query === settled
         ? (directory.data?.pages.flatMap((page) => page.items) ?? [])
         : []
-      : flattenCandidates(kind, pages.data?.pages ?? []).filter(({ name, date }) =>
-          matchesReference(query, name, dateLabel(date), date.slice(0, 10))
+      : flattenCandidates(kind, pages.data?.pages ?? []).filter(
+          ({ id, name, date }) =>
+            !(exclude?.kind === kind && exclude.id === id) &&
+            matchesReference(query, name, dateLabel(date), date.slice(0, 10))
         )
   const querySettled = query === settled
   const searchArchive = kind !== "members" && querySettled && Boolean(query.trim())
@@ -161,7 +168,9 @@ export function ReferencePicker({
       {!options.length ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">{t(loading ? "loading" : "noResults")}</p>
       ) : null}
-      {kind === "members" ? <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p> : null}
+      {kind === "members" && showNotificationHint ? (
+        <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p>
+      ) : null}
     </div>
   )
 }

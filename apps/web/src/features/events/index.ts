@@ -15,3 +15,5 @@ export { EventSettingsScreen } from "./list/EventSettingsScreen"
 export { EventsScreen, EventsScreenSkeleton } from "./list/EventsScreen"
 export { LocationsScreen, LocationsScreenSkeleton } from "./locations/LocationsScreen"
 export { RehearsalScheduleScreen, RehearsalScheduleScreenSkeleton } from "./schedule/RehearsalScheduleScreen"
+
+export { EventDiscussionScreen } from "./calendar/event-page/EventDiscussionScreen"

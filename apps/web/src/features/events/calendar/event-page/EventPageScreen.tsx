@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Pencil } from "lucide-react"
+import { MessageCircle, Pencil } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { DocumentReferenceGate } from "@/features/references"
 import { RichTextContent } from "@/features/rich-text/view"
@@ -70,6 +70,14 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
         <EventPeople page={page} />
         {page.responses?.summary ? <ResponseSummary summary={page.responses.summary} /> : null}
       </article>
+      <Link
+        to="/events/$eventId/discussion"
+        params={{ eventId: page.id }}
+        className={buttonVariants({ variant: "outline" })}
+      >
+        <MessageCircle aria-hidden="true" />
+        {t("discussion")}
+      </Link>
     </ContentPage>
   )
 }

@@ -1,5 +1,5 @@
 import type { AnyRouter, ParsedLocation, RouterHistory } from "@tanstack/react-router"
-import { breadcrumbOrigin } from "@/core/navigation/reference-origin"
+import { breadcrumbOrigin, referenceOrigin } from "@/core/navigation/reference-origin"
 
 /**
  * Opening a page below the one on screen, as a Post from News or from Home, moves forward, and returning moves back.
@@ -17,7 +17,29 @@ function isBelow(page: string, above: string) {
 }
 
 const historyTraversals = new WeakMap<AnyRouter, string>()
+const detailOrigins = new WeakMap<
+  AnyRouter,
+  Map<string, NonNullable<ReturnType<typeof referenceOrigin>["referenceOrigin"]>>
+>()
 const referenceReturns = new WeakMap<AnyRouter, { href: string; index: number; expiresAt: number }>()
+
+/** An ordinary list link has no reference state. Remember its safe prior entry only for this exact
+ * detail history key so a mobile back control restores filters, source page and its scroll position.
+ */
+export function detailBackOrigin(router: AnyRouter, location: Pick<ParsedLocation, "pathname" | "state">) {
+  const explicit = breadcrumbOrigin(location)
+  if (explicit) return explicit
+  const key = location.state.__TSR_key
+  const origin = key && detailOrigins.get(router)?.get(key)
+  if (!origin) return undefined
+  return breadcrumbOrigin({ pathname: location.pathname, state: { ...location.state, referenceOrigin: origin } })
+}
+
+function isReadingDetail(pathname: string) {
+  return /^\/(news|events)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/discussion)?\/?$/i.test(
+    pathname
+  )
+}
 
 /** Remember just the breadcrumb's destination, not every browser history traversal. */
 export function returnToReference(router: AnyRouter, origin: NonNullable<ReturnType<typeof breadcrumbOrigin>>) {
@@ -51,10 +73,27 @@ export function movePages(router: AnyRouter) {
   // Native history traversals can already animate (notably an iPhone edge swipe).
   // Subscribe before the router mounts, and scope permission to this exact history entry.
   const history: RouterHistory = router.history
+  let previous = history.location
+  const origins = new Map<string, NonNullable<ReturnType<typeof referenceOrigin>["referenceOrigin"]>>()
+  detailOrigins.set(router, origins)
   const unsubscribe = history.subscribe(({ action, location }) => {
+    const key = location.state.__TSR_key
+    if (action.type === "PUSH" && key && isReadingDetail(location.pathname)) {
+      const origin = referenceOrigin(previous).referenceOrigin
+      if (origin) {
+        origins.set(key, origin)
+        if (origins.size > 32) {
+          const oldest = origins.keys().next().value
+          if (oldest) origins.delete(oldest)
+        }
+      }
+    } else if (action.type === "REPLACE" && key) {
+      // A replacement does not have the previously shown page beneath it in history.
+      origins.delete(key)
+    }
+    previous = location
     const returning = referenceReturns.get(router)
     referenceReturns.delete(router)
-    const key = location.state.__TSR_key
     if (
       returning?.href === location.href &&
       returning.index === location.state.__TSR_index &&
@@ -96,5 +135,6 @@ export function movePages(router: AnyRouter) {
     unsubscribe()
     historyTraversals.delete(router)
     referenceReturns.delete(router)
+    detailOrigins.delete(router)
   }
 }

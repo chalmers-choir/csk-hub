@@ -201,7 +201,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       creator: stored.createdBy && row.creatorName ? { userId: stored.createdBy, name: row.creatorName } : null,
       values,
       options,
-      impact: impact ?? { responses: 0, registrations: 0, attendance: 0 }
+      impact: impact ?? { comments: 0, responses: 0, registrations: 0, attendance: 0 }
     }
   }).catch((error: unknown) => {
     if (error instanceof AuthorizationDeniedError) return null

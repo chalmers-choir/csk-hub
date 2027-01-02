@@ -1,1 +1,1 @@
-export { getPostReadScope, publishedPostVisibility } from "./access"
+export { getPostReadScope, postDiscussionFacts, publishedPostVisibility } from "./access"

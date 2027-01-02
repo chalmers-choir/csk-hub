@@ -7,6 +7,8 @@ import {
   memberEventsQuery,
   upcomingEventsQuery
 } from "@/features/events/queries"
+import { tabId } from "@/core/realtime/tab"
+import { discussionQuery } from "@/features/comments/queries"
 import { conversationQuery, inboxQuery } from "@/features/messaging/queries"
 import { newsFeedQuery, postUnreadQueryKey } from "@/features/posts/queries"
 import { affectedReads } from "./realtime-reads"
@@ -21,6 +23,7 @@ const reads: Record<string, QueryKey> = {
   otherEvent: eventPageQuery(otherEvent).queryKey,
   inbox: inboxQuery.queryKey,
   conversation: conversationQuery("conversation").queryKey,
+  discussion: discussionQuery({ kind: "events", parentId: openEvent }).queryKey,
   news: newsFeedQuery("").queryKey,
   newsCount: postUnreadQueryKey
 }
@@ -43,7 +46,18 @@ test("a sign-up refreshes its Event, and no list or other Event", async () => {
 test("a changed Event refreshes the lists and its own reads, and no other Event", async () => {
   const all = ["calendar", "upcoming", "event", "registrations"]
   expect(await readAgain({ kind: "events.changed", eventId: openEvent })).toEqual(all)
-  expect(await readAgain({ kind: "events.changed" })).toEqual([...all, "otherEvent"])
+  expect(await readAgain({ kind: "events.changed" })).toEqual([...all, "otherEvent", "discussion"])
+})
+
+test("a Comment or Reaction refreshes its discussion, and not the Event or any list", async () => {
+  const discussion = { kind: "events", parentId: openEvent } as const
+  expect(await readAgain({ kind: "discussion.changed", discussion })).toEqual(["discussion"])
+  expect(await readAgain({ kind: "discussion.changed", discussion, sourceTab: openEvent })).toEqual(["discussion"])
+})
+
+test("a tab doesn't read a discussion again for its own change", async () => {
+  const discussion = { kind: "events", parentId: openEvent } as const
+  expect(await readAgain({ kind: "discussion.changed", discussion, sourceTab: tabId })).toEqual([])
 })
 
 test("reading a Post and reading a Message refresh only their own feature", async () => {

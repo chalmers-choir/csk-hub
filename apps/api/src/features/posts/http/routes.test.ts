@@ -131,6 +131,8 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
         {
           id,
           title: word,
+          commentCount: 0,
+          reactionCount: 0,
           authorName: "Author Anna",
           authorImage: image,
           authorIsFormer: false,

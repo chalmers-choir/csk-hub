@@ -128,7 +128,7 @@
           },
           "posts": {
             "label": "Posts and drafts",
-            "body": "The author and last editor references are cleared wherever they point to the erased account. Personal and group posts retain their title, rich text, search index, audience and targets, publication and edit timestamps, lifecycle status and revision. Posts published on behalf of a group keep the group as publisher. Where a cleared author or editor is shown, the byline uses “Erased member”. Recalled posts and unpublished or discarded drafts also remain stored. Private drafts lose their owner and discarded drafts stay hidden."
+            "body": "The author and last editor references are cleared wherever they point to the erased account. Personal and group posts retain their title, rich text, search index, audience and targets, publication and edit timestamps, lifecycle status and revision. Posts published on behalf of a group keep the group as publisher. Where a cleared author or editor is shown, the byline uses “Erased member”. Recalled posts and unpublished or discarded drafts also remain stored. Private drafts lose their owner and discarded drafts stay hidden. Comments on posts and events remain without an author. Reactions are deleted."
           },
           "messages": {
             "label": "Direct and group conversations",
@@ -140,7 +140,7 @@
           },
           "rsvp": {
             "label": "Event responses",
-            "body": "The participant link, response comment and written absence reason are cleared. The response, response time and any selected preset absence reason remain."
+            "body": "The participant link, message to the organiser and written absence reason are cleared. The response, response time and any selected preset absence reason remain."
           },
           "registration": {
             "label": "Event registrations",
@@ -203,12 +203,12 @@
       },
       "content": {
         "title": "Posts and conversations",
-        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants, times, reactions and links between replies and messages are unencrypted. Other participants can briefly see when you are typing. Read receipts are shared by default. Turn them off in Account settings to stop sharing and seeing them.",
+        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants, times, reactions and links between replies and messages are unencrypted. Other participants can briefly see when you are typing. Read receipts are shared by default. Turn them off in Account settings to stop sharing and seeing them. Hub stores comments with the author and timestamps, and reactions linked to the member. Everyone who can see the post or event can read its comments and see reaction counts. Erasing an account removes its reactions and leaves comments without the author’s name.",
         "details": "We use these records to share choir news, support conversations and show unread messages or posts. Our legitimate interest under Article 6(1)(f) is to give members a shared place to coordinate choir activities. Posts are shown to their intended audiences and authorised editors. Conversations are available to their participants under the conversation’s access rules. Information you put in shared text may remain identifiable after your account is erased."
       },
       "events": {
         "title": "Events and attendance",
-        "body": "For rehearsals and other events we store responses and when you responded, comments, preset or free-text absence reasons, registrations and withdrawal dates, and answers to event questions. We also store recorded attendance, who recorded it and when, and assignments such as event creator, leader or responsible member.",
+        "body": "For rehearsals and other events we store responses and when you responded, messages to the organiser, preset or free-text absence reasons, registrations and withdrawal dates, and answers to event questions. We also store recorded attendance, who recorded it and when, and assignments such as event creator, leader or responsible member.",
         "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. You can report your own attendance; authorised organisers and administrators can record and correct attendance, and current section parents may do so for members of their section at rehearsals and concerts. Attendance is visible only to you and those authorised to manage it. Members who can view an event can see who has answered yes, grouped by voice for choir rehearsals. Organisers can see all responses and the time of each response. Response comments and absence reasons are available only to you, the event’s organisers and administrators. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
       },
       "security": {
@@ -234,7 +234,7 @@
       "erasure": {
         "title": "What account erasure removes",
         "body": "When an administrator successfully erases a deactivated account, the Hub removes the account and its credentials, two-factor and passkey records, sessions, account-linked grants and tokens, preferences, voice capabilities, membership status, read markers, push subscriptions and the account’s activity deliveries.",
-        "details": "The Hub clears links to your account from shared records such as posts, direct and group messages and event assignments. Shared text and event records can remain. Past memberships and role appointments remain with their group, role and dates but without your name, so that the choir’s history stays complete. A role that one person held can still be recognisable from other records. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears response and registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context. What the change log says about you is deleted, and your name is removed from changes you made.",
+        "details": "The Hub clears links to your account from shared records such as posts, direct and group messages and event assignments. Shared text and event records can remain. Past memberships and role appointments remain with their group, role and dates but without your name, so that the choir’s history stays complete. A role that one person held can still be recognisable from other records. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears messages to the organiser, registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context. What the change log says about you is deleted, and your name is removed from changes you made.",
         "limitations": "In a direct conversation, the remaining member can still read old messages and sees you labelled as “Erased member”. The conversation is closed to new messages. If both accounts are erased, the messages can still be stored without either account linked to them. Copies in email, logs, backups, on devices or in connected services are handled separately. Contact us if you want to request removal of specific information."
       },
       "rights": {
@@ -337,6 +337,7 @@
     }
   },
   "Common": {
+    "justNow": "Just now",
     "canSing": "Can sing {voice}",
     "cancel": "Cancel",
     "save": "Save",
@@ -400,6 +401,8 @@
     "unreadIndicator": "Something unread",
     "breadcrumb": "Breadcrumb",
     "routes": {
+      "event": "Event",
+      "eventDiscussion": "Discussion",
       "home": "Home",
       "news": "News",
       "newsCompose": "Write a post",
@@ -438,6 +441,7 @@
     "profile": "Profile"
   },
   "Posts": {
+    "postActions": "Post actions",
     "title": "News",
     "writePost": "Write a post",
     "emptyTitle": "Nothing posted yet",
@@ -523,7 +527,8 @@
     "unpublishedToGroup": "The post was recalled. Current group representatives and Admins can revise or republish it.",
     "editRecalled": "Edit recalled group post",
     "saveRecalled": "Save recalled post",
-    "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished."
+    "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished.",
+    "discussionCounts": "{comments, plural, one {# comment} other {# comments}} · {reactions, plural, one {# reaction} other {# reactions}}"
   },
   "Audience": {
     "preferences": "Preferences",
@@ -947,7 +952,9 @@
       "deleteColumnShort": "Col −"
     }
   },
-  "ReactionBar": { "react": "React" },
+  "ReactionBar": {
+    "react": "React"
+  },
   "Messages": {
     "read": "Read",
     "readBy": "Read by {count}",
@@ -1447,7 +1454,7 @@
       "delete": "Delete",
       "deleteTitle": "Delete {title}?",
       "deleteExplanation": "The Event is removed for good, with everything recorded for it. This cannot be undone.",
-      "deleteRemoves": "This also removes {responses, plural, one {# Response} other {# Responses}}, {registrations, plural, one {# Registration} other {# Registrations}} and {attendance, plural, one {# Attendance record} other {# Attendance records}}.",
+      "deleteRemoves": "This also removes {comments, plural, one {# comment} other {# comments}}, {responses, plural, one {# Response} other {# Responses}}, {registrations, plural, one {# Registration} other {# Registrations}} and {attendance, plural, one {# Attendance record} other {# Attendance records}}.",
       "deleteNothingRecorded": "Nothing has been recorded for it yet.",
       "deleteDone": "Event deleted."
     },
@@ -1552,6 +1559,7 @@
       },
       "everyoneInCsk": "Everyone in CSK",
       "page": {
+        "discussion": "Discussion",
         "manageParticipation": "Manage participation",
         "when": "When",
         "callTime": "Call time",
@@ -1585,13 +1593,13 @@
       "noReason": "No reason given",
       "otherReason": "Other",
       "reasonText": "Your reason",
-      "comment": "Comment (optional)",
-      "privacy": "Your comment and reason are visible only to you and the organisers.",
+      "comment": "Message to the organiser (optional)",
+      "privacy": "Your message and reason are visible only to you and the organisers.",
       "saved": "Your answer has been saved.",
       "noTitle": "Why can't you come?",
-      "commentTitle": "Comment on your answer",
-      "addComment": "Add a comment",
-      "editComment": "Edit comment",
+      "commentTitle": "Message to the organiser",
+      "addComment": "Message the organiser",
+      "editComment": "Edit message to the organiser",
       "save": "Save",
       "answered": {
         "Yes": "You're coming",
@@ -1611,7 +1619,7 @@
       "member": "Member",
       "answer": "Answer",
       "reason": "Reason",
-      "comment": "Comment",
+      "comment": "Message",
       "answeredAt": "Answered",
       "erased": "Erased member",
       "late": "Late"
@@ -2175,5 +2183,44 @@
     "claims": "Claim groups: {values}",
     "serviceScopes": "Service scopes: {values}",
     "none": "None"
+  },
+  "Discussion": {
+    "empty": "No comments yet",
+    "unavailable": "This discussion is not available.",
+    "saving": "Saving…",
+    "removing": "Removing comment…",
+    "sending": "Posting…",
+    "sendFailed": "Could not post",
+    "retrySend": "Retry",
+    "restoreText": "Restore text",
+    "finishDraft": "Finish or clear your current comment first",
+    "actions": "Comment actions",
+    "title": "Comments",
+    "edit": "Edit",
+    "edited": "Edited",
+    "remove": "Delete",
+    "confirm": "Delete comment?",
+    "permanent": "This removes the comment and all its reactions permanently. Replies remain.",
+    "editLabel": "Edit comment",
+    "label": "Write a comment",
+    "save": "Save",
+    "submit": "Post comment",
+    "cancel": "Cancel",
+    "loading": "Loading comments…",
+    "retry": "Retry loading comments",
+    "earlier": "Show earlier comments",
+    "error": "Could not save your change. Try again.",
+    "reply": "Reply",
+    "replyLabel": "Write a reply",
+    "replyTo": "Reply to {name}",
+    "submitReply": "Post reply",
+    "showReplies": "{count, plural, one {Show # reply} other {Show # replies}}",
+    "earlierReplies": "Show earlier replies",
+    "retryReplies": "Retry loading replies",
+    "loadingReplies": "Loading replies…",
+    "deleted": "Comment deleted",
+    "commentAs": "Comment as {name}",
+    "composer": "Comment composer",
+    "cancelReply": "Cancel reply"
   }
 }

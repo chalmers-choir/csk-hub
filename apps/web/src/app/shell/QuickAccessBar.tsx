@@ -82,7 +82,7 @@ export function QuickAccessSpacer() {
       aria-hidden="true"
       data-quick-access-spacer=""
       className="shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
-      style={{ height: `calc(${BAR_OFFSET} + 1rem)` }}
+      style={{ height: `var(--quick-access-spacer-height, calc(${BAR_OFFSET} + 1rem))` }}
     />
   )
 }
@@ -95,7 +95,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
   const t = useTranslations("Navigation")
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useCollapseOnScroll(pathname)
-  useBottomBarOffset()
+  useBottomBarOffset(collapsed)
 
   const slotCount = SHORTCUTS.length
   const activeIndex = pathname === null ? -1 : SHORTCUTS.findIndex((shortcut) => isActiveRoute(pathname, shortcut.href))
@@ -243,7 +243,7 @@ function SlotLabel({ children }: { children: string }) {
 }
 
 /** Publishes the bar's height so fixed-position UI near the bottom edge, such as toasts, can sit above it. */
-function useBottomBarOffset() {
+function useBottomBarOffset(collapsed: boolean) {
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty("--bottom-bar-offset", BAR_OFFSET)
@@ -251,4 +251,11 @@ function useBottomBarOffset() {
       root.style.removeProperty("--bottom-bar-offset")
     }
   }, [])
+  useEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty("--quick-access-visible-offset", collapsed ? COLLAPSED_OFFSET : BAR_OFFSET)
+    return () => {
+      root.style.removeProperty("--quick-access-visible-offset")
+    }
+  }, [collapsed])
 }

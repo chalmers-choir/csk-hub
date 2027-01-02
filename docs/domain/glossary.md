@@ -88,6 +88,15 @@ A written announcement a User publishes as themselves or on behalf of a Group. A
 may target an audience, which restricts who may read it unless its visibility adds others.
 _Avoid_: Article, news item, blog post, announcement email
 
+**Comment**:
+A plain text contribution to the discussion on a Post or Event. Everyone who can read the
+Post or Event can read its Comments. The private message in a Response goes to the organisers.
+
+**Reaction**:
+An emoji a User chooses on a Post, Comment or Message. Each User can leave up to six different ones on a Post, and one
+on a Comment or Message, and can change or remove them.
+Readers see counts and their own choice.
+
 **Draft**:
 A Post visible only to its author, either never published or recalled after personal
 publication. Drafts are never shared; recalling a Post published on behalf of a Group
@@ -360,7 +369,7 @@ A User's answer in advance to an Event in one of the two response modes: Yes, No
 strictly Yes or No, where a No needs an Absence reason. Anyone the Event is visible to as a member may answer, but
 only the Audience is asked to, and only until the Event starts; an answer after the respond-by deadline counts but is late. Who
 answered what is visible to those who can see the Event, except on a Rehearsal, where only those who manage it
-see it; a comment or reason only to the User and the organisers.
+see it; a message or reason only to the User and the organisers.
 No Response means "not answered yet", never a No. Shown as "RSVP" in the Hub.
 _Avoid_: RSVP (outside the Hub's copy), reply, Registration, Attendance
 

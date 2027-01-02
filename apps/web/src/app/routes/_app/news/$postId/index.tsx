@@ -7,7 +7,7 @@ import { PostScreen, PostScreenSkeleton } from "@/features/posts"
 import { postFromFeed, postQuery } from "@/features/posts/queries"
 
 export const Route = createFileRoute("/_app/news/$postId/")({
-  staticData: { crumbLayout: "reading", namedCrumb: true },
+  staticData: { crumbLayout: "reading", namedCrumb: true, fullScreenDetail: true },
   params: { parse: ({ postId }) => ({ postId: parseUuid(postId) }) },
   loader: async ({ context, location, params }) => {
     const query = postQuery(params.postId)

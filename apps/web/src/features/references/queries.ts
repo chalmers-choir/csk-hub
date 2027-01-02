@@ -41,13 +41,13 @@ export function referenceQuery<K extends Kind>(scope: string | null | undefined,
   })
 }
 
-/** Inbox preloading warms the same per-reference cache entries the previews will observe. */
-export function prefetchMessageReferences(client: QueryClient, scope: string, previews: readonly (string | null)[]) {
+/** Warm the same per-reference cache entries a loaded plain-text page will observe. */
+export function prefetchTextReferences(client: QueryClient, scope: string, texts: readonly (string | null)[]) {
   const origin = globalThis.location?.origin ?? ""
   const targets = new Map<string, ReferenceTarget>()
-  for (const preview of previews) {
-    if (!preview) continue
-    for (const target of messageReferences(messageParts(preview), origin)) targets.set(referenceKey(target), target)
+  for (const text of texts) {
+    if (!text) continue
+    for (const target of messageReferences(messageParts(text), origin)) targets.set(referenceKey(target), target)
   }
   prefetchReferenceTargets(client, scope, [...targets.values()])
 }

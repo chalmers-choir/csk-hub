@@ -1,6 +1,6 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, type SQL, count, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
 import type { RequestAuthorization } from "@/core/authz"
 import type { PostAttributes, PostAudienceTarget, PostRelationships } from "@/core/authz/model"
@@ -8,6 +8,7 @@ import { matchesPostTarget } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
+import { comment, postReaction } from "@/core/db/schema/comments"
 import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
 import { getPostReadScope, hiddenWhenDenied, POST_READ, type PostAccess, publishedPostVisibility } from "./access"
@@ -16,6 +17,8 @@ import { isPostId } from "./post-id"
 /* Published Posts as their readers see them: which targets, author and editor each reader gets. */
 
 export type NewsFeedEntry = {
+  commentCount: number
+  reactionCount: number
   id: string
   title: string
   authorName: string | null
@@ -117,7 +120,17 @@ export function selectPublishedCandidates<Columns extends SelectedFields>(
 }
 
 type PublishedRow = PostAttributes &
-  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body" | "lastEditorRecorded"> & {
+  Omit<
+    NewsFeedEntry,
+    | "commentCount"
+    | "reactionCount"
+    | "showAuthor"
+    | "targets"
+    | "publisher"
+    | "publishedAt"
+    | "body"
+    | "lastEditorRecorded"
+  > & {
     publishedAt: Date | null
     authorBanned: boolean | null
   }
@@ -130,10 +143,10 @@ export async function publishedReadModels<Row extends PublishedRow>(
   relationships: PostRelationships
 ) {
   if (rows.length === 0) return []
-  const targets = await listTargets(
-    database,
-    rows.map(({ id }) => id)
-  )
+  const ids = rows.map(({ id }) => id)
+  const targets = await listTargets(database, ids)
+  const commentCounts = await counts(database, comment, ids)
+  const reactionCounts = await counts(database, postReaction, ids)
   const groupIds = [...rows, ...targets.map(({ groupId }) => ({ publisherGroupId: groupId }))]
     .map(({ publisherGroupId }) => publisherGroupId)
     .filter((id) => id !== null)
@@ -167,6 +180,8 @@ export async function publishedReadModels<Row extends PublishedRow>(
     return [
       {
         ...visible,
+        commentCount: commentCounts.get(row.id) ?? 0,
+        reactionCount: reactionCounts.get(row.id) ?? 0,
         publishedAt: row.publishedAt,
         publisher: labelOf(row.publisherGroupId),
         showAuthor,
@@ -185,6 +200,15 @@ export async function publishedReadModels<Row extends PublishedRow>(
 function authorImage({ publisherGroupId, authorId, authorBanned, authorImage }: PublishedRow) {
   if (publisherGroupId || !authorId || authorBanned) return null
   return avatarFileId(authorImage, authorId) ? authorImage : null
+}
+
+async function counts(database: Database, table: typeof comment | typeof postReaction, ids: string[]) {
+  const rows = await database
+    .select({ id: table.postId, total: count() })
+    .from(table)
+    .where(and(inArray(table.postId, ids), table === comment ? isNull(comment.deletedAt) : undefined))
+    .groupBy(table.postId)
+  return new Map(rows.map((row) => [row.id, row.total]))
 }
 
 function listTargets(database: Database, postIds: string[]) {

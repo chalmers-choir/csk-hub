@@ -6,7 +6,7 @@ import { createMemoryHistory } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { sessionQuery } from "@/core/auth/session"
 import { getTranslator } from "@/core/i18n/messages"
-import { breadcrumbTrail, pageBreadcrumb } from "@/core/navigation/breadcrumbs"
+import { breadcrumbTrail, pageBreadcrumb, pageHasFullScreenDetail } from "@/core/navigation/breadcrumbs"
 import { postQuery } from "@/features/posts/queries"
 import { createAppRouter } from "./AppRouter"
 
@@ -168,6 +168,18 @@ describe("breadcrumbs", () => {
     ).toBeNull()
   })
 
+  test("mobile reading panes are restricted to Post detail and Event discussion, not Event detail", () => {
+    const matches = (path: string) => router().matchRoutes(path)
+    expect(pageHasFullScreenDetail(matches(`/news/${id}`))).toBe(true)
+    expect(pageHasFullScreenDetail(matches(`/events/${id}/discussion`))).toBe(true)
+    expect(pageHasFullScreenDetail(matches(`/events/${id}`))).toBe(false)
+    expect(pageHasFullScreenDetail(matches(`/news/${id}/edit`))).toBe(false)
+    const refused = matches(`/events/${id}/discussion`).map((match, i, all) =>
+      i === all.length - 1 ? { ...match, status: "notFound" as const } : match
+    )
+    expect(pageHasFullScreenDetail(refused)).toBe(false)
+  })
+
   // Without its own crumb, a page's breadcrumb would show the section above it as the current page.
   test("end at the page itself, unless the page is named by its data", () => {
     // These pages sit in a section but show no breadcrumb.
@@ -178,7 +190,7 @@ describe("breadcrumbs", () => {
     const misnamed = pages.flatMap((route) => {
       const { fullPath } = route
       // A page named by its data, such as a Post, ends its address with the parameter that picks the data.
-      if (/\/\$\w+\/?$/.test(fullPath)) return []
+      if (route.options.staticData?.namedCrumb || /\/\$\w+\/?$/.test(fullPath)) return []
       const path = fullPath.replace(/\$\w+/g, id).replace(/\/$/, "")
       const last = trailOf(path).at(-1)
       return last && last.to !== path ? [`${route.id} ends at ${last.to}`] : []

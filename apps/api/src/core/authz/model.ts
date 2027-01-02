@@ -116,12 +116,20 @@ type MemberAttendanceContext = Omit<EventContext, "event"> &
 
 type MemberContext = Readonly<{ member: MemberAttributes | null }>
 
+/** The Post or Event that a discussion belongs to. */
+export type Discussion = PostContext | EventViewContext
+type CommentContext = Readonly<{ parent: Discussion; comment: { authorId: string | null } | null }>
+
 /**
  * The facts required for each action. Supply attributes, never precomputed permission booleans.
  * Null resources represent missing records and deny access. Post contexts include existing resources, relationship facts and proposed publication values.
  */
 export type PermissionContext = {
   "app.access": undefined
+
+  "discussion.access": Discussion
+  "comment.edit": CommentContext
+  "comment.delete": CommentContext
 
   "post.create": undefined
   "post.read": PostContext

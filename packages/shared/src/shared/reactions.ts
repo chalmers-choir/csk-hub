@@ -1,5 +1,8 @@
 export const QUICK_REACTIONS = ["🫨", "🌭", "📗", "👅", "🍕", "❤️"] as const
 
+/** A member's different Reactions on one Post: room for every quick choice. */
+export const MAX_POST_REACTIONS = QUICK_REACTIONS.length
+
 export type Reaction = string
 
 /** A single Unicode emoji, including variation selectors, skin tones, flags and joined sequences. */

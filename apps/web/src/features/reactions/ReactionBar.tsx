@@ -10,12 +10,12 @@ export function ReactionBar({
   disabled,
   readOnly = false,
   onChange,
+  onToggle,
   picker
 }: {
   reactions: { emoji: Reaction; count: number; mine: boolean }[]
   disabled: boolean
   readOnly?: boolean
-  onChange: (value: Reaction | null) => void
   /** Optional, controlled touch menu anchored to the message itself. */
   picker?: {
     open: boolean
@@ -24,16 +24,24 @@ export function ReactionBar({
     actions?: ReactNode
     actionLabel?: string
     showTrigger?: boolean
+    triggerClassName?: string
+    actionTrigger?: boolean
+    /** The menu can't be opened right now. */
+    disabled?: boolean
   }
-}) {
+} & (
+  | { onChange: (value: Reaction | null) => void; onToggle?: never }
+  | { onToggle: (emoji: Reaction, active: boolean) => void; onChange?: never }
+)) {
   const t = useTranslations("ReactionBar")
   const [localOpen, setLocalOpen] = useState(false)
   const open = picker?.open ?? localOpen
   const setOpen = picker?.onOpenChange ?? setLocalOpen
-  const current = reactions.find(({ mine }) => mine)?.emoji
+  const selected = (emoji: Reaction) => reactions.some((reaction) => reaction.emoji === emoji && reaction.mine)
   const choose = (emoji: Reaction) => {
     setOpen(false)
-    onChange(current === emoji ? null : emoji)
+    if (onToggle) onToggle(emoji, !selected(emoji))
+    else onChange(selected(emoji) ? null : emoji)
   }
 
   return (
@@ -55,8 +63,8 @@ export function ReactionBar({
       {(!readOnly || picker?.actions) && (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            aria-label={readOnly ? picker?.actionLabel : t("react")}
-            disabled={disabled && !picker?.actions}
+            aria-label={readOnly || picker?.actionTrigger !== undefined ? picker?.actionLabel : t("react")}
+            disabled={picker?.disabled || (disabled && (!picker?.actions || picker.actionTrigger !== undefined))}
             render={
               <Button
                 type="button"
@@ -64,13 +72,17 @@ export function ReactionBar({
                 size="icon-sm"
                 className={
                   picker && !picker.showTrigger
-                    ? "pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only"
+                    ? (picker.triggerClassName ?? "pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only")
                     : undefined
                 }
               />
             }
           >
-            {readOnly ? <EllipsisIcon aria-hidden="true" /> : <SmilePlusIcon aria-hidden="true" />}
+            {readOnly || picker?.actionTrigger ? (
+              <EllipsisIcon aria-hidden="true" />
+            ) : (
+              <SmilePlusIcon aria-hidden="true" />
+            )}
           </PopoverTrigger>
           <PopoverContent
             anchor={picker?.anchor}
@@ -85,9 +97,9 @@ export function ReactionBar({
                     key={emoji}
                     type="button"
                     size="icon-lg"
-                    variant={current === emoji ? "secondary" : "ghost"}
+                    variant={selected(emoji) ? "secondary" : "ghost"}
                     className="text-xl"
-                    aria-pressed={current === emoji}
+                    aria-pressed={selected(emoji)}
                     disabled={disabled}
                     onClick={() => choose(emoji)}
                   >

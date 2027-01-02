@@ -30,7 +30,7 @@ export function EventLifecycle({
 }) {
   const t = useTranslations("Events.lifecycle")
   const navigate = useNavigate()
-  const recorded = impact.responses + impact.registrations + impact.attendance
+  const recorded = impact.responses + impact.registrations + impact.attendance + impact.comments
 
   return (
     <section className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-center">

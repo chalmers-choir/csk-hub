@@ -2,6 +2,7 @@ import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { expect, test } from "bun:test"
 import { QueryClient } from "@tanstack/react-query"
 import {
+  applyPostDiscussionCounts,
   latestPostsQuery,
   latestPostsQueryFromCache,
   markDisplayedPostRead,
@@ -16,6 +17,8 @@ const entry = (id: string, unread: boolean) => ({
   unread,
   title: id,
   authorName: null,
+  commentCount: 0,
+  reactionCount: 0,
   authorImage: null,
   authorIsFormer: false,
   showAuthor: false,
@@ -131,4 +134,26 @@ test("optimistically reads all cached copies, including pins, without changing p
   expect(client.getQueryData(postUnreadQueryKey)).toMatchObject({ count: 1 })
   await markDisplayedPostRead(client, "admin-only", async () => ({ data: { changed: false }, response: { ok: true } }))
   expect(client.getQueryData(postUnreadQueryKey)).toMatchObject({ count: 1 })
+})
+
+test("discussion counts update all copies of just that post without moving cursors or read marks", () => {
+  const client = new QueryClient()
+  const items = [entry("one", true), entry("two", false)]
+  const data = {
+    pageParams: [undefined],
+    pages: [{ items, pinnedItems: [entry("one", true)], nextCursor: "next", permissions: { create: true } }]
+  }
+  const search = newsFeedQuery("one", "all")
+  client.setQueryData(feed.queryKey, data)
+  client.setQueryData(search.queryKey, data)
+  client.setQueryData(latestPostsQuery.queryKey, items)
+  applyPostDiscussionCounts(client, "one", { commentCount: 4, reactionCount: 2 })
+  for (const key of [feed.queryKey, search.queryKey]) {
+    const page = client.getQueryData<typeof data>(key)?.pages[0]
+    expect(page?.nextCursor).toBe("next")
+    expect(page?.items[0]).toMatchObject({ id: "one", unread: true, commentCount: 4, reactionCount: 2 })
+    expect(page?.pinnedItems[0]).toMatchObject({ id: "one", unread: true, commentCount: 4, reactionCount: 2 })
+    expect(page?.items[1]).toEqual(items[1])
+  }
+  expect(client.getQueryData(latestPostsQuery.queryKey)?.[0]).toMatchObject({ commentCount: 4, reactionCount: 2 })
 })

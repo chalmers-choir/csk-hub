@@ -81,10 +81,12 @@ export function useMobileTextEditing() {
       const pane = document.querySelector<HTMLElement>(PAGE_SCROLLER)
       if (!editor || !editing || !pane?.contains(editor) || pane.querySelector("[data-full-screen]")) {
         body.style.removeProperty("--mobile-keyboard-overlap")
+        body.style.removeProperty("--mobile-keyboard-inset")
         return
       }
       if (viewport && viewport.scale > 1.01) {
         body.style.removeProperty("--mobile-keyboard-overlap")
+        body.style.removeProperty("--mobile-keyboard-inset")
         return
       }
 
@@ -92,7 +94,15 @@ export function useMobileTextEditing() {
       const visibleBottom = visibleTop + height
       const bounds = pane.getBoundingClientRect()
       const overlap = Math.max(0, bounds.bottom - visibleBottom)
-      body.style.setProperty("--mobile-keyboard-overlap", `${overlap + GAP}px`)
+      if (pane.closest("[data-detail-viewport]")) {
+        // The reading screen already follows the visual viewport. Inline editors still need
+        // to scroll their caret into view, but must not reserve the keyboard twice.
+        body.style.removeProperty("--mobile-keyboard-overlap")
+        body.style.removeProperty("--mobile-keyboard-inset")
+      } else {
+        body.style.setProperty("--mobile-keyboard-overlap", `${overlap + GAP}px`)
+        body.style.setProperty("--mobile-keyboard-inset", `${overlap}px`)
+      }
       const delta = revealDelta(
         editingRect(editor),
         Math.max(bounds.top, visibleTop),
@@ -125,6 +135,7 @@ export function useMobileTextEditing() {
       viewport?.removeEventListener("scroll", schedule)
       body.removeAttribute("data-mobile-text-editing")
       body.style.removeProperty("--mobile-keyboard-overlap")
+      body.style.removeProperty("--mobile-keyboard-inset")
     }
   }, [pathname])
 }

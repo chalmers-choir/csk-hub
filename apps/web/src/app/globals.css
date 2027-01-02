@@ -91,6 +91,7 @@ html:has([data-app-shell]) {
 
   body[data-mobile-text-editing] {
     --bottom-bar-offset: 0px;
+    --quick-access-visible-offset: 0px;
   }
 
   body[data-mobile-text-editing] [data-quick-access],
@@ -100,6 +101,16 @@ html:has([data-app-shell]) {
 
   body[data-mobile-text-editing] .page-scroller {
     padding-bottom: var(--mobile-keyboard-overlap, 0px);
+  }
+
+  /* The discussion composer provides its own padded edge. Reserve the actual bar height once,
+     not the ordinary page's extra breathing room, and follow the true keyboard edge. */
+  .page-scroller:has([data-comment-composer]) {
+    --quick-access-spacer-height: var(--quick-access-visible-offset, var(--bottom-bar-offset, 0px));
+  }
+
+  body[data-mobile-text-editing] .page-scroller:has([data-comment-composer]) {
+    padding-bottom: var(--mobile-keyboard-inset, 0px);
   }
 
   /* A static fade beneath the floating chat controls softens the viewport edge without backdrop blur. */
@@ -125,6 +136,55 @@ html:has([data-app-shell]) {
   .page-scroller:has([data-full-screen])::after,
   body:has([data-full-screen]) [data-navigation] {
     display: none;
+  }
+
+  /* Reading details use the ordinary pane, preserving router scroll restoration.
+     Only the chrome changes: the sticky back breadcrumb is inside the same pane. */
+  body:has(.page-scroller[data-full-screen-detail]) {
+    --bottom-bar-offset: 0px;
+    --quick-access-visible-offset: 0px;
+  }
+
+  body:has(.page-scroller[data-full-screen-detail]) [data-navigation],
+  body:has(.page-scroller[data-full-screen-detail]) [data-quick-access],
+  .page-scroller[data-full-screen-detail] [data-quick-access-spacer] {
+    display: none;
+  }
+
+  /* As in a conversation, Safari may pan rather than resize the layout for its keyboard.
+     The visible-viewport hook positions the shared pane; its footer never scrolls. */
+  [data-detail-viewport] {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--viewport-top, 0px);
+    height: var(--viewport-height, 100dvh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  [data-detail-viewport] .page-scroller {
+    padding-bottom: 0;
+  }
+
+  [data-detail-footer] {
+    flex: none;
+    background: var(--background);
+  }
+
+  [data-detail-footer]:empty {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  [data-detail-footer] [data-comment-composer] {
+    position: relative;
+    margin: 0;
+    bottom: auto;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  body[data-mobile-text-editing] [data-detail-footer] [data-comment-composer] {
+    padding-bottom: 0.5rem;
   }
 }
 

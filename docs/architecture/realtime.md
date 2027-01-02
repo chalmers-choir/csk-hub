@@ -250,6 +250,12 @@ A one-shot timer handles the 30-day unread horizon and future publication timest
 Refreshing an older Message-history page preserves that window, composer and scroll;
 new activity offers a link to the current Conversation.
 
+A Comment or Reaction queues a content-free `discussion.changed` for the acting User alone. It names the
+Post or Event, so their other tabs refresh only that discussion. The tab that made the change names itself in the `X-Hub-Tab`
+header, which comes back as `sourceTab`. It has already applied the change, so it doesn't read the discussion
+again. Telling every reader would send one delivery each on every click, so other readers see changes when an
+open discussion refreshes every 30 seconds or they revisit the page. Feed counts update on the next feed read.
+
 ## Tests
 
 [`activity.test.ts`](../../apps/api/test/activity.test.ts) covers delivery end to end over the API

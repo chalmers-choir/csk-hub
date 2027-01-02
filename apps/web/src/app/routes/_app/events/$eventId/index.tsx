@@ -6,7 +6,7 @@ import { pageTitle } from "@/core/navigation/page-title"
 import { EventPageScreen, EventPageScreenSkeleton } from "@/features/events"
 import { eventFromCalendar, eventPageQuery } from "@/features/events/queries"
 
-export const Route = createFileRoute("/_app/events/$eventId")({
+export const Route = createFileRoute("/_app/events/$eventId/")({
   staticData: { crumbLayout: "reading", namedCrumb: true },
   params: { parse: ({ eventId }) => ({ eventId: parseUuid(eventId) }) },
   loader: async ({ context, location, params }) => {

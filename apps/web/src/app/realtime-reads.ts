@@ -1,4 +1,6 @@
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
+import { tabId } from "@/core/realtime/tab"
+import { discussionQuery } from "@/features/comments/queries"
 import { eventListReads, eventsQueryKey, singleEventReads } from "@/features/events/queries"
 import {
   conversationsQueryKey,
@@ -18,7 +20,8 @@ import {
  * The cached reads each real-time change affects. `unread.changed` is about Conversations.
  * `notification.created` only shows its toast.
  */
-export const affectedReads: AffectedReads = ({ kind, conversationId, sequence, eventId }, client) => {
+export const affectedReads: AffectedReads = (change, client) => {
+  const { kind, conversationId, sequence, eventId, discussion, sourceTab } = change
   if (kind === "message.created" && conversationId && sequence !== undefined) {
     refreshConversationSummaries(client)
     void refreshConversationMessages(client, conversationId, sequence)
@@ -46,5 +49,7 @@ export const affectedReads: AffectedReads = ({ kind, conversationId, sequence, e
   if (kind === "events.registrations.changed" && eventId) return singleEventReads(eventId)
   if (kind === "events.changed" && eventId) return [...eventListReads, ...singleEventReads(eventId)]
   if (kind === "events.changed") return [eventsQueryKey]
+  const ownChange = sourceTab !== undefined && sourceTab === tabId
+  if (kind === "discussion.changed" && discussion && !ownChange) return [discussionQuery(discussion).queryKey]
   return []
 }

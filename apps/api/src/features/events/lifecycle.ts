@@ -1,6 +1,7 @@
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
-import { eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import { comment } from "@/core/db/schema/comments"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
 import { RuleViolation, runEventCommand } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh, queueEventMentions } from "./refresh"
@@ -48,14 +49,15 @@ export function deleteEvent(database: Database, eventId: string) {
   })
 }
 
-export type EventDeletionImpact = { responses: number; registrations: number; attendance: number }
+export type EventDeletionImpact = { comments: number; responses: number; registrations: number; attendance: number }
 
 export async function getEventDeletionImpact(database: Database, eventId: string): Promise<EventDeletionImpact | null> {
   // One statement, since a transaction runs its queries one at a time.
-  const counted = (table: typeof eventResponse | typeof eventRegistration | typeof eventAttendance) =>
+  const counted = (table: typeof comment | typeof eventResponse | typeof eventRegistration | typeof eventAttendance) =>
     database.$count(table, eq(table.eventId, event.id))
   const [row] = await database
     .select({
+      comments: database.$count(comment, and(eq(comment.eventId, event.id), isNull(comment.deletedAt))),
       responses: counted(eventResponse),
       registrations: counted(eventRegistration),
       attendance: counted(eventAttendance)

@@ -456,3 +456,24 @@ describe("pinning a Post", () => {
     expect(can(admin, "pin", statuses(false, true, true))).toBe(false)
   })
 })
+
+test("comment authors must still be readers, and representatives and Admins moderate without editing", () => {
+  const check = (who: Person, post: PostAttributes | null, authorId: string | null) => {
+    const parent = { post, relationships: who.relationships, targets: post?.audienceAll ? [] : [to("KK")] }
+    const context = { parent, comment: { authorId } }
+    return [
+      evaluatePermission(who.actor, { action: "discussion.access", context: parent }),
+      evaluatePermission(who.actor, { action: "comment.edit", context }),
+      evaluatePermission(who.actor, { action: "comment.delete", context })
+    ]
+  }
+  const news = published(fromGigGroup)
+  expect(check(singer, news, "singer")).toEqual([true, true, true])
+  expect(check(singer, news, "other")).toEqual([true, false, false])
+  expect(check(representative, news, "singer")).toEqual([true, false, true])
+  expect(check(admin, news, null)).toEqual([true, false, true])
+  expect(check(outsider, news, "outsider")).toEqual([false, false, false])
+  expect(check(former, published({ audienceAll: true }), "former")).toEqual([true, true, true])
+  for (const hidden of [null, draft(), recalled(fromGigGroup)])
+    expect(check(admin, hidden, "admin")).toEqual([false, false, false])
+})

@@ -21,14 +21,16 @@ const COPY = {
  * throwing a draft away. `onDone` moves the Member on, and the dialog stays busy until it has. The
  * revision confirmed is the one shown when the dialog opened, even if a live refresh brings a newer one.
  */
-export function ConfirmPostCommand<Data>({
+export function useConfirmPostCommand<Data>({
   command,
   mutation: options,
   onDone,
-  revision
+  revision,
+  nativeTrigger = false
 }: {
   command: PostCommand
   revision: number
+  nativeTrigger?: boolean
   mutation: UseMutationOptions<Data, CommandError<PostCommandError>, { revision: number }>
   onDone: (data: Data) => Promise<void>
 }) {
@@ -51,21 +53,32 @@ export function ConfirmPostCommand<Data>({
     )
   }
 
-  return (
-    <ConfirmDialog
-      open={confirmedRevision !== null}
-      onOpenChange={(open) => setConfirmedRevision((confirmed) => (open ? (confirmed ?? revision) : null))}
-      trigger={
-        <Button type="button" variant="outline" size="sm">
-          {t(copy.label)}
-        </Button>
-      }
-      title={t(copy.title)}
-      description={t(copy.description)}
-      confirmLabel={pending ? t(copy.pending) : t(copy.label)}
-      pending={pending}
-      error={mutation.error && t(mutation.error.kind)}
-      onConfirm={confirm}
-    />
-  )
+  return {
+    pending,
+    label: t(copy.label),
+    open: () => setConfirmedRevision(revision),
+    dialog: (
+      <ConfirmDialog
+        open={confirmedRevision !== null}
+        onOpenChange={(open) => setConfirmedRevision((confirmed) => (open ? (confirmed ?? revision) : null))}
+        trigger={
+          nativeTrigger ? (
+            <Button type="button" variant="outline" size="sm">
+              {t(copy.label)}
+            </Button>
+          ) : undefined
+        }
+        title={t(copy.title)}
+        description={t(copy.description)}
+        confirmLabel={pending ? t(copy.pending) : t(copy.label)}
+        pending={pending}
+        error={mutation.error && t(mutation.error.kind)}
+        onConfirm={confirm}
+      />
+    )
+  }
+}
+
+export function ConfirmPostCommand<Data>(props: Parameters<typeof useConfirmPostCommand<Data>>[0]) {
+  return useConfirmPostCommand({ ...props, nativeTrigger: true }).dialog
 }

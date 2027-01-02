@@ -128,7 +128,7 @@
           },
           "posts": {
             "label": "Beiträge und Entwürfe",
-            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Gelöschtes Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen."
+            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Gelöschtes Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen. Kommentare zu Beiträgen und Veranstaltungen bleiben ohne Verfasser erhalten. Reaktionen werden gelöscht."
           },
           "messages": {
             "label": "Einzel- und Gruppenunterhaltungen",
@@ -140,7 +140,7 @@
           },
           "rsvp": {
             "label": "Zu- und Absagen",
-            "body": "Der Teilnehmerverweis, der Antwortkommentar und der frei formulierte Abwesenheitsgrund werden entfernt. Die Antwort, der Zeitpunkt und ein gegebenenfalls ausgewählter vorgegebener Abwesenheitsgrund bleiben erhalten."
+            "body": "Der Teilnehmerverweis, die Nachricht an die Organisation und der frei formulierte Abwesenheitsgrund werden entfernt. Die Antwort, der Zeitpunkt und ein gegebenenfalls ausgewählter vorgegebener Abwesenheitsgrund bleiben erhalten."
           },
           "registration": {
             "label": "Veranstaltungsanmeldungen",
@@ -203,12 +203,12 @@
       },
       "content": {
         "title": "Beiträge und Unterhaltungen",
-        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende, Zeitpunkte, Reaktionen und Verknüpfungen zwischen Antworten und Nachrichten sind unverschlüsselt. Andere Teilnehmende können kurz sehen, wenn du tippst. Lesebestätigungen werden standardmäßig geteilt. In den Kontoeinstellungen kannst du das Teilen und Anzeigen ausschalten.",
+        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende, Zeitpunkte, Reaktionen und Verknüpfungen zwischen Antworten und Nachrichten sind unverschlüsselt. Andere Teilnehmende können kurz sehen, wenn du tippst. Lesebestätigungen werden standardmäßig geteilt. In den Kontoeinstellungen kannst du das Teilen und Anzeigen ausschalten. Der Hub speichert Kommentare mit Verfasser und Zeitstempeln sowie Reaktionen mit Bezug zum Mitglied. Wer den Beitrag oder die Veranstaltung sehen kann, kann die Kommentare lesen und die Anzahl der Reaktionen sehen. Bei der Kontolöschung werden Reaktionen gelöscht und Kommentare ohne Namen aufbewahrt.",
         "details": "Diese Daten dienen dazu, Chornachrichten zu teilen, Unterhaltungen zu führen und ungelesene Inhalte anzuzeigen. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Choraktivitäten gemeinsam zu koordinieren. Beiträge sehen die vorgesehenen Zielgruppen und berechtigte Bearbeitende. Teilnehmende sehen Unterhaltungen nach den jeweiligen Zugriffsregeln. Angaben in geteilten Texten können dich auch nach der Kontolöschung noch identifizieren."
       },
       "events": {
         "title": "Veranstaltungen und Anwesenheit",
-        "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Kommentare, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
+        "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Nachrichten an die Organisation, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Du kannst deine eigene Anwesenheit melden. Berechtigte Organisierende und Administrierende können die Anwesenheit erfassen und korrigieren, ebenso die Stimmverantwortlichen für Mitglieder ihrer Stimmgruppe bei Proben und Konzerten. Die Anwesenheit ist nur für dich und die zuständigen Personen sichtbar. Mitglieder, die eine Veranstaltung sehen können, sehen die Zusagen, bei Chorproben nach Stimmlage gruppiert. Organisierende sehen alle Antworten und deren Zeitpunkt. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen nur du, die Organisierenden der Veranstaltung und die Administrierenden. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
       },
       "security": {
@@ -234,7 +234,7 @@
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
         "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedsstatus, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
-        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Frühere Mitgliedschaften und Ämter bleiben mit Gruppe, Amt und Datumsangaben, aber ohne deinen Namen erhalten, damit die Geschichte des Chors vollständig bleibt. Ein Amt, das nur eine Person innehatte, kann durch andere Aufzeichnungen weiterhin erkennbar sein. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren. Was das Änderungsprotokoll über dich enthält, wird gelöscht, und dein Name wird aus Änderungen entfernt, die du vorgenommen hast.",
+        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Frühere Mitgliedschaften und Ämter bleiben mit Gruppe, Amt und Datumsangaben, aber ohne deinen Namen erhalten, damit die Geschichte des Chors vollständig bleibt. Ein Amt, das nur eine Person innehatte, kann durch andere Aufzeichnungen weiterhin erkennbar sein. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Nachrichten an die Organisation, Kommentare zu Anmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren. Was das Änderungsprotokoll über dich enthält, wird gelöscht, und dein Name wird aus Änderungen entfernt, die du vorgenommen hast.",
         "limitations": "In einer Einzelunterhaltung kann das verbleibende Mitglied frühere Nachrichten weiterhin lesen. Du wirst als „Gelöschtes Mitglied“ angezeigt. Neue Nachrichten sind in der Unterhaltung ausgeschlossen. Wenn beide Konten gelöscht werden, können die Nachrichten ohne Verknüpfung mit den Konten gespeichert bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
       },
       "rights": {
@@ -337,6 +337,7 @@
     }
   },
   "Common": {
+    "justNow": "Gerade eben",
     "canSing": "Kann {voice} singen",
     "cancel": "Abbrechen",
     "save": "Speichern",
@@ -400,6 +401,8 @@
     "unreadIndicator": "Etwas Ungelesenes",
     "breadcrumb": "Brotkrümelnavigation",
     "routes": {
+      "event": "Veranstaltung",
+      "eventDiscussion": "Diskussion",
       "home": "Startseite",
       "news": "Neuigkeiten",
       "newsCompose": "Beitrag schreiben",
@@ -438,6 +441,7 @@
     "profile": "Profil"
   },
   "Posts": {
+    "postActions": "Beitragsaktionen",
     "title": "Neuigkeiten",
     "writePost": "Beitrag schreiben",
     "emptyTitle": "Noch keine Beiträge",
@@ -523,7 +527,8 @@
     "unpublishedToGroup": "Der Beitrag wurde zurückgezogen. Aktuelle Gruppenvertreter und Administratoren können ihn bearbeiten oder erneut veröffentlichen.",
     "editRecalled": "Zurückgezogenen Gruppenbeitrag bearbeiten",
     "saveRecalled": "Zurückgezogenen Beitrag speichern",
-    "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden."
+    "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden.",
+    "discussionCounts": "{comments, plural, one {# Kommentar} other {# Kommentare}} · {reactions, plural, one {# Reaktion} other {# Reaktionen}}"
   },
   "Audience": {
     "preferences": "Einstellungen",
@@ -947,7 +952,9 @@
       "deleteColumnShort": "Spalte −"
     }
   },
-  "ReactionBar": { "react": "Reagieren" },
+  "ReactionBar": {
+    "react": "Reagieren"
+  },
   "Messages": {
     "read": "Gelesen",
     "readBy": "Gelesen von {count}",
@@ -1447,7 +1454,7 @@
       "delete": "Löschen",
       "deleteTitle": "{title} löschen?",
       "deleteExplanation": "Die Veranstaltung wird endgültig entfernt, mit allem, was für sie erfasst wurde. Das kann nicht rückgängig gemacht werden.",
-      "deleteRemoves": "Dabei werden auch {responses, plural, one {# Antwort} other {# Antworten}}, {registrations, plural, one {# Anmeldung} other {# Anmeldungen}} und {attendance, plural, one {# Anwesenheitseintrag} other {# Anwesenheitseinträge}} entfernt.",
+      "deleteRemoves": "Dabei werden auch {comments, plural, one {# Kommentar} other {# Kommentare}}, {responses, plural, one {# Antwort} other {# Antworten}}, {registrations, plural, one {# Anmeldung} other {# Anmeldungen}} und {attendance, plural, one {# Anwesenheitseintrag} other {# Anwesenheitseinträge}} entfernt.",
       "deleteNothingRecorded": "Für sie wurde noch nichts erfasst.",
       "deleteDone": "Veranstaltung gelöscht."
     },
@@ -1552,6 +1559,7 @@
       },
       "everyoneInCsk": "Alle in CSK",
       "page": {
+        "discussion": "Diskussion",
         "manageParticipation": "Teilnahme verwalten",
         "when": "Wann",
         "callTime": "Treffpunkt",
@@ -1585,13 +1593,13 @@
       "noReason": "Kein Grund angegeben",
       "otherReason": "Anderes",
       "reasonText": "Dein Grund",
-      "comment": "Kommentar (optional)",
-      "privacy": "Dein Kommentar und dein Grund sind nur für dich und die Organisatoren sichtbar.",
+      "comment": "Nachricht an die Organisation (optional)",
+      "privacy": "Deine Nachricht und dein Grund sind nur für dich und die Organisatoren sichtbar.",
       "saved": "Deine Antwort wurde gespeichert.",
       "noTitle": "Warum kannst du nicht kommen?",
-      "commentTitle": "Kommentar zu deiner Antwort",
-      "addComment": "Kommentar hinzufügen",
-      "editComment": "Kommentar bearbeiten",
+      "commentTitle": "Nachricht an die Organisation",
+      "addComment": "Nachricht an die Organisation",
+      "editComment": "Nachricht an die Organisation bearbeiten",
       "save": "Speichern",
       "answered": {
         "Yes": "Du kommst",
@@ -1611,7 +1619,7 @@
       "member": "Mitglied",
       "answer": "Antwort",
       "reason": "Grund",
-      "comment": "Kommentar",
+      "comment": "Nachricht",
       "answeredAt": "Geantwortet",
       "erased": "Gelöschtes Mitglied",
       "late": "Verspätet"
@@ -2175,5 +2183,44 @@
     "claims": "Claim-Gruppen: {values}",
     "serviceScopes": "Dienstberechtigungen: {values}",
     "none": "Keine"
+  },
+  "Discussion": {
+    "empty": "Noch keine Kommentare",
+    "unavailable": "Diese Diskussion ist nicht verfügbar.",
+    "saving": "Wird gespeichert…",
+    "removing": "Kommentar wird gelöscht…",
+    "sending": "Wird veröffentlicht…",
+    "sendFailed": "Konnte nicht veröffentlicht werden",
+    "retrySend": "Erneut versuchen",
+    "restoreText": "Text wiederherstellen",
+    "finishDraft": "Beende oder leere zuerst deinen aktuellen Kommentar",
+    "actions": "Kommentaraktionen",
+    "title": "Kommentare",
+    "edit": "Bearbeiten",
+    "edited": "Bearbeitet",
+    "remove": "Löschen",
+    "confirm": "Kommentar löschen?",
+    "permanent": "Der Kommentar und alle Reaktionen darauf werden dauerhaft gelöscht. Antworten bleiben erhalten.",
+    "editLabel": "Kommentar bearbeiten",
+    "label": "Kommentar schreiben",
+    "save": "Speichern",
+    "submit": "Kommentar veröffentlichen",
+    "cancel": "Abbrechen",
+    "loading": "Kommentare werden geladen…",
+    "retry": "Kommentare erneut laden",
+    "earlier": "Frühere Kommentare anzeigen",
+    "error": "Die Änderung konnte nicht gespeichert werden. Versuche es erneut.",
+    "reply": "Antworten",
+    "replyLabel": "Antwort schreiben",
+    "replyTo": "Antwort an {name}",
+    "submitReply": "Antwort veröffentlichen",
+    "showReplies": "{count, plural, one {# Antwort anzeigen} other {# Antworten anzeigen}}",
+    "earlierReplies": "Frühere Antworten anzeigen",
+    "retryReplies": "Antworten erneut laden",
+    "loadingReplies": "Antworten werden geladen…",
+    "deleted": "Kommentar gelöscht",
+    "commentAs": "Kommentieren als {name}",
+    "composer": "Kommentarfeld",
+    "cancelReply": "Antwort abbrechen"
   }
 }

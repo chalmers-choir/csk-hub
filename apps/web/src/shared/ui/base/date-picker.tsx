@@ -1,11 +1,13 @@
 import { CalendarIcon } from "lucide-react"
-import { useId, useState } from "react"
+import { lazy, Suspense, useId, useState } from "react"
 import { de, enGB, sv } from "react-day-picker/locale"
 import { Button } from "@/shared/ui/base/button"
-import { Calendar } from "@/shared/ui/base/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
 import { useUiLabels, useUiLocale } from "@/shared/ui/UiLabelsProvider"
 import { cn } from "@/shared/utils"
+
+// Every form can hold a date, but few show one, so the calendar loads when it is opened.
+const Calendar = lazy(() => import("@/shared/ui/base/calendar").then((module) => ({ default: module.Calendar })))
 
 // Calendar month and weekday names; every one of these starts the week on Monday.
 const CALENDAR_LOCALES: Record<string, typeof enGB> = { en: enGB, sv, de }
@@ -87,21 +89,23 @@ export function DatePicker({
         </span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto gap-0 p-0">
-        <Calendar
-          mode="single"
-          locale={CALENDAR_LOCALES[locale] ?? enGB}
-          selected={selected}
-          defaultMonth={selected ?? toLocalDate(defaultMonth) ?? toLocalDate(min)}
-          disabled={[
-            ...(min ? [{ before: toLocalDate(min) as Date }] : []),
-            ...(max ? [{ after: toLocalDate(max) as Date }] : [])
-          ]}
-          onSelect={(day) => {
-            if (!day) return
-            onValueChange(toIsoDate(day))
-            setOpen(false)
-          }}
-        />
+        <Suspense fallback={<div className="h-72 w-62" />}>
+          <Calendar
+            mode="single"
+            locale={CALENDAR_LOCALES[locale] ?? enGB}
+            selected={selected}
+            defaultMonth={selected ?? toLocalDate(defaultMonth) ?? toLocalDate(min)}
+            disabled={[
+              ...(min ? [{ before: toLocalDate(min) as Date }] : []),
+              ...(max ? [{ after: toLocalDate(max) as Date }] : [])
+            ]}
+            onSelect={(day) => {
+              if (!day) return
+              onValueChange(toIsoDate(day))
+              setOpen(false)
+            }}
+          />
+        </Suspense>
         {clearable && value ? (
           <div className="flex justify-end px-3 pb-3">
             <Button

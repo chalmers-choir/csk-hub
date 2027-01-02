@@ -141,12 +141,29 @@ export function PageReferenceLabel({ page }: { page: NonNullable<ReturnType<type
 
 /** A Message with its mentions and links. Plain text suits a preview that is itself a link, and holds no IDs. */
 export function MessageText({ text, plain = false }: { text: string; plain?: boolean }) {
+  return <ReferencedText text={text} mode={plain ? "plain" : "card"} />
+}
+
+/** Compact, permission-filtered references for plain-text discussion comments. */
+export function InlineReferenceText({ text, self }: { text: string; self?: ReferenceTarget }) {
+  return <ReferencedText text={text} mode="inline" self={self} />
+}
+
+function ReferencedText({
+  text,
+  mode,
+  self
+}: {
+  text: string
+  mode: "plain" | "card" | "inline"
+  self?: ReferenceTarget
+}) {
   const parts = messageParts(text)
   const targets = messageReferences(parts, globalThis.location?.origin ?? "")
   return targets.length ? (
-    <ResolvedMessageText parts={parts} targets={targets} plain={plain} />
+    <ResolvedMessageText parts={parts} targets={targets} mode={mode} self={self} />
   ) : (
-    <MessageParts parts={parts} plain={plain} />
+    <MessageParts parts={parts} mode={mode} self={self} />
   )
 }
 
@@ -154,16 +171,18 @@ export function MessageText({ text, plain = false }: { text: string; plain?: boo
 function ResolvedMessageText({
   parts,
   targets,
-  plain
+  mode,
+  self
 }: {
   parts: ReturnType<typeof messageParts>
   targets: ReferenceTarget[]
-  plain: boolean
+  mode: "plain" | "card" | "inline"
+  self?: ReferenceTarget
 }) {
   const t = useTranslations("References")
   const names = useReferenceNames(targets)
   if (targets.some((target) => !names.has(referenceKey(target)))) {
-    const hasCard = !plain && targets.some(({ kind }) => kind !== "members")
+    const hasCard = mode === "card" && targets.some(({ kind }) => kind !== "members")
     return (
       <span
         data-message-references-loading=""
@@ -176,15 +195,23 @@ function ResolvedMessageText({
       </span>
     )
   }
-  return <MessageParts parts={parts} plain={plain} />
+  return <MessageParts parts={parts} mode={mode} self={self} />
 }
 
-function MessageParts({ parts, plain }: { parts: ReturnType<typeof messageParts>; plain: boolean }) {
+function MessageParts({
+  parts,
+  mode,
+  self
+}: {
+  parts: ReturnType<typeof messageParts>
+  mode: "plain" | "card" | "inline"
+  self?: ReferenceTarget
+}) {
   const t = useTranslations("References")
   return parts.map((part, index) => {
-    if (part.member) return <MemberMention key={index} id={part.member} plain={plain} />
+    if (part.member) return <MemberMention key={index} id={part.member} plain={mode === "plain"} />
     if (!part.href) return part.text
-    if (plain) {
+    if (mode === "plain") {
       const page = internalPage(part.href, globalThis.location?.origin ?? "")
       return page ? (
         <PageReferenceLabel key={index} page={page} />
@@ -192,6 +219,15 @@ function MessageParts({ parts, plain }: { parts: ReturnType<typeof messageParts>
         t("members")
       ) : (
         part.text
+      )
+    }
+    if (mode === "inline") {
+      const page = internalPage(part.href, globalThis.location?.origin ?? "")
+      if (page && self?.kind === page.kind && self.id === page.id) return <PageReferenceLabel key={index} page={page} />
+      return (
+        <Reference key={index} href={part.href} showTitle={!!page}>
+          {page ? t(page.kind) : part.text}
+        </Reference>
       )
     }
     return (

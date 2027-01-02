@@ -86,6 +86,9 @@ Read from a read-only, repeatable-read snapshot when several queries must agree,
 - **Events.** Reads use one snapshot. An edit locks the Event before checking who organises
   it, and a sign-up locks it so that places add up. Group facts aren't locked. See [Event access](../../apps/api/src/features/events/access.ts)
   and the [delegation tests](../../apps/api/src/features/events/read-models/event-delegation.test.ts).
+- **Discussions.** The Post or Event decides who may comment and react, so each write holds
+  a shared lock on it, without locking the User or Groups, and checks `discussion.access` in the same
+  transaction. A recall or deletion waits for the write, or the write finds nothing to comment on.
 - **Organisation and profile.** Organisation middleware checks `org.manage` before parsing input by default. Only explicit gig-group and shared command routes admit a current gig coordinator; shared commands recheck the exact target and grant inside the transaction. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
   guard to avoid concurrent shared-lock upgrades.
 - **Messaging.** `app.access` establishes fresh active identity. Conversation Membership
