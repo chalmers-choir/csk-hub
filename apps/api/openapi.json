@@ -2358,6 +2358,11 @@
                   "type": "string",
                   "nullable": true
                 },
+                "otherMemberImage": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Direct only: the active member’s avatar URL."
+                },
                 "otherMemberName": {
                   "type": "string",
                   "nullable": true,
@@ -2383,6 +2388,7 @@
                 "kind",
                 "id",
                 "otherMemberProfileId",
+                "otherMemberImage",
                 "otherMemberName",
                 "preview",
                 "sentAt",

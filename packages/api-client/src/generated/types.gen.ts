@@ -569,6 +569,10 @@ export type Inbox = {
         id: string;
         otherMemberProfileId: string | null;
         /**
+         * Direct only: the active member’s avatar URL.
+         */
+        otherMemberImage: string | null;
+        /**
          * The other member, or the Group Conversation's name; null after Erasure.
          */
         otherMemberName: string | null;

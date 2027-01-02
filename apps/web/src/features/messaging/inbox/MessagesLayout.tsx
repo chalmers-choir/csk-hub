@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -72,18 +73,26 @@ export function MessagesLayout() {
                     >
                       <div className={rowContentClass}>
                         <WithOnlineIndicator online={isOnline(conversation.otherMemberProfileId)}>
-                          <span
-                            role="img"
-                            className={cn(iconClass, "bg-muted text-muted-foreground")}
-                            aria-label={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
-                            title={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
-                          >
-                            {conversation.kind === "group" ? (
-                              <UsersRoundIcon className="size-5" aria-hidden="true" />
-                            ) : (
-                              <UserRoundIcon className="size-5" aria-hidden="true" />
-                            )}
-                          </span>
+                          {conversation.kind === "direct" && conversation.otherMemberName ? (
+                            <MemberAvatar
+                              name={conversation.otherMemberName}
+                              image={conversation.otherMemberImage}
+                              className="size-10"
+                            />
+                          ) : (
+                            <span
+                              role="img"
+                              className={cn(iconClass, "bg-muted text-muted-foreground")}
+                              aria-label={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
+                              title={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
+                            >
+                              {conversation.kind === "group" ? (
+                                <UsersRoundIcon className="size-5" aria-hidden="true" />
+                              ) : (
+                                <UserRoundIcon className="size-5" aria-hidden="true" />
+                              )}
+                            </span>
+                          )}
                         </WithOnlineIndicator>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">

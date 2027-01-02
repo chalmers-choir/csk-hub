@@ -1,4 +1,5 @@
 import { useTranslations } from "@/core/i18n/translations"
+import { useState } from "react"
 import { MessageText } from "@/features/references"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError } from "@/shared/ui/base/field"
@@ -12,20 +13,35 @@ import { QuotedMessage } from "./QuotedMessage"
 export function PendingMessageBubble({
   message,
   conversationId,
-  onJump
+  onJump,
+  animateArrival,
+  consumeArrival
 }: {
   message: PendingMessage
   conversationId: string
   onJump: (sequence: number) => void
+  animateArrival: boolean
+  consumeArrival: () => void
 }) {
   const t = useTranslations("Messages")
   const { retry, remove } = useFailedMessage(conversationId, message)
   const { error, replyToSequence } = message
+  const [arriving] = useState(animateArrival)
 
   return (
     <Message align="end">
       <MessageContent className={cn(bubbleColumnClass, timestampShiftClass)}>
-        <div className={cn("flex max-w-full flex-col items-end self-end", !error && "opacity-70")}>
+        <div
+          data-message-arrival={arriving ? "" : undefined}
+          onAnimationStart={(event) => {
+            if (event.target === event.currentTarget) consumeArrival()
+          }}
+          className={cn(
+            "flex max-w-full flex-col items-end self-end",
+            arriving &&
+              "motion-safe:animate-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-150 motion-safe:ease-out"
+          )}
+        >
           {replyToSequence !== null && (
             <QuotedMessage original={message.original} own author={null} onJump={() => onJump(replyToSequence)} />
           )}
@@ -38,7 +54,15 @@ export function PendingMessageBubble({
         {error ? (
           <div className="flex flex-wrap items-center justify-end gap-1 self-end">
             <FieldError className="text-end">{t(`errors.${error.kind}`)}</FieldError>
-            <Button type="button" variant="outline" size="sm" onClick={retry}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                consumeArrival()
+                retry()
+              }}
+            >
               {t("sendAgain")}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={remove}>

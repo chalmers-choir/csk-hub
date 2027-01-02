@@ -78,6 +78,42 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   expect(await marker(reading)).toBe("same document")
 })
 
+test("the direct inbox row uses the existing thumbnail or the counterpart's initials", async () => {
+  const path = `/api/v1/members/${reader.id}/avatar/${crypto.randomUUID()}`
+  const origin = new URL(writing.url()).origin
+  const old = (await sql('select image from "user" where id = $1', [reader.id])).rows[0]?.image ?? null
+  const row = writing.locator(`a[href="${direct}"]`)
+  await writing.route(
+    (url) => url.pathname === path,
+    (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="purple"/></svg>'
+      })
+  )
+  try {
+    await sql('update "user" set image = $1 where id = $2', [`${origin}${path}`, reader.id])
+    await writing.goto("/messages")
+    const avatar = row.locator('[data-slot="avatar"]')
+    const thumbnail = avatar.locator("img")
+    await expect(thumbnail).toHaveAttribute("src", `${origin}${path}?size=small`)
+    await expect
+      .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
+      .toBe(true)
+    await expect(avatar.locator('[data-slot="avatar-fallback"]')).toHaveCount(0)
+    await sql('update "user" set image = null where id = $1', [reader.id])
+    await writing.reload()
+    await expect(avatar.locator("img")).toHaveCount(0)
+    const parts = reader.name.split(/\s+/u)
+    await expect(avatar.locator('[data-slot="avatar-fallback"]')).toHaveText(
+      [parts[0]?.[0], parts.length > 1 ? parts.at(-1)?.[0] : undefined].filter(Boolean).join("").toLocaleUpperCase()
+    )
+  } finally {
+    await sql('update "user" set image = $1 where id = $2', [old, reader.id])
+    await writing.unrouteAll()
+  }
+})
+
 test("a likely Conversation is read ahead without marking it as read, and opens without waiting", async () => {
   const text = `Read ahead ${Date.now()}`
   const readPath = `/api/v1${direct.replace("/messages", "/conversations")}`
@@ -392,6 +428,87 @@ test("a Message shows while it is sent, and a failed one can be sent again under
   await expect(timelineMessage(writing, second)).toHaveCount(1)
 })
 
+test("rapid local sends look sent immediately, keep their order and animate only once", async () => {
+  const viewport = writing.viewportSize()
+  await writing.setViewportSize({ width: 390, height: 844 })
+  await writing.goto(direct)
+  const first = `Queued first ${Date.now()}`
+  const second = `Queued second ${Date.now()}`
+  const path = `/api/v1${direct.replace("/messages", "/conversations")}/messages`
+  const release = Promise.withResolvers<void>()
+  const requests: string[] = []
+  await writing.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      const body = route.request().postDataJSON() as { text: string }
+      requests.push(body.text)
+      await release.promise
+      await route.continue()
+    }
+  )
+  const row = (text: string) =>
+    writing.locator('[data-slot="message"]').filter({ has: writing.getByText(text, { exact: true }) })
+  const arrival = (text: string) => row(text).locator("[data-message-arrival]")
+  try {
+    await send(writing, first)
+    await expect(row(first).getByText("Sending…")).toBeAttached()
+    await expect(arrival(first)).toHaveCSS("opacity", "1")
+    await expect(arrival(first)).not.toHaveCSS("animation-name", "none")
+    await expect.poll(() => requests).toEqual([first])
+    await expect(writing.getByLabel("Message", { exact: true })).toHaveText("")
+
+    // A second write is visible even while the first HTTP call is held. It is queued behind the first.
+    await writing.emulateMedia({ reducedMotion: "reduce" })
+    await send(writing, second)
+    await expect(row(second).getByText("Sending…")).toBeAttached()
+    await expect(arrival(second)).toHaveCSS("opacity", "1")
+    await expect(arrival(second)).toHaveCSS("animation-name", "none")
+    expect(requests).toEqual([first])
+    await expect(row(first)).toHaveCount(1)
+    await expect(row(second)).toHaveCount(1)
+    expect(
+      await row(first).evaluate((element, text) => {
+        const next = [...document.querySelectorAll('[data-slot="message"]')].find((item) =>
+          item.textContent?.includes(text)
+        )
+        return next ? Boolean(element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) : false
+      }, second)
+    ).toBe(true)
+
+    // A pending row is already known when the conversation is opened again; it must not replay.
+    await writing.getByRole("link", { name: "Back to messages" }).click()
+    await writing.locator(`a[href="${direct}"]`).click()
+    await expect(row(first).getByText("Sending…")).toBeAttached()
+    await expect(row(second).getByText("Sending…")).toBeAttached()
+    await expect(writing.locator("[data-message-arrival]")).toHaveCount(0)
+    release.resolve()
+
+    await expect(row(first).getByText(/^Sent /)).toBeAttached()
+    await expect(row(second).getByText(/^Sent /)).toBeAttached()
+    await expect(row(first)).toHaveCount(1)
+    await expect(row(second)).toHaveCount(1)
+    expect(requests).toEqual([first, second])
+    await expect(writing.locator("[data-message-arrival]")).toHaveCount(0)
+    expect(
+      await row(first).evaluate((element, text) => {
+        const next = [...document.querySelectorAll('[data-slot="message"]')].find((item) =>
+          item.textContent?.includes(text)
+        )
+        return next ? Boolean(element.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) : false
+      }, second)
+    ).toBe(true)
+    await writing.reload()
+    await expect(row(first)).toHaveCount(1)
+    await expect(row(second)).toHaveCount(1)
+    await expect(writing.locator("[data-message-arrival]")).toHaveCount(0)
+  } finally {
+    release.resolve()
+    await writing.unrouteAll()
+    await writing.emulateMedia({ reducedMotion: "no-preference" })
+    if (viewport) await writing.setViewportSize(viewport)
+  }
+})
+
 test("a Message that was stored although its answer was lost is not shown twice", async () => {
   await writing.goto(direct)
   const text = `Lost answer ${Date.now()}`
@@ -614,6 +731,7 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
   await expect(timelineMessage(reading, "After leaving")).toHaveCount(0)
   await reading.goto("/messages")
   const row = reading.getByRole("listitem").filter({ hasText: name })
+  await expect(row.getByRole("img", { name: "Group conversation" })).toBeVisible()
   await expect(row).toContainText("Before leaving")
   await row.click()
   await expect(
