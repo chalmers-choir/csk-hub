@@ -2185,6 +2185,7 @@
     "none": "Keine"
   },
   "Discussion": {
+    "empty": "Noch keine Kommentare",
     "unavailable": "Diese Diskussion ist nicht verfügbar.",
     "saving": "Wird gespeichert…",
     "removing": "Kommentar wird gelöscht…",

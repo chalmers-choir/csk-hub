@@ -2185,6 +2185,7 @@
     "none": "Inga"
   },
   "Discussion": {
+    "empty": "Inga kommentarer än",
     "unavailable": "Diskussionen är inte tillgänglig.",
     "saving": "Sparar…",
     "removing": "Tar bort kommentar…",

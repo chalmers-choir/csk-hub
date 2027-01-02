@@ -120,7 +120,8 @@ export function ReferenceTextField({
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
   sendOnEnter = false,
-  showNotificationHint = true
+  showNotificationHint = true,
+  exclude
 }: {
   ref?: Ref<ReferenceTextFieldHandle>
   value: string
@@ -134,6 +135,7 @@ export function ReferenceTextField({
   "aria-describedby"?: string
   sendOnEnter?: boolean
   showNotificationHint?: boolean
+  exclude?: ReferenceTarget
 }) {
   const scope = sessionScope(useSession())
   const origin = globalThis.location?.origin ?? ""
@@ -232,6 +234,7 @@ export function ReferenceTextField({
           anchor={editor.view.dom}
           input={cursor}
           showNotificationHint={showNotificationHint}
+          exclude={exclude}
           onClose={() => setCursor(undefined)}
           onSelect={({ id, name, username }) => {
             const { from } = editor.state.selection

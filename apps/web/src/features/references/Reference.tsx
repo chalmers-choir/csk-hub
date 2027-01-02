@@ -145,17 +145,25 @@ export function MessageText({ text, plain = false }: { text: string; plain?: boo
 }
 
 /** Compact, permission-filtered references for plain-text discussion comments. */
-export function InlineReferenceText({ text }: { text: string }) {
-  return <ReferencedText text={text} mode="inline" />
+export function InlineReferenceText({ text, self }: { text: string; self?: ReferenceTarget }) {
+  return <ReferencedText text={text} mode="inline" self={self} />
 }
 
-function ReferencedText({ text, mode }: { text: string; mode: "plain" | "card" | "inline" }) {
+function ReferencedText({
+  text,
+  mode,
+  self
+}: {
+  text: string
+  mode: "plain" | "card" | "inline"
+  self?: ReferenceTarget
+}) {
   const parts = messageParts(text)
   const targets = messageReferences(parts, globalThis.location?.origin ?? "")
   return targets.length ? (
-    <ResolvedMessageText parts={parts} targets={targets} mode={mode} />
+    <ResolvedMessageText parts={parts} targets={targets} mode={mode} self={self} />
   ) : (
-    <MessageParts parts={parts} mode={mode} />
+    <MessageParts parts={parts} mode={mode} self={self} />
   )
 }
 
@@ -163,11 +171,13 @@ function ReferencedText({ text, mode }: { text: string; mode: "plain" | "card" |
 function ResolvedMessageText({
   parts,
   targets,
-  mode
+  mode,
+  self
 }: {
   parts: ReturnType<typeof messageParts>
   targets: ReferenceTarget[]
   mode: "plain" | "card" | "inline"
+  self?: ReferenceTarget
 }) {
   const t = useTranslations("References")
   const names = useReferenceNames(targets)
@@ -185,10 +195,18 @@ function ResolvedMessageText({
       </span>
     )
   }
-  return <MessageParts parts={parts} mode={mode} />
+  return <MessageParts parts={parts} mode={mode} self={self} />
 }
 
-function MessageParts({ parts, mode }: { parts: ReturnType<typeof messageParts>; mode: "plain" | "card" | "inline" }) {
+function MessageParts({
+  parts,
+  mode,
+  self
+}: {
+  parts: ReturnType<typeof messageParts>
+  mode: "plain" | "card" | "inline"
+  self?: ReferenceTarget
+}) {
   const t = useTranslations("References")
   return parts.map((part, index) => {
     if (part.member) return <MemberMention key={index} id={part.member} plain={mode === "plain"} />
@@ -205,6 +223,7 @@ function MessageParts({ parts, mode }: { parts: ReturnType<typeof messageParts>;
     }
     if (mode === "inline") {
       const page = internalPage(part.href, globalThis.location?.origin ?? "")
+      if (page && self?.kind === page.kind && self.id === page.id) return <PageReferenceLabel key={index} page={page} />
       return (
         <Reference key={index} href={part.href} showTitle={!!page}>
           {page ? t(page.kind) : part.text}

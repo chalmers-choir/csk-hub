@@ -45,6 +45,13 @@ async function choose(page: Page, field: Locator, search: string, label: string)
   await page.getByRole("option", { name: new RegExp(label) }).click()
 }
 
+async function discussionActions(page: Page, comment: Locator) {
+  const trigger = comment.getByRole("button", { name: "Comment actions" })
+  await trigger.focus()
+  await trigger.press("Enter")
+  return page.getByRole("dialog", { name: "Comment actions" })
+}
+
 test("Post and Event discussions use atomic mentions and permission-filtered internal links", async ({
   page,
   browser,
@@ -113,8 +120,7 @@ test("Post and Event discussions use atomic mentions and permission-filtered int
     expect(saved).toContain(`${origin}/events/${eventId}`)
     expect(saved).not.toContain(hiddenTitle)
 
-    await comment.getByRole("button", { name: "Comment actions" }).click()
-    await page.getByRole("menuitem", { name: "Edit" }).click()
+    await (await discussionActions(page, comment)).getByRole("button", { name: "Edit", exact: true }).click()
     const edit = comment.getByRole("textbox", { name: "Edit comment" })
     await expect(edit.locator("[data-message-reference]")).toHaveCount(3)
     await edit.press("End")
@@ -153,7 +159,7 @@ test("Post and Event discussions use atomic mentions and permission-filtered int
       `/members/${outside.id}`
     )
 
-    await otherComment.getByRole("button", { name: "Reply", exact: true }).click()
+    await (await discussionActions(view, otherComment)).getByRole("button", { name: "Reply", exact: true }).click()
     const reply = view.getByRole("textbox", { name: `Reply to ${writer.name}` })
     await reply.fill(`Thanks @${writer.username}`)
     await view.getByRole("option", { name: new RegExp(writer.username) }).click()
@@ -188,5 +194,63 @@ test("Post and Event discussions use atomic mentions and permission-filtered int
     await sql("delete from post where id in ($1,$2)", [postId, hiddenId])
     await sql("delete from direct_membership where group_id in ($1,$2)", [shared, privateGroup])
     await sql('delete from "group" where id in ($1,$2)', [shared, privateGroup])
+  }
+})
+
+test("discussion pickers exclude their own parent and stored self-links are plain titles", async ({ page, users }) => {
+  test.setTimeout(90_000)
+  const writer = await users.create("Self-link writer")
+  const group = await groupFor(writer.id)
+  const suffix = randomUUID().slice(0, 8)
+  const postTitle = `Self reference ${suffix} post`
+  const eventTitle = `Self reference ${suffix} event`
+  const postId = await postFor(postTitle, writer.id, group)
+  const otherPost = await postFor(`${postTitle} other`, writer.id, group)
+  const eventId = await eventFor(eventTitle, group)
+  const otherEvent = await eventFor(`${eventTitle} other`, group)
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signIn(page, writer)
+    for (const { kind, route, id, title } of [
+      { kind: "posts", route: "news", id: postId, title: postTitle },
+      { kind: "events", route: "events", id: eventId, title: eventTitle }
+    ]) {
+      await page.goto(`/${route}/${id}`)
+      if (kind === "events") await page.getByRole("link", { name: "Discussion", exact: true }).click()
+      const section = page.getByRole("region", { name: "Comments" })
+      const composer = page.getByRole("form", { name: "Comment composer" })
+      const field = composer.getByRole("textbox", { name: "Write a comment" })
+      const parent = page.getByRole("option").filter({ has: page.getByText(title, { exact: true }) })
+      const other = page.getByRole("option", { name: new RegExp(`${title} other`) })
+      async function checkPicker(editor: Locator) {
+        await editor.fill(`/${kind}/${title}`)
+        await expect(other).toBeVisible()
+        await expect(parent).toHaveCount(0)
+      }
+      await checkPicker(field)
+      await field.fill(`Self link: /${route}/${id}`)
+      await composer.getByRole("button", { name: "Post comment" }).click()
+      const comment = section.getByRole("article").filter({ hasText: "Self link:" })
+      await expect(comment).toContainText(title)
+      await expect(comment.getByRole("link", { name: title, exact: true })).toHaveCount(0)
+
+      await (await discussionActions(page, comment)).getByRole("button", { name: "Edit", exact: true }).click()
+      await checkPicker(comment.getByRole("textbox", { name: "Edit comment" }))
+      await comment.getByRole("button", { name: "Cancel" }).click()
+
+      await (await discussionActions(page, comment)).getByRole("button", { name: "Reply", exact: true }).click()
+      const reply = composer.getByRole("textbox", { name: `Reply to ${writer.name}` })
+      await checkPicker(reply)
+      await reply.fill(`Reply self link: /${route}/${id}`)
+      await composer.getByRole("button", { name: "Post reply" }).click()
+      const replyRow = section.getByRole("article").filter({ hasText: "Reply self link:" })
+      await expect(replyRow).toContainText(title)
+      await expect(replyRow.getByRole("link", { name: title, exact: true })).toHaveCount(0)
+    }
+  } finally {
+    await sql("delete from event where id in ($1,$2)", [eventId, otherEvent])
+    await sql("delete from post where id in ($1,$2)", [postId, otherPost])
+    await sql("delete from direct_membership where group_id=$1", [group])
+    await sql('delete from "group" where id=$1', [group])
   }
 })

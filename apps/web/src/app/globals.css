@@ -151,15 +151,39 @@ html:has([data-app-shell]) {
     display: none;
   }
 
-  .page-scroller[data-full-screen-detail]:not(:has([data-comment-composer])) {
+  /* As in a conversation, Safari may pan rather than resize the layout for its keyboard.
+     The visible-viewport hook positions the shared pane; its footer never scrolls. */
+  [data-detail-viewport] {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--viewport-top, 0px);
+    height: var(--viewport-height, 100dvh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  [data-detail-viewport] .page-scroller {
+    padding-bottom: 0;
+  }
+
+  [data-detail-footer] {
+    flex: none;
+    background: var(--background);
+  }
+
+  [data-detail-footer]:empty {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .page-scroller[data-full-screen-detail] [data-comment-composer] {
+  [data-detail-footer] [data-comment-composer] {
+    position: relative;
+    margin: 0;
+    bottom: auto;
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 
-  body[data-mobile-text-editing] .page-scroller[data-full-screen-detail] [data-comment-composer] {
+  body[data-mobile-text-editing] [data-detail-footer] [data-comment-composer] {
     padding-bottom: 0.5rem;
   }
 }

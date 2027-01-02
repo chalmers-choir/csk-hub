@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { fixtures, holdBack, signIn, sql } from "./support"
+import { E2E_ORIGIN } from "./fixtures"
+
+async function commentActions(page: Page, comment: Locator) {
+  await comment.locator("[data-comment-hold]").click({ button: "right" })
+  return page.getByRole("dialog", { name: "Comment actions" })
+}
 
 test("on a phone, react, edit and delete a comment before recall hides the discussion", async ({ page }) => {
   const { author } = fixtures
@@ -17,9 +23,23 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     [randomUUID(), JSON.stringify(body), author.id]
   )
   const id = rows[0].id
+  const avatarPath = `/api/v1/members/${author.id}/avatar/${randomUUID()}`
+  const originalAvatar = (await sql('select image from "user" where id=$1', [author.id])).rows[0]?.image
+  await sql('update "user" set image=$1 where id=$2', [`${E2E_ORIGIN}${avatarPath}`, author.id])
+  await page.route(
+    (url) => url.pathname === avatarPath,
+    (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        headers: { "cache-control": "private, max-age=86400" },
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="purple"/></svg>'
+      })
+  )
   try {
     await page.setViewportSize({ width: 375, height: 800 })
     await signIn(page, author)
+    const ownAvatar = page.getByRole("button", { name: "My account", exact: true }).locator("img")
+    await expect(ownAvatar).toHaveAttribute("src", `${E2E_ORIGIN}${avatarPath}?size=small`)
     const releaseComments = await holdBack(page, `/api/v1/discussions/posts/${id}/comments`)
     await page.goto(`/news/${id}`)
     const section = page.getByRole("region", { name: "Comments" })
@@ -27,9 +47,11 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     try {
       await expect(fixedComposer).toBeInViewport()
       await expect(section.getByRole("status", { name: "Loading comments…" })).toBeVisible()
+      await expect(section.getByText("No comments yet")).toHaveCount(0)
     } finally {
       releaseComments()
     }
+    await expect(section.getByText("No comments yet")).toBeVisible()
     const bounds = await fixedComposer.boundingBox()
     expect(bounds?.y ?? 0).toBeGreaterThan(500)
     expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(800)
@@ -41,6 +63,31 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
         return current ? Math.abs(800 - (current.y + current.height)) : 800
       })
       .toBeLessThan(6)
+    const scrollPane = page.locator('[data-scroll-restoration-id="page"]')
+    await expect(page.locator("[data-detail-footer]").getByRole("form", { name: "Comment composer" })).toBeVisible()
+    await expect(scrollPane.getByRole("form", { name: "Comment composer" })).toHaveCount(0)
+    await scrollPane.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await expect.poll(() => scrollPane.evaluate((element) => element.scrollTop)).toBeGreaterThan(50)
+    await expect.poll(async () => (await fixedComposer.boundingBox())?.y).toBe(bounds?.y)
+    await scrollPane.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    await expect.poll(async () => (await fixedComposer.boundingBox())?.y).toBe(bounds?.y)
+    // A smaller visual viewport approximates opening the mobile software keyboard. The
+    // pinned bar remains at the visible edge, and the page itself keeps its independent scroll.
+    await fixedComposer.getByRole("textbox").focus()
+    await page.setViewportSize({ width: 375, height: 500 })
+    await expect
+      .poll(async () => {
+        const b = await fixedComposer.boundingBox()
+        return b ? Math.abs(500 - b.y - b.height) : 500
+      })
+      .toBeLessThan(6)
+    await fixedComposer.getByRole("textbox").blur()
+    await page.setViewportSize({ width: 375, height: 800 })
+    await expect.poll(async () => (await fixedComposer.boundingBox())?.y).toBe(bounds?.y)
     const react = section.getByRole("button", { name: "React", exact: true })
     const slowReaction = Promise.withResolvers<void>()
     await page.route(
@@ -54,7 +101,13 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     try {
       await react.click()
       await page.getByRole("button", { name: "🌭", exact: true }).click()
-      await expect(section.getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
+      const heldEmoji = section.getByRole("button", { name: "🌭 1", pressed: true })
+      await expect(heldEmoji).toBeEnabled()
+      await heldEmoji.click()
+      await expect(heldEmoji).toHaveCount(0)
+      await react.click()
+      await page.getByRole("button", { name: "🌭", exact: true }).click()
+      await expect(heldEmoji).toBeEnabled()
       await expect(react).toBeEnabled()
       await react.click()
       await page.getByRole("button", { name: "📗", exact: true }).click()
@@ -63,11 +116,14 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     } finally {
       slowReaction.resolve()
     }
-    await expect(section.getByRole("button", { name: "🌭 1" })).toHaveCount(0)
+    await expect(section.getByRole("button", { name: "🌭 1", pressed: true })).toBeEnabled()
     await expect(section.getByRole("button", { name: "📗 1", pressed: true })).toBeEnabled()
-    await react.click()
-    await page.getByRole("button", { name: "🌭", exact: true }).click()
-    await expect(section.getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
+    await expect
+      .poll(
+        async () =>
+          (await sql("select count(*)::int as count from post_reaction where post_id=$1", [id])).rows[0]?.count
+      )
+      .toBe(2)
     await expect(section.getByRole("button", { name: "🌭 1", pressed: true })).toBeEnabled()
     await page.reload()
     await expect(section.getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
@@ -91,6 +147,9 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
       await composer.getByRole("button", { name: "Post comment" }).click()
       const pending = section.locator('[data-comment-pending="pending"]')
       await expect(pending).toContainText("Coming along")
+      await expect(pending.locator("img")).toHaveAttribute("src", `${E2E_ORIGIN}${avatarPath}?size=small`)
+      await expect(pending.locator('[data-slot="avatar-fallback"]')).toHaveCount(0)
+      await expect(section.getByText("No comments yet")).toHaveCount(0)
       await expect(input).toHaveText("")
       await expect(pending.getByRole("button", { name: "Reply" })).toHaveCount(0)
       expect((await sql("select id from comment where post_id=$1", [id])).rows).toHaveLength(0)
@@ -100,30 +159,54 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     const comment = section.getByRole("article")
     await expect(comment).toHaveCount(1)
     await expect(comment).toContainText("Coming along")
-    await comment.getByRole("button", { name: "React", exact: true }).click()
-    await page.getByRole("button", { name: "🍕", exact: true }).click()
-    await expect(comment.getByRole("button", { name: "🍕 1", pressed: true })).toBeVisible()
-    await comment.getByRole("button", { name: "React", exact: true }).click()
-    await page.getByRole("button", { name: "❤️", exact: true }).click()
-    await expect(comment.getByRole("button", { name: "🍕 1" })).toHaveCount(0)
-    await expect(comment.getByRole("button", { name: "❤️ 1", pressed: true })).toBeVisible()
+    await expect(comment.locator("img")).toHaveAttribute("src", `${E2E_ORIGIN}${avatarPath}?size=small`)
+    const delayedCommentReaction = Promise.withResolvers<void>()
+    await page.route(
+      "**/api/v1/discussions/posts/**/reactions",
+      async (route) => {
+        await delayedCommentReaction.promise
+        await route.continue()
+      },
+      { times: 1 }
+    )
+    try {
+      await commentActions(page, comment)
+      await page.getByRole("button", { name: "🍕", exact: true }).click()
+      await expect(comment.getByRole("button", { name: "🍕 1", pressed: true })).toBeEnabled()
+      await commentActions(page, comment)
+      await page.getByRole("button", { name: "❤️", exact: true }).click()
+      await expect(comment.getByRole("button", { name: "🍕 1" })).toHaveCount(0)
+      await expect(comment.getByRole("button", { name: "❤️ 1", pressed: true })).toBeEnabled()
+    } finally {
+      delayedCommentReaction.resolve()
+    }
+    await expect
+      .poll(
+        async () =>
+          (
+            await sql("select emoji from comment_reaction where comment_id=(select id from comment where post_id=$1)", [
+              id
+            ])
+          ).rows[0]?.emoji
+      )
+      .toBe("❤️")
     // The menu makes the background region inert, so keep a DOM locator for the touchend.
-    const text = page.locator('[data-slot="context-menu-trigger"]').filter({ hasText: "Coming along" })
+    const text = page.locator("[data-comment-hold]").filter({ hasText: "Coming along" })
     await text.evaluate((element) => {
       const touch = (y: number) => new Touch({ identifier: 1, target: element, clientX: 20, clientY: y })
       element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(100)] }))
       element.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, touches: [touch(145)] }))
       element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [] }))
     })
-    // Wait longer than Base UI's 500 ms hold delay, then verify moving cancelled it.
+    // Wait longer than the hold delay, then verify moving cancelled it.
     await page.waitForTimeout(550)
-    await expect(page.getByRole("menu")).toHaveCount(0)
+    await expect(page.getByRole("dialog", { name: "Comment actions" })).toHaveCount(0)
     await text.evaluate((element) => {
       const bounds = element.getBoundingClientRect()
       const point = new Touch({ identifier: 2, target: element, clientX: bounds.x + 5, clientY: bounds.y + 5 })
       element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [point] }))
     })
-    await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible()
     await text.evaluate(
       (element) => {
         element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [] }))
@@ -131,7 +214,7 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
       undefined,
       { timeout: 5_000 }
     )
-    await page.getByRole("menuitem", { name: "Edit" }).click()
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
     await expect(comment.getByRole("button", { name: "Reply", exact: true })).toHaveCount(0)
     await expect(comment.getByRole("button", { name: "Comment actions" })).toHaveCount(0)
     await expect(comment.getByRole("button", { name: "React", exact: true })).toHaveCount(0)
@@ -154,9 +237,16 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
     await expect(input).toBeEnabled()
     await expect(react.first()).toBeEnabled()
+    await expect(comment.getByRole("button", { name: "Comment actions" })).toBeEnabled()
+    await expect
+      .poll(async () => (await sql("select text from comment where post_id=$1", [id])).rows[0]?.text)
+      .toBe("Bringing a friend")
     await comment.getByRole("button", { name: "Comment actions" }).focus()
     await page.keyboard.press("Enter")
-    await page.getByRole("menuitem", { name: "Delete" }).click()
+    await page
+      .getByRole("dialog", { name: "Comment actions" })
+      .getByRole("button", { name: "Delete", exact: true })
+      .click()
     await page.unroute(`**/api/v1/discussions/posts/${id}/comments/**`)
     const delayedDelete = Promise.withResolvers<void>()
     await page.route(`**/api/v1/discussions/posts/${id}/comments/**`, async (route) => {
@@ -180,6 +270,7 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
     await expect(section).toHaveCount(0)
   } finally {
+    await sql('update "user" set image=$1 where id=$2', [originalAvatar ?? null, author.id])
     await sql("delete from post where id=$1", [id])
   }
 })
@@ -217,6 +308,13 @@ test("members discuss an Event beside the private message in their Response", as
     const discussion = page.getByRole("region", { name: "Comments" })
     await expect(page.getByText("Everyone who can see this event can read your comment.")).toHaveCount(0)
     const composer = page.getByRole("form", { name: "Comment composer" })
+    await expect(page.locator("[data-detail-footer]").getByRole("form", { name: "Comment composer" })).toBeVisible()
+    await expect
+      .poll(async () => {
+        const b = await composer.boundingBox()
+        return b ? Math.abs(800 - b.y - b.height) : 800
+      })
+      .toBeLessThan(6)
     await composer.getByRole("textbox", { name: "Write a comment" }).fill("Shall we share a car?")
     await composer.getByRole("button", { name: "Post comment" }).click()
     await expect(discussion.getByRole("article")).toContainText("Shall we share a car?")
@@ -227,12 +325,13 @@ test("members discuss an Event beside the private message in their Response", as
     await reader.getByRole("link", { name: "Discussion", exact: true }).click()
     const comment = reader.getByRole("article").filter({ hasText: tenor.name }).last()
     await expect(comment).toContainText("Shall we share a car?")
-    await expect(comment.getByRole("button", { name: "Comment actions" })).toHaveCount(0)
-    await comment.getByRole("button", { name: "React", exact: true }).click()
-    await reader.getByRole("button", { name: "🌭", exact: true }).click()
+    const readerActions = await commentActions(reader, comment)
+    await expect(readerActions.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0)
+    await expect(readerActions.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0)
+    await readerActions.getByRole("button", { name: "🌭", exact: true }).click()
     await expect(comment.getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
     await reader.setViewportSize({ width: 375, height: 800 })
-    await comment.getByRole("button", { name: "Reply", exact: true }).click()
+    await (await commentActions(reader, comment)).getByRole("button", { name: "Reply", exact: true }).click()
     await reader.getByRole("textbox", { name: `Reply to ${tenor.name}` }).fill("Yes, plenty of space")
     const heldReply = Promise.withResolvers<void>()
     await reader.route(`**/api/v1/discussions/events/${eventId}/comments`, async (route) => {
@@ -250,11 +349,11 @@ test("members discuss an Event beside the private message in their Response", as
     const replies = reader.getByRole("article").filter({ hasText: "Yes, plenty of space" })
     await expect(replies).toBeVisible()
     await expect(reader.getByRole("button", { name: "Hide replies" })).toHaveCount(0)
-    await replies.getByRole("button", { name: "Reply", exact: true }).click()
+    await (await commentActions(reader, replies)).getByRole("button", { name: "Reply", exact: true }).click()
     await reader.getByRole("textbox", { name: `Reply to ${alto.name}` }).fill("Let's meet at the entrance")
     await reader.getByRole("button", { name: "Post reply" }).click()
     const next = reader.getByRole("article").filter({ hasText: "Let's meet at the entrance" })
-    await expect(next.getByRole("button", { name: "Reply", exact: true })).toBeVisible()
+    await expect(next.getByRole("button", { name: "Comment actions" })).toBeEnabled()
     expect((await replies.boundingBox())?.x).toBe((await next.boundingBox())?.x)
     expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 
@@ -262,23 +361,25 @@ test("members discuss an Event beside the private message in their Response", as
     const original = discussion.getByRole("article").filter({ hasText: "Shall we share a car?" })
     const expansion = discussion.getByRole("button", { name: "Show 2 replies" })
     await expect(expansion).toBeVisible()
-    await original.getByRole("button", { name: "Comment actions" }).click()
-    await page.getByRole("menuitem", { name: "Edit" }).click()
+    await commentActions(page, original)
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
     await expect(expansion).toHaveCount(0)
     await expect(original.getByRole("button", { name: "Reply", exact: true })).toHaveCount(0)
     await original.getByRole("button", { name: "Cancel" }).click()
     await expect(expansion).toBeVisible()
     await expansion.click()
     const existingReply = discussion.getByRole("article").filter({ hasText: "Yes, plenty of space" })
-    await expect(existingReply.getByRole("button", { name: "Reply", exact: true })).toBeEnabled()
-    await original.getByRole("button", { name: "Comment actions" }).click()
-    await page.getByRole("menuitem", { name: "Edit" }).click()
-    await expect(existingReply.getByRole("button", { name: "Reply", exact: true })).toBeDisabled()
-    await expect(existingReply.getByRole("button", { name: "React", exact: true })).toBeDisabled()
+    await expect(existingReply.getByRole("button", { name: "Comment actions" })).toBeEnabled()
+    await commentActions(page, original)
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
+    await expect(existingReply.getByRole("button", { name: "Comment actions" })).toBeDisabled()
     await original.getByRole("button", { name: "Cancel" }).click()
-    await expect(existingReply.getByRole("button", { name: "Reply", exact: true })).toBeEnabled()
-    await original.getByRole("button", { name: "Comment actions" }).click()
-    await page.getByRole("menuitem", { name: "Delete" }).click()
+    await expect(existingReply.getByRole("button", { name: "Comment actions" })).toBeEnabled()
+    await commentActions(page, original)
+    await page
+      .getByRole("dialog", { name: "Comment actions" })
+      .getByRole("button", { name: "Delete", exact: true })
+      .click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click()
     await expect(discussion.getByText("Comment deleted")).toBeVisible()
     await expect(original).toHaveCount(0)
@@ -323,13 +424,17 @@ test("a comment survives a failed response and can be retried or restored withou
     await page.unroute(routePath)
     const stored = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
+    const failureDelivered = Promise.withResolvers<void>()
     await page.route(routePath, async (route) => {
       if (route.request().method() !== "POST") return route.continue()
       const response = await route.fetch()
       expect(response.ok()).toBeTruthy()
       stored.resolve()
       await release.promise
-      await route.abort("failed")
+      // The server committed; simulate the gateway losing its success response. Keep the
+      // route registered until Playwright has delivered the replacement response.
+      await route.fulfill({ status: 502, json: {} })
+      failureDelivered.resolve()
     })
     try {
       await composer.getByRole("button", { name: "Post comment" }).click()
@@ -342,12 +447,13 @@ test("a comment survives a failed response and can be retried or restored withou
     } finally {
       release.resolve()
     }
+    await failureDelivered.promise
     await page.unroute(routePath)
     const shown = page
       .getByRole("region", { name: "Comments" })
       .getByRole("article")
       .filter({ hasText: "A failed draft" })
-    await expect(shown.getByRole("button", { name: "Reply", exact: true })).toBeVisible()
+    await expect(shown.getByRole("button", { name: "Comment actions" })).toBeEnabled()
     await expect(shown).toHaveCount(1)
     expect((await sql("select id from comment where post_id=$1", [id])).rows).toHaveLength(1)
     await page.route(routePath, async (route) => {
@@ -362,14 +468,40 @@ test("a comment survives a failed response and can be retried or restored withou
     await page.unroute(routePath)
     await retry.getByRole("button", { name: "Retry", exact: true }).click()
     await expect(
-      page
-        .getByRole("article")
-        .filter({ hasText: "Retry this one" })
-        .getByRole("button", { name: "Reply", exact: true })
-    ).toBeVisible()
+      page.getByRole("article").filter({ hasText: "Retry this one" }).getByRole("button", { name: "Comment actions" })
+    ).toBeEnabled()
     expect((await sql("select id from comment where post_id=$1 and text='Retry this one'", [id])).rows).toEqual([
       { id: requestId }
     ])
+    const holdQueue = Promise.withResolvers<void>()
+    await page.route(routePath, async (route) => {
+      if (route.request().method() === "POST") await holdQueue.promise
+      await route.continue()
+    })
+    try {
+      await input.fill("First queued")
+      await composer.getByRole("button", { name: "Post comment" }).click()
+      await expect(input).toHaveText("")
+      await expect(input).toBeEnabled()
+      await input.fill("Second queued")
+      await composer.getByRole("button", { name: "Post comment" }).click()
+      await expect(input).toHaveText("")
+      await expect(page.locator('[data-comment-pending="pending"]')).toHaveCount(2)
+    } finally {
+      holdQueue.resolve()
+    }
+    await expect
+      .poll(
+        async () =>
+          (
+            await sql(
+              "select count(*)::int as count from comment where post_id=$1 and text in ('First queued','Second queued')",
+              [id]
+            )
+          ).rows[0]?.count
+      )
+      .toBe(2)
+    await expect(page.locator('[data-comment-pending="pending"]')).toHaveCount(0)
   } finally {
     await later.close()
     await sql("delete from post where id=$1", [id])
@@ -403,9 +535,9 @@ test("large reply threads show the latest ten, append a new reply immediately an
     await expect(discussion.getByRole("article")).toHaveCount(11)
     await expect(discussion.getByText("Reply 94", { exact: true })).toBeVisible()
     await expect(discussion.getByText("Reply 93", { exact: true })).toHaveCount(0)
-    await discussion
-      .getByRole("article")
-      .filter({ hasText: "A long thread" })
+    await (
+      await commentActions(page, discussion.getByRole("article").filter({ hasText: "A long thread" }))
+    )
       .getByRole("button", { name: "Reply", exact: true })
       .click()
     await page.getByRole("form", { name: "Comment composer" }).getByRole("textbox").fill("Newest reply")
@@ -414,8 +546,8 @@ test("large reply threads show the latest ten, append a new reply immediately an
       discussion
         .getByRole("article")
         .filter({ hasText: "Newest reply" })
-        .getByRole("button", { name: "Reply", exact: true })
-    ).toBeVisible()
+        .getByRole("button", { name: "Comment actions" })
+    ).toBeEnabled()
     // A same-member realtime refresh may already have reconciled the newest page to ten
     // (including the confirmed new reply). It must never fetch the unloaded rest of the thread.
     expect([11, 12]).toContain(await discussion.getByRole("article").count())

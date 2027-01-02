@@ -1,7 +1,7 @@
 import type { DiscussionComment, ReactionCount } from "@csk-hub/api-client"
 import { COMMENT_MAX_LENGTH } from "@csk-hub/shared/shared/comments"
 import { useInfiniteQuery, useMutation, useMutationState, useQueryClient } from "@tanstack/react-query"
-import { ArrowUpIcon, EllipsisIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
+import { ArrowUpIcon, PencilIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react"
 import {
   createContext,
   useContext,
@@ -9,6 +9,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ComponentProps,
   type Dispatch,
   type SetStateAction
 } from "react"
@@ -19,17 +20,12 @@ import { AssociationStatusBadge } from "@/features/members/association-status"
 import { optimisticReaction, optimisticPostReactions, ReactionBar } from "@/features/reactions"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
+import { DetailFooter } from "@/shared/layouts/DetailFooter"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { toast } from "@/shared/ui/base/toast"
-import { InlineReferenceText } from "@/features/references"
+import { InlineReferenceText, type ReferenceTarget } from "@/features/references"
 import { ReferenceTextField, type ReferenceTextFieldHandle } from "@/features/references/editor"
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/shared/ui/base/context-menu"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from "@/shared/ui/base/dropdown-menu"
+import { PressHold } from "@/shared/ui/PressHold"
 import { CompactTime } from "@/core/i18n/CompactTime"
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
@@ -49,7 +45,15 @@ type ReplyTarget = { rootId: string; id: string; name: string | null }
 type DraftControl = { restore: (text: string) => boolean }
 type PendingActions = { retry: (input: CreateCommentInput) => void; restore: (input: CreateCommentInput) => void }
 
-const EditingComment = createContext<{ id: string | null; set: Dispatch<SetStateAction<string | null>> }>({
+function parentReference(path: Parent): ReferenceTarget {
+  return { kind: path.kind, id: path.parentId }
+}
+
+const EditingComment = createContext<{
+  id: string | null
+  set: Dispatch<SetStateAction<string | null>>
+  selfImage?: string | null
+}>({
   id: null,
   set: () => {}
 })
@@ -61,7 +65,8 @@ export function CommentSection(path: Parent) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const composer = useRef<ReferenceTextFieldHandle>(null)
   const draftControl = useRef<DraftControl>(null)
-  const account = sessionScope(useSession())
+  const session = useSession()
+  const account = sessionScope(session)
   const client = useQueryClient()
   const create = useMutation(createCommentMutation(path, account))
   const pending = usePendingCreates(path)
@@ -101,7 +106,7 @@ export function CommentSection(path: Parent) {
   const known = new Set(comments.map(({ id }) => id))
   const rootPending = pending.filter(({ input }) => !input.parentCommentId && !known.has(input.requestId))
   return (
-    <EditingComment.Provider value={{ id: editingId, set: setEditingId }}>
+    <EditingComment.Provider value={{ id: editingId, set: setEditingId, selfImage: session?.user.image }}>
       <section className="mt-3 flex min-w-0 flex-1 flex-col gap-4 border-t pt-4" aria-labelledby="discussion-title">
         {path.kind === "posts" && query.data ? (
           <PostReactions path={path} reactions={query.data.pages[0]?.postReactions ?? []} />
@@ -130,6 +135,9 @@ export function CommentSection(path: Parent) {
             </div>
           )
         ) : null}
+        {query.data && comments.length === 0 && rootPending.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
+        ) : null}
         {query.hasNextPage ? (
           <Button
             variant="outline"
@@ -151,28 +159,31 @@ export function CommentSection(path: Parent) {
           />
         ))}
         {rootPending.map((item) => (
-          <PendingComment key={item.input.requestId} item={item} actions={pendingActions} />
+          <PendingComment key={item.input.requestId} path={path} item={item} actions={pendingActions} />
         ))}
       </section>
-      <CommentComposer
-        key={path.parentId}
-        reply={reply}
-        composer={composer}
-        draftControl={draftControl}
-        onSubmit={(input) => {
-          if (editingId) return
-          create.mutate(input)
-          setReply(null)
-          // When writing from the top of a long Post, bring the new row above the composer.
-          requestAnimationFrame(() => {
-            const element = document.getElementById(`pending-comment-${input.requestId}`)
-            const bottom = composer.current?.getBoundingClientRect()?.top ?? window.innerHeight
-            if (element && element.getBoundingClientRect().bottom > bottom)
-              element.scrollIntoView({ block: "center", behavior: "instant" })
-          })
-        }}
-        clearReply={() => setReply(null)}
-      />
+      <DetailFooter>
+        <CommentComposer
+          key={path.parentId}
+          path={path}
+          reply={reply}
+          composer={composer}
+          draftControl={draftControl}
+          onSubmit={(input) => {
+            if (editingId) return
+            create.mutate(input)
+            setReply(null)
+            // When writing from the top of a long Post, bring the new row above the composer.
+            requestAnimationFrame(() => {
+              const element = document.getElementById(`pending-comment-${input.requestId}`)
+              const bottom = composer.current?.getBoundingClientRect()?.top ?? window.innerHeight
+              if (element && element.getBoundingClientRect().bottom > bottom)
+                element.scrollIntoView({ block: "center", behavior: "instant" })
+            })
+          }}
+          clearReply={() => setReply(null)}
+        />
+      </DetailFooter>
     </EditingComment.Provider>
   )
 }
@@ -191,7 +202,6 @@ function PostReactions({ path, reactions }: { path: Parent; reactions: ReactionC
       <ReactionBar
         reactions={optimisticPostReactions(reactions, pending)}
         disabled={!account || editingId !== null}
-        pendingEmojis={pending.map(({ emoji }) => emoji)}
         onToggle={(emoji, active) => {
           if (!editingId) mutation.mutate({ emoji, active })
         }}
@@ -209,20 +219,29 @@ function Reactions({
   path,
   reactions,
   commentId,
-  parentCommentId
+  parentCommentId,
+  picker
 }: {
   path: Parent
   reactions: ReactionCount[]
   commentId: string
   parentCommentId?: string
+  picker: NonNullable<ComponentProps<typeof ReactionBar>["picker"]>
 }) {
   const t = useTranslations("Discussion")
   const { id: editingId } = useContext(EditingComment)
   const mutation = useMutation(reactionMutation(path, commentId, parentCommentId))
+  const shown = mutation.isPending ? optimisticReaction(reactions, mutation.variables) : reactions
+  const hasReactions = shown.length > 0
   return (
     <div className="min-w-0">
       <ReactionBar
-        reactions={mutation.isPending ? optimisticReaction(reactions, mutation.variables) : reactions}
+        reactions={shown}
+        picker={{
+          ...picker,
+          actionTrigger: !hasReactions,
+          triggerClassName: hasReactions ? "" : "sr-only focus-visible:not-sr-only"
+        }}
         disabled={editingId !== null}
         onChange={(emoji) => {
           if (!editingId) mutation.mutate(emoji)
@@ -311,7 +330,7 @@ function ReplyThread({
   const replies = refused ? [] : (query.data?.pages.flatMap((page) => page.items).reverse() ?? [])
   const known = new Set(replies.map(({ id }) => id))
   return (
-    <div className="ml-7 flex min-w-0 flex-col gap-3 border-l pl-3">
+    <div className="ml-7 flex min-w-0 flex-col gap-3 pl-3">
       {!query.data || refused ? (
         query.isError ? (
           <Button
@@ -346,13 +365,15 @@ function ReplyThread({
       {!refused
         ? pending
             .filter(({ input }) => !known.has(input.requestId))
-            .map((item) => <PendingComment key={item.input.requestId} item={item} actions={pendingActions} />)
+            .map((item) => (
+              <PendingComment key={item.input.requestId} path={path} item={item} actions={pendingActions} />
+            ))
         : null}
     </div>
   )
 }
 
-function PendingComment({ item, actions }: { item: PendingCreate; actions: PendingActions }) {
+function PendingComment({ path, item, actions }: { path: Parent; item: PendingCreate; actions: PendingActions }) {
   const t = useTranslations("Discussion")
   const common = useTranslations("Common")
   const { id: editingId } = useContext(EditingComment)
@@ -369,7 +390,8 @@ function PendingComment({ item, actions }: { item: PendingCreate; actions: Pendi
       <MemberAvatar
         name={member.name}
         image={member.image ?? null}
-        className={input.parentCommentId ? "size-10 shrink-0" : "size-11 shrink-0"}
+        immediate
+        className={input.parentCommentId ? "size-9 shrink-0" : "size-11 shrink-0"}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <header className="flex flex-wrap items-baseline gap-x-2">
@@ -377,10 +399,10 @@ function PendingComment({ item, actions }: { item: PendingCreate; actions: Pendi
           <span className="text-xs text-muted-foreground">{common("justNow")}</span>
         </header>
         <p className="whitespace-pre-wrap wrap-anywhere">
-          <InlineReferenceText text={input.text} />
+          <InlineReferenceText text={input.text} self={parentReference(path)} />
         </p>
         {status === "pending" ? (
-          <span role="status" className="text-xs text-muted-foreground">
+          <span role="status" className="sr-only">
             {t("sending")}
           </span>
         ) : (
@@ -414,12 +436,14 @@ function PendingComment({ item, actions }: { item: PendingCreate; actions: Pendi
 }
 
 function CommentComposer({
+  path,
   reply,
   composer,
   draftControl,
   clearReply,
   onSubmit
 }: {
+  path: Parent
   reply: ReplyTarget | null
   composer: React.RefObject<ReferenceTextFieldHandle | null>
   draftControl: React.RefObject<DraftControl | null>
@@ -487,6 +511,7 @@ function CommentComposer({
           disabled={editingId !== null}
           onChange={setText}
           showNotificationHint={false}
+          exclude={parentReference(path)}
           maxLength={COMMENT_MAX_LENGTH}
           className="min-h-11 max-h-32 rounded-3xl py-2.5 pr-12 leading-6 overflow-y-auto"
         />
@@ -517,16 +542,19 @@ function Comment({
 }) {
   const t = useTranslations("Discussion")
   const posts = useTranslations("Posts")
-  const { id: editingId, set: setEditingId } = useContext(EditingComment)
+  const { id: editingId, set: setEditingId, selfImage } = useContext(EditingComment)
   const editing = editingId === comment.id
   const locked = editingId !== null && !editing
   const [editDraft, setEditDraft] = useState(comment.text)
   const [deleting, setDeleting] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(false)
+  const anchor = useRef<HTMLDivElement>(null)
   const remove = useMutation(deleteCommentMutation(path, comment.parentCommentId ?? undefined))
   const edit = useMutation(saveCommentMutation(path, comment.id, comment.parentCommentId ?? undefined))
   const beginEdit = () => {
     if (editingId || edit.isPending) return
     if (!edit.isError) setEditDraft(comment.text)
+    setActionsOpen(false)
     setEditingId(comment.id)
   }
   const closeEdit = () => setEditingId((current) => (current === comment.id ? null : current))
@@ -539,7 +567,10 @@ function Comment({
   }, [comment.deleted, comment.canEdit, comment.id, setEditingId])
   const displayText = edit.isPending ? edit.variables.text : comment.text
   const name = comment.authorName ?? posts("erasedMember")
-  const hasActions = !edit.isPending && (comment.canEdit || comment.canDelete)
+  const menuLocked = locked || editing || edit.isPending
+  const closeActions = () => setActionsOpen(false)
+  // Clear an old open menu before rendering the locked state; it must not reopen after editing.
+  if (menuLocked && actionsOpen) setActionsOpen(false)
   if (remove.isPending)
     return comment.replyCount ? (
       <article aria-busy="true" className="ml-13 text-sm italic text-muted-foreground">
@@ -551,8 +582,9 @@ function Comment({
     <article className="flex min-w-0 gap-3 text-sm">
       <MemberAvatar
         name={name}
-        image={comment.authorImage}
-        className={comment.parentCommentId ? "size-10 shrink-0" : "size-11 shrink-0"}
+        image={comment.canEdit ? (selfImage ?? comment.authorImage) : comment.authorImage}
+        immediate={comment.canEdit}
+        className={comment.parentCommentId ? "size-9 shrink-0" : "size-11 shrink-0"}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <header className="flex flex-wrap items-baseline gap-x-2">
@@ -569,6 +601,7 @@ function Comment({
         </header>
         {editing && comment.canEdit ? (
           <CommentForm
+            path={path}
             initialText={editDraft}
             failed={edit.isError}
             close={closeEdit}
@@ -586,36 +619,10 @@ function Comment({
               )
             }}
           />
-        ) : hasActions ? (
-          <ContextMenu disabled={locked}>
-            <ContextMenuTrigger className="whitespace-pre-wrap wrap-anywhere select-text pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]">
-              <InlineReferenceText text={displayText} />
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              {comment.canEdit ? (
-                <ContextMenuItem disabled={locked} onClick={beginEdit}>
-                  <PencilIcon aria-hidden="true" />
-                  {t("edit")}
-                </ContextMenuItem>
-              ) : null}
-              {comment.canDelete ? (
-                <ContextMenuItem
-                  disabled={locked}
-                  variant="destructive"
-                  onClick={() => {
-                    if (!locked) setDeleting(true)
-                  }}
-                >
-                  <Trash2Icon aria-hidden="true" />
-                  {t("remove")}
-                </ContextMenuItem>
-              ) : null}
-            </ContextMenuContent>
-          </ContextMenu>
         ) : (
-          <p className="whitespace-pre-wrap wrap-anywhere">
-            <InlineReferenceText text={displayText} />
-          </p>
+          <PressHold anchor={anchor} disabled={menuLocked} onHold={() => setActionsOpen(true)}>
+            <InlineReferenceText text={displayText} self={parentReference(path)} />
+          </PressHold>
         )}
         {!editing ? (
           <div className="flex flex-wrap items-center gap-1">
@@ -624,49 +631,53 @@ function Comment({
               commentId={comment.id}
               reactions={comment.reactions}
               parentCommentId={comment.parentCommentId ?? undefined}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={locked}
-              onClick={() => {
-                if (!locked) onReply(comment)
-              }}
-            >
-              {t("reply")}
-            </Button>
-            {hasActions ? (
-              <DropdownMenu disabled={locked}>
-                <DropdownMenuTrigger
-                  render={
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t("actions")} disabled={locked} />
-                  }
-                >
-                  <EllipsisIcon aria-hidden="true" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {comment.canEdit && !editing ? (
-                    <DropdownMenuItem disabled={locked} onClick={beginEdit}>
-                      <PencilIcon aria-hidden="true" />
-                      {t("edit")}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {comment.canDelete ? (
-                    <DropdownMenuItem
-                      disabled={locked}
-                      variant="destructive"
+              picker={{
+                open: actionsOpen && !menuLocked,
+                onOpenChange: (open) => setActionsOpen(open && !menuLocked),
+                anchor,
+                actionLabel: t("actions"),
+                actions: (
+                  <div className="flex flex-wrap gap-1 border-t pt-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="flex-1"
+                      disabled={menuLocked}
                       onClick={() => {
-                        if (!locked) setDeleting(true)
+                        closeActions()
+                        if (!menuLocked) onReply(comment)
                       }}
                     >
-                      <Trash2Icon aria-hidden="true" />
-                      {t("remove")}
-                    </DropdownMenuItem>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
+                      <ReplyIcon aria-hidden="true" />
+                      {t("reply")}
+                    </Button>
+                    {comment.canEdit ? (
+                      <Button type="button" variant="ghost" size="sm" disabled={menuLocked} onClick={beginEdit}>
+                        <PencilIcon aria-hidden="true" />
+                        {t("edit")}
+                      </Button>
+                    ) : null}
+                    {comment.canDelete ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        disabled={menuLocked}
+                        onClick={() => {
+                          closeActions()
+                          if (!menuLocked) setDeleting(true)
+                        }}
+                      >
+                        <Trash2Icon aria-hidden="true" />
+                        {t("remove")}
+                      </Button>
+                    ) : null}
+                  </div>
+                )
+              }}
+            />
             {comment.canDelete ? (
               <ConfirmDialog
                 open={deleting && !locked}
@@ -692,11 +703,13 @@ function Comment({
 }
 
 function CommentForm({
+  path,
   initialText,
   failed,
   submit,
   close
 }: {
+  path: Parent
   initialText: string
   failed: boolean
   submit: (value: string) => void
@@ -728,6 +741,7 @@ function CommentForm({
               onBlur={field.handleBlur}
               maxLength={COMMENT_MAX_LENGTH}
               showNotificationHint={false}
+              exclude={parentReference(path)}
               className="min-h-20 max-h-40 overflow-y-auto rounded-xl"
             />
           </div>
