@@ -62,7 +62,6 @@ export function Comment({ path, comment, onReply }: { path: Parent; comment: Dis
       <MemberAvatar
         name={name}
         image={comment.canEdit ? (selfImage ?? comment.authorImage) : comment.authorImage}
-        immediate={comment.canEdit}
         className={comment.parentCommentId ? "size-9 shrink-0" : "size-11 shrink-0"}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

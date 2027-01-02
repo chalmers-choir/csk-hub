@@ -117,6 +117,87 @@ test("the signed-in member's picture is already shown while their profile and hi
   expect(new Set(requestedVariants)).toEqual(new Set(["?size=small"]))
 })
 
+test("a profile keeps a neutral thumbnail while loading and the small photo while full-size zoom loads or fails", async ({
+  page,
+  users
+}) => {
+  const member = await users.create("Picture zoom")
+  const path = `/api/v1/members/${member.id}/avatar/${crypto.randomUUID()}`
+  const fullUrl = `${E2E_ORIGIN}${path}`
+  const thumbnailUrl = `${fullUrl}?size=small`
+  await sql('update "user" set image = $1 where id = $2', [fullUrl, member.id])
+  const smallGate = Promise.withResolvers<void>()
+  let fullGate = Promise.withResolvers<void>()
+  let failFull = true
+  const variants: string[] = []
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      const variant = new URL(route.request().url()).search
+      variants.push(variant)
+      if (variant) await smallGate.promise
+      else {
+        await fullGate.promise
+        if (failFull) return route.fulfill({ status: 404, body: "" })
+      }
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="purple"/></svg>'
+      })
+    }
+  )
+  const releaseProfile = await holdBack(page, `/api/v1/members/${member.id}`)
+  try {
+    await signIn(page, member)
+    const account = page.getByRole("button", { name: "My account", exact: true })
+    await expect(account.locator("img")).toHaveAttribute("src", thumbnailUrl)
+    await expect(account.locator('[data-slot="avatar-fallback"]')).toHaveCount(0)
+    await account.click()
+    await page.getByRole("link", { name: "My account", exact: true }).click()
+    const pending = page.locator('main[aria-busy="true"]')
+    await expect(pending.locator("img")).toHaveAttribute("src", thumbnailUrl)
+    await expect(pending.locator('[data-slot="avatar-fallback"]')).toHaveCount(0)
+    releaseProfile()
+    const picture = page.getByRole("button", { name: "View profile picture" })
+    await expect(picture.locator("img")).toHaveAttribute("src", thumbnailUrl)
+    await expect(picture).toBeDisabled()
+    await expect(picture.locator('[data-slot="avatar-fallback"]')).toHaveCount(0)
+    expect(new Set(variants)).toEqual(new Set(["?size=small"]))
+    smallGate.resolve()
+    await expect(picture).toBeEnabled()
+
+    for (const fails of [true, false]) {
+      failFull = fails
+      fullGate = Promise.withResolvers<void>()
+      await picture.click()
+      const dialog = page.getByRole("dialog", { name: member.name })
+      const thumb = dialog.locator("img:not([data-avatar-full])")
+      const full = dialog.locator("img[data-avatar-full]")
+      await expect(thumb).toHaveAttribute("src", thumbnailUrl)
+      await expect
+        .poll(() => thumb.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
+        .toBe(true)
+      await expect(full).toHaveAttribute("src", fullUrl)
+      await expect(full).toHaveCSS("opacity", "0")
+      fullGate.resolve()
+      if (fails) {
+        await expect(full).toHaveCount(0)
+        await expect(thumb).toBeVisible()
+        await expect(dialog.locator('[data-slot="avatar-fallback"]')).toHaveCount(0)
+      } else {
+        await expect(full).toHaveCSS("opacity", "1")
+      }
+      await page.keyboard.press("Escape")
+      await expect(dialog).toBeHidden()
+    }
+    expect(new Set(variants)).toEqual(new Set(["?size=small", ""]))
+  } finally {
+    releaseProfile()
+    smallGate.resolve()
+    fullGate.resolve()
+  }
+})
+
 test("a profile lists each current choir placement separately from singing abilities", async ({ page, users }) => {
   const singer = await users.create("Profile singer")
   await sql(`insert into voice_capability (user_id, voice) values ($1, 'B2')`, [singer.id])
@@ -356,8 +437,9 @@ test("a member crops and removes their profile picture on a phone-sized screen",
   for (const viewer of [page, other]) {
     await viewer.getByRole("button", { name: "View profile picture" }).click()
     const dialog = viewer.getByRole("dialog", { name: alto.name })
-    await expect(dialog.locator("img")).toBeVisible()
-    expect((await dialog.locator("img").boundingBox())?.width).toBeGreaterThan(300)
+    const full = dialog.locator("img[data-avatar-full]")
+    await expect(full).toHaveCSS("opacity", "1")
+    expect((await full.boundingBox())?.width).toBeGreaterThan(300)
     if (viewer === page) await viewer.keyboard.press("Escape")
     else await viewer.mouse.click(10, 10)
     await expect(dialog).toBeHidden()
