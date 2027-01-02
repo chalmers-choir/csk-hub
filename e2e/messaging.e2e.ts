@@ -60,7 +60,7 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   direct = new URL(writing.url()).pathname
   const sent = writing.waitForResponse(
     (response) =>
-      response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`${direct}/messages`)
+      response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`/conversations/${direct.split("/").at(-1)}/messages`)
   )
   await send(writing, opening)
   expect((await sent).ok()).toBe(true)
