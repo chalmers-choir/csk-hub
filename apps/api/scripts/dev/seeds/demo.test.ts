@@ -3,12 +3,20 @@ import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { COMMITTEE_TYPES, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
-import { documentMentions, internalPage, messageParts } from "@csk-hub/shared/features/references"
+import { documentMentions, internalMember, internalPage, messageParts } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { memoryStorage } from "@chalmers-choir/storage"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { fakeRemoteUrl, runCli } from "@/cli/test-support"
+import { inPostAudience, isPostOpenTo } from "@/core/authz/post-audience"
 import { postPolicies } from "@/core/authz/post-policies"
+import { changeLog } from "@/core/db/schema/change-log"
+import { userPreferences } from "@/core/db/schema/user-preferences"
+import { createFileStorage } from "@/core/storage"
+import { readAvatar } from "@/features/members/avatar"
+import { resolveReferences } from "@/features/references/resolve"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { account, session, user } from "@/core/db/schema/auth"
@@ -19,7 +27,14 @@ import {
   eventRegistrationQuestion,
   eventResponse
 } from "@/core/db/schema/events"
-import { directConversation, groupMembership, message } from "@/core/db/schema/messaging"
+import {
+  conversation,
+  directConversation,
+  groupConversation,
+  groupMembership,
+  message,
+  messageReaction
+} from "@/core/db/schema/messaging"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
@@ -43,6 +58,7 @@ import {
   SEED_USERS
 } from "./data"
 import { seedDemo } from "./demo"
+import { seedDemoAvatars } from "./avatars"
 import { seedSignInHistory } from "./sign-in-history"
 import { membershipsWhere } from "@test/memberships"
 
@@ -264,9 +280,27 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(states.filter(({ status }) => status === "Draft")).toHaveLength(3)
     expect(states.filter(({ status }) => status === "Recalled")).toHaveLength(1)
     expect(states.filter(({ editedAt }) => editedAt)).toHaveLength(1)
-    expect(states.filter(({ pinnedAt }) => pinnedAt)).toMatchObject([
-      { title: "Styret har haft möte", status: "Published", audienceAll: true }
+    const pins = states.filter(({ pinnedAt }) => pinnedAt)
+    expect(pins.map(({ title }) => title).sort()).toEqual([
+      "DK: programmet för nästa konsert",
+      "KK: programmet för nästa konsert",
+      "MK: programmet för nästa konsert",
+      "Styret har haft möte"
     ])
+    expect(pins.every(({ status }) => status === "Published")).toBe(true)
+    const targets = await db.select().from(postTarget)
+    for (const pinnedPost of pins) {
+      const author = { userId: pinnedPost.authorId as string, isAdmin: false }
+      const relationships = await getPostAuthorizationFacts(db, author.userId)
+      expect(
+        postPolicies["post.pin"](author, {
+          post: pinnedPost,
+          targets: targets.filter(({ postId }) => postId === pinnedPost.id),
+          relationships
+        }),
+        pinnedPost.title
+      ).toBe(true)
+    }
   })
 
   test("only has Posts that their authors may publish that way", async () => {
@@ -414,6 +448,10 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const directs = await db.select().from(directConversation)
     const messageMentions: string[] = []
     const messageLinks: string[] = []
+    const outsideMentions: string[] = []
+    const committeePost = posts.find(({ title }) => title === "Konsertmästeriet: genrep och publikinsläpp")
+    const sectional = events.find(({ title }) => title === "MKT1 stämrep")
+    const restrictedLinks = [`/news/${committeePost?.id}`, `/events/${sectional?.id}`]
     for (const row of await db.select().from(message)) {
       const decrypted = decryptMessageText(row, row.text)
       const parts = messageParts(decrypted)
@@ -422,28 +460,102 @@ describe.skipIf(!database)("complete local demo seed", () => {
           messageMentions.push(member)
           expect(users.has(member)).toBe(true)
           const direct = directs.find(({ conversationId }) => conversationId === row.conversationId)
-          expect(
-            direct
-              ? [direct.firstMemberId, direct.secondMemberId].includes(member)
-              : groups.some(
-                  ({ conversationId, userId, leftAt }) =>
-                    conversationId === row.conversationId && userId === member && !leftAt
-                )
-          ).toBe(true)
+          const participant = direct
+            ? [direct.firstMemberId, direct.secondMemberId].includes(member)
+            : groups.some(
+                ({ conversationId, userId, leftAt }) =>
+                  conversationId === row.conversationId && userId === member && !leftAt
+              )
+          if (!participant) outsideMentions.push(member)
           expect(row.text).not.toContain(member)
         }
         if (href) {
           messageLinks.push(href)
-          expectReadable(href)
+          const profile = internalMember(href, "")
+          if (profile) expect(users.has(profile)).toBe(true)
+          else if (!restrictedLinks.includes(href)) expectReadable(href)
           expect(row.text).not.toContain(href)
         }
       }
     }
+    expect(outsideMentions).toEqual(["csk-seed-singer-011"])
+    expect(messageLinks).toContain("/members/csk-seed-singer-011")
+    for (const href of restrictedLinks) expect(messageLinks).toContain(href)
+    expect(committeePost).toMatchObject({ status: "Published", audienceAll: false })
+    expect(sectional).toMatchObject({ status: "Published", audienceAll: false })
+    const selection = {
+      posts: [committeePost?.id as string],
+      events: [sectional?.id as string],
+      members: ["csk-seed-singer-011"]
+    }
+    const concertMaster = await resolveReferences(db, accountId("konsertmastare"), selection)
+    const member = await resolveReferences(db, accountId("medlem"), selection)
+    expect(concertMaster.posts.map(({ id }) => id)).toEqual(selection.posts)
+    expect(member.posts).toEqual([])
+    expect(concertMaster.events).toEqual([])
+    expect(member.events.map(({ id }) => id)).toEqual(selection.events)
+    expect(member.members.map(({ id }) => id)).toEqual(selection.members)
     expect(messageMentions).toContain(accountId("medlem"))
     expect(messageMentions).toContain("csk-seed-singer-020")
     expect(messageLinks).toContain(`/events/${concert?.id}`)
     expect(messageLinks).toContain(`/news/${seedId("post:Festgrupperna planerar terminsavslutningen")}`)
     expect(await db.select().from(activityDelivery)).toHaveLength(0)
+  })
+
+  test("seeds replies, reactions and a conversation with more than one page", async () => {
+    const chats = await db.select().from(conversation)
+    const groups = await db.select().from(groupConversation)
+    const messages = await db.select().from(message)
+    const reactions = await db.select().from(messageReaction)
+    const long = groups.find(({ name }) => name === "Turné – reseplanering")
+    const history = messages.filter(({ conversationId }) => conversationId === long?.conversationId)
+    expect(history).toHaveLength(57)
+    expect(chats.find(({ id }) => id === long?.conversationId)?.nextMessageSequence).toBe(58)
+    expect(history.find(({ sequence }) => sequence === 56)?.replyToSequence).toBe(1)
+    expect(messages.filter(({ replyToSequence }) => replyToSequence).length).toBeGreaterThan(5)
+    expect(reactions.map(({ emoji }) => emoji)).toContain("👏")
+    expect(reactions.map(({ emoji }) => emoji)).toContain("📗")
+    expect(new Set(reactions.map(({ messageId }) => messageId)).size).toBeLessThan(reactions.length)
+  })
+
+  test("distinguishes visibility from the targeted audience", async () => {
+    const [row] = await db.select().from(post).where(eq(post.title, "Alla basar: vi behöver fler till giget"))
+    if (!row) throw new Error("Missing targeted demo post")
+    const targets = await db.select().from(postTarget).where(eq(postTarget.postId, row.id))
+    const actor = { userId: accountId("webmasteriet"), isAdmin: false }
+    const relationships = await getPostAuthorizationFacts(db, actor.userId)
+    expect(row.visibility.csk).toBe(true)
+    expect(inPostAudience(actor, { post: row, targets }, relationships)).toBe(false)
+    expect(isPostOpenTo(actor, { post: row, targets }, relationships)).toBe(true)
+    const [gig] = await db.select().from(event).where(eq(event.title, "Alumnikväll"))
+    expect(gig).toMatchObject({ audienceAll: false, visibility: { csk: true } })
+    const audience = await listActiveAudience(db, gig as typeof event.$inferSelect)
+    expect(audience.length).toBeLessThan(105)
+  })
+
+  test("has a read-receipt opt-out, fictional audit records and private managed portraits", async () => {
+    expect(await db.select().from(userPreferences)).toContainEqual({
+      userId: accountId("sexmasteriet"),
+      preferences: { readReceipts: false }
+    })
+    const log = await db.select().from(changeLog)
+    expect(log.some(({ recordKind }) => recordKind === "association")).toBe(true)
+    expect(log.some(({ recordKind }) => recordKind === "appointment")).toBe(true)
+    const files = createFileStorage(db, memoryStorage())
+    const origin = "https://demo.example.com"
+    await seedDemoAvatars(db, files, origin)
+    const [owner] = await db
+      .select()
+      .from(user)
+      .where(eq(user.id, accountId("medlem")))
+    const fileId = avatarFileId(owner?.image, accountId("medlem"), origin)
+    expect(fileId).not.toBeNull()
+    expect(
+      await readAvatar(db, files, origin, accountId("medlem"), {
+        viewer: accountId("admin"),
+        version: fileId as string
+      })
+    ).not.toBeNull()
   })
 
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {
@@ -471,6 +583,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
       holdings: await db.select().from(positionAppointment),
       credentials: await db.select().from(account),
       messages: await db.select().from(message).orderBy(message.id),
+      reactions: await db.select().from(messageReaction).orderBy(messageReaction.messageId, messageReaction.userId),
+      preferences: await db.select().from(userPreferences).orderBy(userPreferences.userId),
+      log: await db.select().from(changeLog).orderBy(changeLog.id),
       events: await db.select().from(event).orderBy(event.id)
     }
     expect(await seedDemo(db)).toEqual({
@@ -491,6 +606,11 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await db.select().from(positionAppointment)).toEqual(before.holdings)
     expect(await db.select().from(account)).toEqual(before.credentials)
     expect(await db.select().from(message).orderBy(message.id)).toEqual(before.messages)
+    expect(await db.select().from(messageReaction).orderBy(messageReaction.messageId, messageReaction.userId)).toEqual(
+      before.reactions
+    )
+    expect(await db.select().from(userPreferences).orderBy(userPreferences.userId)).toEqual(before.preferences)
+    expect(await db.select().from(changeLog).orderBy(changeLog.id)).toEqual(before.log)
     expect(await db.select().from(event).orderBy(event.id)).toEqual(before.events)
     expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([
       { title: "Locally edited announcement" }

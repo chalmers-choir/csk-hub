@@ -15,7 +15,8 @@ import { runSeed } from "./run"
 export async function seedUsers(
   database: SeedDatabase,
   users: readonly SeedUser[] = SEED_USERS,
-  password: string | null = SEED_PASSWORD
+  password: string | null = SEED_PASSWORD,
+  signInIds?: ReadonlySet<string>
 ) {
   return database.transaction(async (tx) => {
     const existing = await tx
@@ -42,7 +43,7 @@ export async function seedUsers(
         createdAt: new Date(`${singer.joined}T12:00:00Z`)
       })
       await tx.insert(memberDetails).values({ userId: singer.id, joinedAt: singer.joined })
-      if (!hash) continue
+      if (!hash || (signInIds && !signInIds.has(singer.id))) continue
       await tx.insert(account).values({
         id: `${singer.id}-credential`,
         accountId: singer.id,

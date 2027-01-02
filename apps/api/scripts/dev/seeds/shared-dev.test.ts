@@ -1,12 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { activeOn } from "@/core/db/periods"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { claimGroups } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { cookieHeader, createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { eq, like } from "drizzle-orm"
+import { and, eq, like } from "drizzle-orm"
 import { runCli } from "@/cli/test-support"
 import { account, oauthClient, user } from "@/core/db/schema/auth"
 import { choirPlacement, directMembership, positionAppointment } from "@/core/db/schema/org-structure"
 import { DEMO_ACCOUNTS } from "./accounts"
+import { ROLE_DEMO_LOGIN_IDS, ROLE_DEMO_LOGINS } from "./data"
 import { seedDemo } from "./demo"
 import { parseSignInClients } from "./sign-in-clients"
 
@@ -33,7 +38,47 @@ describeWithDatabase("demo data for shared dev", database, (t) => {
 
   test("only the demo accounts can sign in", async () => {
     const holders = await t.db.select({ userId: account.userId }).from(account)
-    expect(holders.map(({ userId }) => userId).sort()).toEqual(DEMO_ACCOUNTS.map(({ id }) => id).sort())
+    expect(holders.map(({ userId }) => userId).sort()).toEqual(
+      [...DEMO_ACCOUNTS.map(({ id }) => id), ...ROLE_DEMO_LOGIN_IDS].sort()
+    )
+  })
+
+  test("the additional named role examples can sign in with the shared DEV password", async () => {
+    for (const { userId } of ROLE_DEMO_LOGINS) {
+      const [member] = await t.db.select().from(user).where(eq(user.id, userId))
+      const response = await hub.request("/api/auth/sign-in/email", { body: { email: member?.email, password } })
+      expect(response.status, userId).toBe(200)
+      expect(member?.role).toBe("user")
+    }
+    for (const [userId, positionCode] of [
+      ["csk-seed-singer-015", PositionCode.Conductor],
+      ["csk-seed-singer-018", PositionCode.SectionParent],
+      ["csk-seed-singer-014", PositionCode.OrganisationGigCoordinator]
+    ] as const) {
+      expect(
+        await t.db
+          .select()
+          .from(positionAppointment)
+          .where(
+            and(
+              eq(positionAppointment.userId, userId),
+              eq(positionAppointment.positionCode, positionCode),
+              activeOn(positionAppointment, stockholmToday())
+            )
+          )
+      ).toHaveLength(1)
+    }
+    for (const [userId, status] of [
+      ["csk-seed-singer-021", "passive"],
+      ["csk-seed-former-love", "former"]
+    ] as const) {
+      expect(
+        await t.db
+          .select()
+          .from(associationMembership)
+          .where(and(eq(associationMembership.userId, userId), activeOn(associationMembership, stockholmToday())))
+      ).toMatchObject([{ status }])
+    }
   })
 
   test.each([
