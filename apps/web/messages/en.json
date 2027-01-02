@@ -846,6 +846,8 @@
     "noSessions": "No active sessions found.",
     "sessionsLoadFailed": "Unable to load active sessions.",
     "sessionRevokeFailed": "Unable to revoke the session.",
+    "sessionReauthenticationRequired": "Sign in again before revoking another session.",
+    "sessionReauthenticate": "Sign out and sign in again",
     "authenticatorTitle": "Authenticator app",
     "twoFactorEnabled": "Two-factor authentication is enabled.",
     "twoFactorPrompt": "Require verification when signing in.",

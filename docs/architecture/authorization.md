@@ -25,6 +25,19 @@ How Hub decides who may do what. This is the starting point for the topic:
 Being an Admin grants nothing by itself: each policy says what an Admin may do. An Admin can't read
 someone's private Draft, for example, or publish as a Choir.
 
+### Own session management
+
+Settings reads active device metadata from `GET /api/v1/account/sessions`. The caller must have an
+active, authoritative Hub session; impersonated sessions cannot list or revoke other devices. The
+response includes session IDs, expiry, device and IP metadata only, never the authentication token.
+Unlike Better Auth's native session-list route (which requires a session less than 24 hours old), it
+works for the full valid session lifetime.
+
+To end another device, `DELETE /api/v1/account/sessions/{sessionId}` first restricts the ID to the
+caller's own active non-impersonated sessions, then delegates revocation to Better Auth's
+authoritative sensitive-session check. The native library's freshness policy is unchanged.
+The current device uses the existing sign-out flow, which cleans up its push subscription first.
+
 ### Acting for a Group
 
 Someone who **represents** a Group publishes Posts and organises Events in its name, apart from

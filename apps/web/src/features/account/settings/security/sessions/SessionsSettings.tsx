@@ -1,5 +1,6 @@
+import { revokeAccountSession } from "@csk-hub/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { authClient } from "@/core/auth/auth-client"
+import { ApiRequestError } from "@/core/api-client/result"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { logout } from "@/core/navigation/logout"
@@ -11,22 +12,34 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { type AccountSession, accountSessionsQuery } from "../../queries"
 
 /** Where the User is signed in. Ending this device's session signs them out here. */
-export function SessionsSettings({ currentSessionToken }: { currentSessionToken: string }) {
+export function SessionsSettings({ currentSessionId }: { currentSessionId: string }) {
   const t = useTranslations("AccountSettings")
   const queryClient = useQueryClient()
   const sessionChanged = useSessionChanged()
   const { data: sessions, isError: loadFailed } = useQuery(accountSessionsQuery)
   const end = useMutation({
-    mutationFn: async (token: string) => {
-      const { error } = token === currentSessionToken ? await logout() : await authClient.revokeSession({ token })
-      if (error) throw new Error("Ending the session failed.")
+    mutationFn: async ({ id }: { id: string; reauthenticate?: boolean }) => {
+      if (id === currentSessionId) {
+        const { error } = await logout()
+        if (error) throw new Error("Ending the session failed.")
+      } else {
+        const { error, response } = await revokeAccountSession({ path: { sessionId: id } })
+        if (!response?.ok) throw new ApiRequestError(response?.status ?? 0, error)
+      }
     },
-    onSuccess: (_, token) =>
-      token === currentSessionToken
-        ? sessionChanged(loginPath())
+    onSuccess: (_, { id, reauthenticate }) =>
+      id === currentSessionId
+        ? sessionChanged(loginPath(reauthenticate ? "/me/settings?tab=security" : undefined))
         : queryClient.invalidateQueries({ queryKey: accountSessionsQuery.queryKey })
   })
-  const failure = end.isError ? t("sessionRevokeFailed") : loadFailed ? t("sessionsLoadFailed") : null
+  const needsReauthentication = end.error instanceof ApiRequestError && end.error.code === "SESSION_NOT_FRESH"
+  const failure = needsReauthentication
+    ? t("sessionReauthenticationRequired")
+    : end.isError
+      ? t("sessionRevokeFailed")
+      : loadFailed
+        ? t("sessionsLoadFailed")
+        : null
 
   return (
     <Card size="sm">
@@ -36,17 +49,31 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
       <CardContent className="flex flex-col gap-4">
         {sessions?.map((session) => (
           <SessionItem
-            key={session.token}
+            key={session.id}
             session={session}
-            current={session.token === currentSessionToken}
-            ending={end.isPending && end.variables === session.token}
-            onEnd={() => end.mutate(session.token)}
+            current={session.id === currentSessionId}
+            ending={end.isPending && end.variables?.id === session.id}
+            onEnd={() => end.mutate({ id: session.id })}
           />
         ))}
         {sessions?.length === 0 ? <p className="text-sm text-muted-foreground">{t("noSessions")}</p> : null}
         {failure ? (
           <Alert variant="destructive">
-            <AlertDescription>{failure}</AlertDescription>
+            <AlertDescription>
+              {failure}
+              {needsReauthentication ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-2"
+                  disabled={end.isPending}
+                  onClick={() => end.mutate({ id: currentSessionId, reauthenticate: true })}
+                >
+                  {t("sessionReauthenticate")}
+                </Button>
+              ) : null}
+            </AlertDescription>
           </Alert>
         ) : null}
       </CardContent>
@@ -85,7 +112,7 @@ function SessionItem({
         </p>
         <p>
           <span className="font-medium text-foreground">{t("expires")}</span>{" "}
-          {format.dateTime(session.expiresAt, { dateStyle: "medium", timeStyle: "short" })}
+          {format.dateTime(new Date(session.expiresAt), { dateStyle: "medium", timeStyle: "short" })}
         </p>
       </div>
     </div>

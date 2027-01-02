@@ -200,6 +200,40 @@ test("voice settings remain read-only until editing and immediately show a saved
   }
 })
 
+test("a valid older session can see and revoke its other devices without exposing tokens", async ({ page, users }) => {
+  const member = await users.create("Session owner")
+  await signIn(page, member)
+  await sql("update session set created_at=now()-interval '25 hours' where user_id=$1", [member.id])
+  const otherId = crypto.randomUUID()
+  const otherToken = crypto.randomUUID()
+  await sql(
+    `insert into session (id, token, user_id, user_agent, expires_at, created_at, updated_at)
+     values ($1, $2, $3, 'Other browser', now()+interval '1 day', now(), now())`,
+    [otherId, otherToken, member.id]
+  )
+  const loaded = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" && new URL(response.url()).pathname === "/api/v1/account/sessions"
+  )
+  await page.goto("/me/settings?tab=security")
+  await expect(page.getByText("This device", { exact: true })).toBeVisible()
+  const other = page.locator("div.rounded-2xl").filter({ has: page.getByText("Other browser", { exact: true }) })
+  await expect(other).toBeVisible()
+  const data = await (await loaded).json()
+  expect(JSON.stringify(data)).not.toContain(otherToken)
+  expect(data).toContainEqual(expect.objectContaining({ id: otherId }))
+  const revoked = page.waitForResponse(
+    (response) =>
+      response.request().method() === "DELETE" &&
+      new URL(response.url()).pathname === `/api/v1/account/sessions/${otherId}`
+  )
+  await other.getByRole("button", { name: "Delete", exact: true }).click()
+  expect((await revoked).status()).toBe(204)
+  await expect(other).toHaveCount(0)
+  await expect(page.getByText("This device", { exact: true })).toBeVisible()
+  expect((await sql("select id from session where id=$1", [otherId])).rows).toHaveLength(0)
+})
+
 test("read receipts are an account preference, not an inbox control", async ({ page, users }) => {
   const member = await users.create("Receipt Robin")
   await signIn(page, member)

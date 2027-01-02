@@ -39,7 +39,7 @@ function SecurityTab() {
       <PasswordSettings />
       <PasskeySettings />
       <TwoFactorSettings enabled={Boolean(data.user.twoFactorEnabled)} />
-      <SessionsSettings currentSessionToken={data.session.token} />
+      <SessionsSettings currentSessionId={data.session.id} />
     </>
   )
 }
