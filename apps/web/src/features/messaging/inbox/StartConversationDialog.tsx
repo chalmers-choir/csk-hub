@@ -151,8 +151,7 @@ function StartConversationForm({
               disabled={pending}
               suggestions={recent}
               onChange={(members) => {
-                if (members.length === 1 && field.state.value[0]?.id !== members[0].id)
-                  form.setFieldValue("text", "")
+                if (members.length === 1 && field.state.value[0]?.id !== members[0].id) form.setFieldValue("text", "")
                 field.handleChange(members)
               }}
             />

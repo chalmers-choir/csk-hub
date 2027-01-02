@@ -35,7 +35,7 @@ export function MemberSelection({
   const isSettled = query !== "" && query === settledQuery
   const search = useQuery({ ...recipientSearchQuery(query), enabled: isSettled && !disabled && !atLimit, retry: false })
   const isSearching = query !== "" && (!isSettled || search.isFetching || search.isPending)
-  const found = query === "" ? suggestions : isSearching || search.isError ? [] : search.data ?? []
+  const found = query === "" ? suggestions : isSearching || search.isError ? [] : (search.data ?? [])
   const excluded = new Set([...excludedIds, ...value.map(({ id }) => id)])
   const members = found.filter(({ id }) => !excluded.has(id))
   const showingRecent = query === "" && members.length > 0
