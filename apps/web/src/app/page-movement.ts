@@ -5,10 +5,6 @@ import type { AnyRouter, ParsedLocation, RouterHistory } from "@tanstack/react-r
  * Sections lie side by side, so going from one to another doesn't move.
  */
 export function pageDirection(from: string, to: string) {
-  // The signed-in profile is /me, but its History uses the same canonical URL as any other member.
-  const memberHistory = /^\/members\/[^/]+\/history$/u
-  if (from === "/me" && memberHistory.test(to)) return "forward"
-  if (to === "/me" && memberHistory.test(from)) return "back"
   if (isBelow(to, from)) return "forward"
   if (isBelow(from, to)) return "back"
   return null

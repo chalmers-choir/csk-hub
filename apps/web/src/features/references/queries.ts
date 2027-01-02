@@ -1,8 +1,9 @@
 import { resolveReferences, type VisibleReferences } from "@csk-hub/api-client"
+import { messageParts } from "@csk-hub/shared/features/references"
 import { type QueryClient, queryOptions, useQueries } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 import { sessionScope, useSession } from "@/core/auth/session"
-import { referenceKey, type ReferenceTarget } from "./labels"
+import { messageReferences, referenceKey, type ReferenceTarget } from "./labels"
 
 type Kind = keyof VisibleReferences
 type Batch = { scope: string; ids: Record<Kind, string[]>; result: Promise<VisibleReferences> }
@@ -37,6 +38,17 @@ export function referenceQuery<K extends Kind>(scope: string | null | undefined,
     retry: false,
     staleTime: 15_000
   })
+}
+
+/** Inbox preloading warms the same per-reference cache entries the previews will observe. */
+export function prefetchMessageReferences(client: QueryClient, scope: string, previews: readonly (string | null)[]) {
+  const origin = globalThis.location?.origin ?? ""
+  const targets = new Map<string, ReferenceTarget>()
+  for (const preview of previews) {
+    if (!preview) continue
+    for (const target of messageReferences(messageParts(preview), origin)) targets.set(referenceKey(target), target)
+  }
+  for (const { kind, id } of targets.values()) void client.prefetchQuery(referenceQuery(scope, kind, id))
 }
 
 /** Resolved names/titles have the same session and permission boundary as cards. */

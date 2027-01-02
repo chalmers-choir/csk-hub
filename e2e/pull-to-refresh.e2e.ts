@@ -59,6 +59,27 @@ for (const { name, address, matches } of lists) {
     const end = () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
 
     try {
+      // Pulling the toolbar neither moves it nor arms refresh; the native rubber-band gesture is prevented.
+      await expect(page.locator("[data-list-toolbar]")).toHaveCSS("position", "sticky")
+      await page.evaluate(() => {
+        window.addEventListener(
+          "touchmove",
+          (event) => {
+            document.body.dataset.headerPullPrevented = String(event.defaultPrevented)
+          },
+          { passive: true, once: true }
+        )
+      })
+      const hx = header.x + header.width / 2
+      const hy = header.y + header.height / 2
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: hx, y: hy }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: hx, y: hy + 120 }] })
+      await end()
+      await expect(page.locator("body")).toHaveAttribute("data-header-pull-prevented", "true")
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+      expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect(reads).toBe(initialReads)
+
       await start()
       await move(40)
       await expect(list).toHaveAttribute("data-pull-to-refresh", "pulling")

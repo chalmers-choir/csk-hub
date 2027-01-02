@@ -5,6 +5,7 @@ import { ListChecks } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
+import { ListToolbar } from "@/shared/layouts/ListToolbar"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -52,32 +53,33 @@ export function UpcomingEventsScreen({
   const now = new Date()
 
   return (
-    <ContentPage>
-      <UpcomingEventsHeader
-        scope={scope}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {scope === "personal" && first.permissions.hasOwnEvents ? (
-              <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <ListChecks aria-hidden="true" />
-                {list("mine")}
-              </Link>
-            ) : null}
-            <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
-            {scope === "personal" ? <NewEventButton /> : null}
-          </div>
-        }
-      />
-      <CalendarPeriodToggle
-        previous={when === "recent"}
-        onChange={(previous) =>
-          void navigate({
-            to: ".",
-            search: (search) => ({ ...search, when: previous ? "recent" : undefined })
-          })
-        }
-      />
-
+    <ContentPage stickyToolbar>
+      <ListToolbar>
+        <UpcomingEventsHeader
+          scope={scope}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              {scope === "personal" && first.permissions.hasOwnEvents ? (
+                <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  <ListChecks aria-hidden="true" />
+                  {list("mine")}
+                </Link>
+              ) : null}
+              <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
+              {scope === "personal" ? <NewEventButton /> : null}
+            </div>
+          }
+        />
+        <CalendarPeriodToggle
+          previous={when === "recent"}
+          onChange={(previous) =>
+            void navigate({
+              to: ".",
+              search: (search) => ({ ...search, when: previous ? "recent" : undefined })
+            })
+          }
+        />
+      </ListToolbar>
       <PullToRefresh
         key={`${scope}:${when}:${type ?? ""}`}
         disabled={isFetchingNextPage}
@@ -123,12 +125,17 @@ export function UpcomingEventsScreen({
 
 export function UpcomingEventsScreenSkeleton({ scope = "personal" }: { scope?: "personal" | "all" } = {}) {
   return (
-    <ContentPage busy>
-      <UpcomingEventsHeader scope={scope} actions={<Skeleton className="h-8 w-16 rounded-full" aria-hidden="true" />} />
-      <div className="flex gap-1" aria-hidden="true">
-        <Skeleton className="h-8 w-24 rounded-full" />
-        <Skeleton className="h-8 w-16 rounded-full" />
-      </div>
+    <ContentPage busy stickyToolbar>
+      <ListToolbar>
+        <UpcomingEventsHeader
+          scope={scope}
+          actions={<Skeleton className="h-8 w-16 rounded-full" aria-hidden="true" />}
+        />
+        <div className="flex gap-1" aria-hidden="true">
+          <Skeleton className="h-8 w-24 rounded-full" />
+          <Skeleton className="h-8 w-16 rounded-full" />
+        </div>
+      </ListToolbar>
       <EventCalendarListSkeleton />
     </ContentPage>
   )

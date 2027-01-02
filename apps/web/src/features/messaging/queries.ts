@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-query"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
+import { sessionQuery, sessionScope } from "@/core/auth/session"
+import { prefetchMessageReferences } from "@/features/references/queries"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
@@ -17,8 +19,17 @@ const conversationDetailQueryKey = [...conversationsQueryKey, "conversation"] as
 export const inboxQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "inbox"],
   staleTime: BRIEFLY_FRESH,
-  queryFn: async () =>
-    (await read(listConversations())).items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
+  queryFn: async ({ client, signal }) => {
+    const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+    const { items } = await read(listConversations({ signal }))
+    if (scope && !signal.aborted && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
+      prefetchMessageReferences(
+        client,
+        scope,
+        items.map(({ preview }) => preview)
+      )
+    return items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
+  }
 })
 
 /** The latest Messages before `before`, or the newest; with the Conversation and its read marker. */

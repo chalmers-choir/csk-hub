@@ -27,7 +27,7 @@ async function publishedEvent(title: string, groupId: string) {
 
 test("a Post mentions a member chosen by keyboard and shows a linked Event as a card", async ({ page, users }) => {
   const alto = await users.create("Mentioning Alto")
-  const tenor = await users.create("Mentioned Tenor")
+  const tenor = await users.create(`Mentioned Tenor ${crypto.randomUUID().slice(0, 8)}`)
   const title = `Autumn plans ${crypto.randomUUID()}`
   const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
   const eventId = await publishedEvent(eventTitle, await groupOf(alto.id))
@@ -146,6 +146,22 @@ test("phone picker searches all members and an outside mention opens their profi
   await expect(page).toHaveURL(new RegExp(`/members/${outside.id}$`))
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Messages" }).click()
   await expect(page).toHaveURL(conversationUrl)
+
+  // Reload the inbox with a cold reference cache. The row can appear, but not its partially resolved preview.
+  const release = await holdBack(page, "/api/v1/references/resolve")
+  try {
+    await page.goto("/messages")
+    const row = page.locator(`main a[href="${new URL(conversationUrl).pathname}"]`)
+    await expect(row).toBeVisible()
+    await expect(row.locator("[data-inbox-preview-loading]")).toBeVisible()
+    await expect(row).not.toContainText("are you coming?")
+    await expect(row).not.toContainText(outside.id)
+  } finally {
+    release()
+  }
+  const row = page.locator(`main a[href="${new URL(conversationUrl).pathname}"]`)
+  await expect(row).toContainText(`@${outside.username} are you coming?`)
+  await expect(row.locator("[data-inbox-preview-loading]")).toHaveCount(0)
 })
 
 test("a Message shows a live Event, and a link the reader can't open stays a link", async ({ page, users }) => {

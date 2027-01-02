@@ -4,6 +4,7 @@ import { Button } from "./base/button"
 import { Spinner } from "./base/spinner"
 import { toast } from "./base/toast"
 import { useUiLabels } from "./UiLabelsProvider"
+import { atScrollTop } from "./scroll-top"
 
 const THRESHOLD = 64
 const MAX_PULL = 104
@@ -12,13 +13,6 @@ const EDGE = 24
 const SLOP = 8
 
 type Phase = "idle" | "pulling" | "armed" | "refreshing"
-
-function atScrollTop(element: HTMLElement) {
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (parent.scrollTop > 1) return false
-  }
-  return window.scrollY <= 1
-}
 
 /** Only the list moves, not the controls preceding it. Mouse and normal scroll gestures remain native. */
 export function PullToRefresh({

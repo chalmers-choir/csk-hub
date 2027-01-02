@@ -70,6 +70,11 @@ html:has([data-app-shell]) {
     overscroll-behavior-y: contain;
   }
 
+  /* These lists provide their own gesture feedback; the browser must not rubber-band the sticky toolbar. */
+  .page-scroller:has([data-list-toolbar]) {
+    overscroll-behavior-y: none;
+  }
+
   /* WebKit can ignore containment when a pane has no scrollable overflow. */
   .page-scroller::after {
     content: "";

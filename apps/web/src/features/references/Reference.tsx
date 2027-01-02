@@ -5,8 +5,8 @@ import type { ReactNode } from "react"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { referenceOrigin } from "@/core/navigation/reference-origin"
-import { mentionLabel, referenceQuery, useMemberNames } from "./queries"
-import { shortReferenceTitle } from "./labels"
+import { mentionLabel, referenceQuery, useMemberNames, useReferenceNames } from "./queries"
+import { messageReferences, messageReferenceTarget, referenceKey, shortReferenceTitle } from "./labels"
 
 /** A member's current name. One who is erased, deactivated or otherwise unavailable has none to show. */
 export function MemberMention({ id, plain = false }: { id: string; plain?: boolean }) {
@@ -155,4 +155,36 @@ export function MessageText({ text, plain = false }: { text: string; plain?: boo
       </Reference>
     )
   })
+}
+
+/** A one-line inbox preview. Wait for the permission-filtered labels instead of showing raw tokens or a partial label. */
+export function MessagePreview({ text }: { text: string }) {
+  const t = useTranslations("References")
+  const origin = globalThis.location?.origin ?? ""
+  const parts = messageParts(text)
+  const targets = messageReferences(parts, origin)
+  const names = useReferenceNames(targets)
+  if (targets.some((target) => !names.has(referenceKey(target)))) {
+    return (
+      <span
+        data-slot="skeleton"
+        data-inbox-preview-loading=""
+        role="status"
+        aria-label={t("loading")}
+        className="inline-block h-3.5 w-3/5 rounded-md bg-muted align-middle motion-safe:animate-pulse"
+      />
+    )
+  }
+
+  return parts
+    .map((part) => {
+      const target = messageReferenceTarget(part, origin)
+      if (target) {
+        const name = names.get(referenceKey(target)) ?? null
+        if (target.kind === "members") return mentionLabel(name, t("unknown"))
+        return name ? shortReferenceTitle(name) : t(target.kind)
+      }
+      return part.href && internalMember(part.href, origin) ? t("members") : part.text
+    })
+    .join("")
 }

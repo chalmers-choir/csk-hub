@@ -1,14 +1,21 @@
 import { ContentPage } from "@/shared/layouts/ContentPage"
+import { ListToolbar } from "@/shared/layouts/ListToolbar"
 import { Card, CardContent, CardHeader } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { NewsHeader, type NewsScope } from "./NewsHeader"
 
 export function NewsScreenSkeleton({ scope = "personal" }: { scope?: NewsScope } = {}) {
   return (
-    <ContentPage busy>
-      <NewsHeader scope={scope}>
-        <Skeleton className="size-8 rounded-full" />
-      </NewsHeader>
+    <ContentPage busy stickyToolbar>
+      <ListToolbar>
+        <NewsHeader scope={scope}>
+          <Skeleton className="size-8 rounded-full" />
+        </NewsHeader>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-9 flex-1" />
+          <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+        </div>
+      </ListToolbar>
       <div className="flex flex-col gap-3">
         {Array.from({ length: 3 }, (_, index) => (
           <Card key={index} size="sm" className="gap-2">

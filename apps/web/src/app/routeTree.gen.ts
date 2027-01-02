@@ -43,6 +43,7 @@ import { Route as AppEventsEventIdRouteImport } from './routes/_app/events/$even
 import { Route as AppEventsManageRouteRouteImport } from './routes/_app/events/manage/route'
 import { Route as AppMeIndexRouteImport } from './routes/_app/me/index'
 import { Route as AppMeEditRouteImport } from './routes/_app/me/edit'
+import { Route as AppMeHistoryRouteImport } from './routes/_app/me/history'
 import { Route as AppMeSettingsRouteImport } from './routes/_app/me/settings'
 import { Route as AppMembersIndexRouteImport } from './routes/_app/members/index'
 import { Route as AppMessagesIndexRouteImport } from './routes/_app/messages/index'
@@ -241,6 +242,11 @@ const AppMeEditRoute = AppMeEditRouteImport.update({
   path: '/edit',
   getParentRoute: () => AppMeRouteRoute,
 } as any)
+const AppMeHistoryRoute = AppMeHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AppMeRouteRoute,
+} as any)
 const AppMeSettingsRoute = AppMeSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -432,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AppAdminUsersRoute
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
+  '/me/history': typeof AppMeHistoryRoute
   '/me/settings': typeof AppMeSettingsRoute
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
@@ -487,6 +494,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AppAdminUsersRoute
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
+  '/me/history': typeof AppMeHistoryRoute
   '/me/settings': typeof AppMeSettingsRoute
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
@@ -553,6 +561,7 @@ export interface FileRoutesById {
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/events/$eventId': typeof AppEventsEventIdRoute
   '/_app/me/edit': typeof AppMeEditRoute
+  '/_app/me/history': typeof AppMeHistoryRoute
   '/_app/me/settings': typeof AppMeSettingsRoute
   '/_app/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/_app/news/new': typeof AppNewsNewRoute
@@ -618,6 +627,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/events/$eventId'
     | '/me/edit'
+    | '/me/history'
     | '/me/settings'
     | '/messages/$conversationId'
     | '/news/new'
@@ -673,6 +683,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/events/$eventId'
     | '/me/edit'
+    | '/me/history'
     | '/me/settings'
     | '/messages/$conversationId'
     | '/news/new'
@@ -738,6 +749,7 @@ export interface FileRouteTypes {
     | '/_app/admin/users'
     | '/_app/events/$eventId'
     | '/_app/me/edit'
+    | '/_app/me/history'
     | '/_app/me/settings'
     | '/_app/messages/$conversationId'
     | '/_app/news/new'
@@ -1018,6 +1030,13 @@ declare module '@tanstack/react-router' {
       path: '/edit'
       fullPath: '/me/edit'
       preLoaderRoute: typeof AppMeEditRouteImport
+      parentRoute: typeof AppMeRouteRoute
+    }
+    '/_app/me/history': {
+      id: '/_app/me/history'
+      path: '/history'
+      fullPath: '/me/history'
+      preLoaderRoute: typeof AppMeHistoryRouteImport
       parentRoute: typeof AppMeRouteRoute
     }
     '/_app/me/settings': {
@@ -1365,12 +1384,14 @@ const AppEventsRouteRouteWithChildren = AppEventsRouteRoute._addFileChildren(
 
 interface AppMeRouteRouteChildren {
   AppMeEditRoute: typeof AppMeEditRoute
+  AppMeHistoryRoute: typeof AppMeHistoryRoute
   AppMeSettingsRoute: typeof AppMeSettingsRoute
   AppMeIndexRoute: typeof AppMeIndexRoute
 }
 
 const AppMeRouteRouteChildren: AppMeRouteRouteChildren = {
   AppMeEditRoute: AppMeEditRoute,
+  AppMeHistoryRoute: AppMeHistoryRoute,
   AppMeSettingsRoute: AppMeSettingsRoute,
   AppMeIndexRoute: AppMeIndexRoute,
 }

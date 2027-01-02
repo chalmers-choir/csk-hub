@@ -6,10 +6,24 @@ import { cn } from "@/shared/utils"
  * pass `busy` from a skeleton. `fill` takes the height left under the header from `md`
  * up, for a screen that would rather scroll a pane of its own than the viewport.
  */
-export function ContentPage({ children, busy, fill }: { children: ReactNode; busy?: boolean; fill?: boolean }) {
+export function ContentPage({
+  children,
+  busy,
+  fill,
+  stickyToolbar
+}: {
+  children: ReactNode
+  busy?: boolean
+  fill?: boolean
+  stickyToolbar?: boolean
+}) {
   return (
     <main
-      className={cn("mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6", fill && "md:min-h-0 md:flex-1")}
+      className={cn(
+        "mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6",
+        fill && "md:min-h-0 md:flex-1",
+        stickyToolbar && "max-md:pt-0"
+      )}
       aria-busy={busy}
     >
       {children}

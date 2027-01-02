@@ -16,9 +16,10 @@ test("Home lies above every page inside a section", () => {
   expect(pageDirection("/news/post-1", "/")).toBe("back")
 })
 
-test("member History is below both the own profile alias and the canonical member profile", () => {
-  expect(pageDirection("/me", "/members/member-1/history")).toBe("forward")
-  expect(pageDirection("/members/member-1/history", "/me")).toBe("back")
+test("member History is below both the own profile and the member directory profile", () => {
+  expect(pageDirection("/me", "/me/history")).toBe("forward")
+  expect(pageDirection("/me", "/members/member-1/history")).toBeNull()
+  expect(pageDirection("/me/history", "/me")).toBe("back")
   expect(pageDirection("/members/member-1", "/members/member-1/history")).toBe("forward")
   expect(pageDirection("/members/member-1/history", "/members/member-1")).toBe("back")
 })

@@ -1,4 +1,4 @@
-import { internalPage, mentionedMember } from "@csk-hub/shared/features/references"
+import { internalPage, mentionedMember, type messageParts } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { ReferenceKind } from "./reference-input"
 
@@ -24,6 +24,24 @@ export function documentReferences(document: RichTextDocument | null | undefined
     node.content?.forEach(visit)
   }
   if (document) visit(document)
+  return [...found.values()]
+}
+
+/** A preview only resolves member mentions and internal Post/Event links, never ordinary URLs. */
+export function messageReferenceTarget(
+  part: ReturnType<typeof messageParts>[number],
+  origin: string
+): ReferenceTarget | null {
+  if (part.member) return { kind: "members", id: part.member }
+  return part.href ? internalPage(part.href, origin) : null
+}
+
+export function messageReferences(parts: ReturnType<typeof messageParts>, origin: string) {
+  const found = new Map<string, ReferenceTarget>()
+  for (const part of parts) {
+    const target = messageReferenceTarget(part, origin)
+    if (target) found.set(referenceKey(target), target)
+  }
   return [...found.values()]
 }
 
