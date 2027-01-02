@@ -221,7 +221,7 @@ extra readers outside the audience. The News feed shows counts. Open the Post to
 - Deleting a Comment removes its Reactions. If a root has replies, only an anonymous, empty placeholder remains until the last reply is removed. It does not count as a Comment and cannot be edited or reacted to. Erasure removes the User's Reactions and leaves Comments
   without their author. What someone wrote may still identify them.
 
-Discussion never marks a Post unread or sends a notification.
+Comments and replies may mention members and link to Posts and Events, like Messages. References store stable IDs or URLs, not cached names or titles. A reader's permissions determine which labels can be resolved; a link never grants access. Discussion never marks a Post unread or sends a notification, including mentions.
 
 ## Pins
 

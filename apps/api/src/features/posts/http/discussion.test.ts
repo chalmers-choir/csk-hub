@@ -12,6 +12,8 @@ import {
   setDiscussionReaction,
   setPostReaction
 } from "@csk-hub/api-client"
+import { mentionToken } from "@csk-hub/shared/features/references"
+import { COMMENT_MAX_LENGTH } from "@csk-hub/shared/shared/comments"
 import { NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { and, eq, sql } from "drizzle-orm"
@@ -437,7 +439,11 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
     env.REDIS_URL = "redis://localhost:6379"
     try {
       await t.db.delete(activityDelivery)
-      await commented(singer, postId)
+      const text = `Ask ${mentionToken(other.id)} about /news/${postId}`
+      const own = await commented(singer, postId, text)
+      expect((await read(other, postId))?.items[0]?.text).toBe(text)
+      const longer = text.padEnd(COMMENT_MAX_LENGTH + 1, "x")
+      expect(await edit(singer, postId, own, longer)).toBe(400)
       await reactToPost(singer, postId, "👍")
       const sent = await t.db.select().from(activityDelivery)
       expect(sent).toHaveLength(2)

@@ -71,7 +71,7 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     await expect(section.getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
     const composer = page.getByRole("form", { name: "Comment composer" })
     const input = composer.getByRole("textbox", { name: "Write a comment" })
-    await expect(input).toHaveAttribute("placeholder", `Comment as ${author.name}`)
+    await expect(input.locator("p").first()).toHaveAttribute("data-placeholder", `Comment as ${author.name}`)
     await expect(page.getByRole("article").first().locator("time").first()).toHaveText("Just now")
     await expect(page.getByRole("article").first().locator("time").first()).toHaveAttribute("title", /.+/)
     const delayedComment = Promise.withResolvers<void>()
@@ -85,7 +85,7 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
       await composer.getByRole("button", { name: "Post comment" }).click()
       const pending = section.locator('[data-comment-pending="pending"]')
       await expect(pending).toContainText("Coming along")
-      await expect(input).toHaveValue("")
+      await expect(input).toHaveText("")
       await expect(pending.getByRole("button", { name: "Reply" })).toHaveCount(0)
       expect((await sql("select id from comment where post_id=$1", [id])).rows).toHaveLength(0)
     } finally {
@@ -229,7 +229,7 @@ test("members discuss an Event beside the private message in their Response", as
     try {
       await reader.getByRole("button", { name: "Post reply" }).click()
       await expect(reader.locator('[data-comment-pending="pending"]')).toContainText("Yes, plenty of space")
-      await expect(reader.getByRole("textbox", { name: "Write a comment" })).toHaveValue("")
+      await expect(reader.getByRole("textbox", { name: "Write a comment" })).toHaveText("")
     } finally {
       heldReply.resolve()
     }
@@ -302,9 +302,9 @@ test("a comment survives a failed response and can be retried or restored withou
     await composer.getByRole("button", { name: "Post comment" }).click()
     const failed = page.locator('[data-comment-pending="error"]').filter({ hasText: "A failed draft" })
     await expect(failed).toBeVisible()
-    await expect(input).toHaveValue("")
+    await expect(input).toHaveText("")
     await failed.getByRole("button", { name: "Restore text" }).click()
-    await expect(input).toHaveValue("A failed draft")
+    await expect(input).toHaveText("A failed draft")
     await expect(failed).toHaveCount(0)
     await page.unroute(routePath)
     const stored = Promise.withResolvers<void>()

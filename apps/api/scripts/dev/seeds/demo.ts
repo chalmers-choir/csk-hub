@@ -15,6 +15,7 @@ import {
 import { seedAssociation } from "./association"
 import { FORMER_MEMBERS, ROLE_DEMO_LOGIN_IDS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
+import { seedDiscussions } from "./discussions"
 import { readOlderPosts, seedGroupPosts } from "./group-posts"
 import { seedGroups } from "./groups"
 import { seedMessages } from "./messages"
@@ -78,6 +79,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const posts = await seedPosts(tx)
     const events = await seedEvents(tx)
     const groupPosts = await seedGroupPosts(tx)
+    if (accounts.created === DEMO_ACCOUNTS.length) await seedDiscussions(tx, events.created)
     if (accounts.created > 0) await readOlderPosts(tx)
     const clients = await seedSignInClients(tx, shared?.signInClients ?? [])
     const website = shared?.signInClients.find((client) => client.settings.claimGroup === "website-access")

@@ -10,6 +10,7 @@ import { isUnauthenticated, isUnavailable, read } from "@/core/api-client/result
 import { sessionQuery, sessionScope } from "@/core/auth/session"
 import { eventsQueryKey } from "@/features/events/queries"
 import { postsQueryKey } from "@/features/posts/queries"
+import { prefetchTextReferences } from "@/features/references/queries"
 
 export type Parent = ListCommentsData["path"]
 export type DiscussionData = InfiniteData<DiscussionPage, string | undefined>
@@ -22,14 +23,17 @@ export function discussionQuery(path: Parent, parentCommentId?: string) {
   return infiniteQueryOptions({
     queryKey: [...parentKey, "discussion", path.parentId, ...(parentCommentId ? ["replies", parentCommentId] : [])],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      read(
-        listComments({
-          path,
-          query: { cursor: pageParam, parentCommentId, limit: parentCommentId ? REPLY_PAGE_SIZE : undefined },
-          signal
-        })
-      ),
+    queryFn: async ({ client, pageParam, signal }) => {
+      const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+      const page = await readDiscussionPage(path, pageParam, signal, parentCommentId)
+      if (scope && !signal.aborted && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
+        prefetchTextReferences(
+          client,
+          scope,
+          page.items.map(({ text }) => text)
+        )
+      return page
+    },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     refetchInterval: (query) => (query.state.data?.pages.length === 1 ? DISCUSSION_REFRESH_MS : false)
   })
@@ -83,6 +87,12 @@ export async function refreshDiscussionPage(
   try {
     const page = await loadPage(path, stored.pageParams[index], signal, options.parentCommentId)
     if (!sameSession() || options.signal?.aborted) return
+    if (scope && !signal.aborted)
+      prefetchTextReferences(
+        client,
+        scope,
+        page.items.map(({ text }) => text)
+      )
     if (client.getQueryData(queryKey) !== stored || client.getQueryState(queryKey)?.fetchStatus !== "idle") {
       if (!options.polling) await client.invalidateQueries(filter)
       return
@@ -132,6 +142,8 @@ export function useDiscussionHeadRefresh({ kind, parentId }: Parent, expanded: b
 /** Apply the server's returned row without manufacturing cursor boundaries or replacing unrelated rows. */
 export function applySavedComment(client: QueryClient, path: Parent, saved: SavedDiscussionComment) {
   const row = saved.comment
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+  if (scope) prefetchTextReferences(client, scope, [row.text])
   const rootId = row.parentCommentId ?? undefined
   const targetKey = discussionQuery(path, rootId).queryKey
   let needsRefresh = false

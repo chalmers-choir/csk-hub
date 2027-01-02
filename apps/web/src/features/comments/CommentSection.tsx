@@ -20,7 +20,8 @@ import { optimisticReaction, optimisticPostReactions, ReactionBar } from "@/feat
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { toast } from "@/shared/ui/base/toast"
-import { Textarea } from "@/shared/ui/base/textarea"
+import { InlineReferenceText } from "@/features/references"
+import { ReferenceTextField, type ReferenceTextFieldHandle } from "@/features/references/editor"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/shared/ui/base/context-menu"
 import {
   DropdownMenu,
@@ -57,7 +58,7 @@ export function CommentSection(path: Parent) {
   const query = useInfiniteQuery(discussionQuery(path))
   const [reply, setReply] = useState<ReplyTarget | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const composer = useRef<HTMLTextAreaElement>(null)
+  const composer = useRef<ReferenceTextFieldHandle>(null)
   const draftControl = useRef<DraftControl>(null)
   const account = sessionScope(useSession())
   const client = useQueryClient()
@@ -81,7 +82,6 @@ export function CommentSection(path: Parent) {
       dismissFailedCreate(client, path, account, input.requestId)
     }
   }
-  const rootPending = pending.filter(({ input }) => !input.parentCommentId)
   const onReply = (target: DiscussionComment) => {
     if (editingId) return
     setReply({ rootId: target.parentCommentId ?? target.id, id: target.id, name: target.authorName })
@@ -100,6 +100,8 @@ export function CommentSection(path: Parent) {
       </p>
     )
   const comments = query.data.pages.flatMap((page) => page.items).reverse()
+  const known = new Set(comments.map(({ id }) => id))
+  const rootPending = pending.filter(({ input }) => !input.parentCommentId && !known.has(input.requestId))
   return (
     <EditingComment.Provider value={{ id: editingId, set: setEditingId }}>
       <section className="mt-3 flex min-w-0 flex-1 flex-col gap-4 border-t pt-4" aria-labelledby="discussion-title">
@@ -145,7 +147,7 @@ export function CommentSection(path: Parent) {
           // When writing from the top of a long Post, bring the new row above the composer.
           requestAnimationFrame(() => {
             const element = document.getElementById(`pending-comment-${input.requestId}`)
-            const bottom = composer.current?.getBoundingClientRect().top ?? window.innerHeight
+            const bottom = composer.current?.getBoundingClientRect()?.top ?? window.innerHeight
             if (element && element.getBoundingClientRect().bottom > bottom)
               element.scrollIntoView({ block: "center", behavior: "instant" })
           })
@@ -355,7 +357,9 @@ function PendingComment({ item, actions }: { item: PendingCreate; actions: Pendi
           <span className="font-medium wrap-anywhere">{member.name}</span>
           <span className="text-xs text-muted-foreground">{common("justNow")}</span>
         </header>
-        <p className="whitespace-pre-wrap wrap-anywhere">{input.text}</p>
+        <p className="whitespace-pre-wrap wrap-anywhere">
+          <InlineReferenceText text={input.text} />
+        </p>
         {status === "pending" ? (
           <span role="status" className="text-xs text-muted-foreground">
             {t("sending")}
@@ -398,7 +402,7 @@ function CommentComposer({
   onSubmit
 }: {
   reply: ReplyTarget | null
-  composer: React.RefObject<HTMLTextAreaElement | null>
+  composer: React.RefObject<ReferenceTextFieldHandle | null>
   draftControl: React.RefObject<DraftControl | null>
   clearReply: () => void
   onSubmit: (input: CreateCommentInput) => void
@@ -456,14 +460,14 @@ function CommentComposer({
         </div>
       ) : null}
       <div className="relative">
-        <Textarea
+        <ReferenceTextField
           ref={composer}
           aria-label={label}
           placeholder={name ? t("commentAs", { name }) : t("label")}
           value={text}
           disabled={editingId !== null}
-          onChange={(event) => setText(event.target.value)}
-          rows={1}
+          onChange={setText}
+          showNotificationHint={false}
           maxLength={COMMENT_MAX_LENGTH}
           className="min-h-11 max-h-32 rounded-3xl py-2.5 pr-12 leading-6 overflow-y-auto"
         />
@@ -566,7 +570,7 @@ function Comment({
         ) : hasActions ? (
           <ContextMenu disabled={locked}>
             <ContextMenuTrigger className="whitespace-pre-wrap wrap-anywhere select-text pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]">
-              {displayText}
+              <InlineReferenceText text={displayText} />
             </ContextMenuTrigger>
             <ContextMenuContent>
               {comment.canEdit ? (
@@ -590,7 +594,9 @@ function Comment({
             </ContextMenuContent>
           </ContextMenu>
         ) : (
-          <p className="whitespace-pre-wrap wrap-anywhere">{displayText}</p>
+          <p className="whitespace-pre-wrap wrap-anywhere">
+            <InlineReferenceText text={displayText} />
+          </p>
         )}
         {!editing ? (
           <div className="flex flex-wrap items-center gap-1">
@@ -692,9 +698,22 @@ function CommentForm({
         void form.handleSubmit()
       }}
     >
-      <form.AppField name="text">
-        {(field) => <field.TextareaField label={t("editLabel")} maxLength={COMMENT_MAX_LENGTH} required rows={2} />}
-      </form.AppField>
+      <form.Field name="text">
+        {(field) => (
+          <div className="grid gap-1.5">
+            <span className="text-sm font-medium">{t("editLabel")}</span>
+            <ReferenceTextField
+              aria-label={t("editLabel")}
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+              maxLength={COMMENT_MAX_LENGTH}
+              showNotificationHint={false}
+              className="min-h-20 max-h-40 overflow-y-auto rounded-xl"
+            />
+          </div>
+        )}
+      </form.Field>
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           {t("error")}

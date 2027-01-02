@@ -15,7 +15,7 @@ import {
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { type QueryData, read } from "@/core/api-client/result"
 import { sessionQuery, sessionScope } from "@/core/auth/session"
-import { prefetchMessageReferences } from "@/features/references/queries"
+import { prefetchTextReferences } from "@/features/references/queries"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
@@ -29,7 +29,7 @@ export const inboxQuery = queryOptions({
     const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
     const { items } = await read(listConversations({ signal }))
     if (scope && !signal.aborted && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
-      prefetchMessageReferences(
+      prefetchTextReferences(
         client,
         scope,
         items.map(({ preview }) => preview)
@@ -59,7 +59,7 @@ async function conversationPage(client: QueryClient, conversationId: string, bef
   const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
   const page = await read(getConversation({ path: { conversationId }, query: { before } }))
   if (scope && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
-    prefetchMessageReferences(
+    prefetchTextReferences(
       client,
       scope,
       page.messages.flatMap(({ text, original }) => [text, original?.snippet ?? null])

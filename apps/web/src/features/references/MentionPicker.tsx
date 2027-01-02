@@ -17,12 +17,14 @@ export function ReferencePicker({
   anchor,
   onSelect,
   onClose,
+  showNotificationHint = true,
   style
 }: {
   input: ReferenceInput
   anchor: HTMLElement
   onSelect: (candidate: ReferenceCandidate) => void
   onClose: () => void
+  showNotificationHint?: boolean
   style?: CSSProperties
 }) {
   const t = useTranslations("References")
@@ -161,7 +163,9 @@ export function ReferencePicker({
       {!options.length ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">{t(loading ? "loading" : "noResults")}</p>
       ) : null}
-      {kind === "members" ? <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p> : null}
+      {kind === "members" && showNotificationHint ? (
+        <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p>
+      ) : null}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { useMutationState, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useSyncExternalStore } from "react"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { discussionQuery, type Parent, type DiscussionData } from "./queries"
 
@@ -57,9 +58,29 @@ export function usePendingCreates(path: Parent) {
       attempt: mutation.mutationId
     })
   })
-  if (!account || attempts.length === 0) return []
-  const known = persistedIds(client, path)
-  return pendingCreates(attempts).filter(({ input }) => !known.has(input.requestId))
+  const pending = account ? pendingCreates(attempts) : []
+  const queryKey = discussionQuery(path).queryKey
+  // A live read can confirm a request before its HTTP response arrives. The mutation state alone
+  // cannot tell us that, so observe just this discussion while there are outstanding rows.
+  const confirmed = useSyncExternalStore(
+    (changed) => {
+      if (!pending.length) return () => {}
+      return client.getQueryCache().subscribe(({ query }) => {
+        if (queryKey.every((part, i) => query.queryKey[i] === part)) changed()
+      })
+    },
+    () => {
+      if (!pending.length) return ""
+      const known = persistedIds(client, path)
+      return pending
+        .filter(({ input }) => known.has(input.requestId))
+        .map(({ input }) => input.requestId)
+        .join(",")
+    },
+    () => ""
+  )
+  const known = new Set(confirmed.split(","))
+  return pending.filter(({ input }) => !known.has(input.requestId))
 }
 
 export function usePendingCommentCount(postId: string) {
