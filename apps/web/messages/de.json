@@ -358,6 +358,10 @@
   },
   "Ui": {
     "loadMore": "Mehr laden",
+    "refresh": "Liste aktualisieren",
+    "refreshing": "Wird aktualisiert…",
+    "releaseToRefresh": "Zum Aktualisieren loslassen",
+    "refreshFailed": "Aktualisieren fehlgeschlagen. Erneut versuchen.",
     "loadingMore": "Weitere Einträge werden geladen…",
     "retryLoadMore": "Erneut versuchen",
     "cancel": "Abbrechen",

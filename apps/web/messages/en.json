@@ -358,6 +358,10 @@
   },
   "Ui": {
     "loadMore": "Load more",
+    "refresh": "Refresh list",
+    "refreshing": "Refreshing…",
+    "releaseToRefresh": "Release to refresh",
+    "refreshFailed": "Could not refresh. Try again.",
     "loadingMore": "Loading more…",
     "retryLoadMore": "Try again",
     "cancel": "Cancel",

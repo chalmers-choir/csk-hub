@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test"
+import { fixtures, signIn } from "./support"
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" })
+
+const lists = [
+  {
+    name: "News",
+    address: "/news?query=refresh-journey",
+    matches: (url: URL) => url.pathname === "/api/v1/posts" && url.searchParams.get("query") === "refresh-journey"
+  },
+  {
+    name: "Events",
+    address: "/events?type=Meeting&when=recent",
+    matches: (url: URL) =>
+      url.pathname === "/api/v1/events" &&
+      url.searchParams.get("type") === "Meeting" &&
+      url.searchParams.get("when") === "recent"
+  }
+]
+
+for (const { name, address, matches } of lists) {
+  test(`pull to refresh ${name} keeps the controls still and refreshes only on release`, async ({ page }) => {
+    await signIn(page, fixtures.alto)
+    await page.route("**/api/realtime/events", (route) => route.abort())
+
+    let reads = 0
+    let hold = false
+    const release = Promise.withResolvers<void>()
+    await page.route(matches, async (route) => {
+      reads++
+      if (hold) await release.promise
+      const response = await route.fetch()
+      // A short list with no next page also needs to be refreshable.
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), items: [], pinnedItems: [], pendingAttendance: [], nextCursor: null }
+      })
+    })
+
+    await page.goto(address)
+    const heading = page.getByRole("heading", { level: 1, name, exact: true })
+    const list = page.locator("[data-pull-to-refresh]")
+    const content = list.locator("[data-pull-content]")
+    await expect(heading).toBeVisible()
+    await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+    const before = await list.boundingBox()
+    const header = await heading.boundingBox()
+    const original = await content.boundingBox()
+    if (!before || !header || !original) throw new Error("Missing list or header")
+    const initialReads = reads
+
+    const touch = await page.context().newCDPSession(page)
+    const x = before.x + before.width / 2
+    const y = before.y + 20
+    const start = () => touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+    const move = (dy: number, dx = 0) =>
+      touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx, y: y + dy }] })
+    const end = () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+
+    try {
+      await start()
+      await move(40)
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "pulling")
+      await end()
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+      expect(reads).toBe(initialReads)
+
+      await start()
+      await move(10, 100)
+      await end()
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+      expect(reads).toBe(initialReads)
+
+      hold = true
+      await start()
+      await move(24)
+      await move(160)
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
+      expect(reads).toBe(initialReads)
+      expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect((await content.boundingBox())?.y).toBeGreaterThan(original.y + 60)
+
+      await end()
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "refreshing")
+      await expect(list.getByText("Refreshing…")).toBeAttached()
+      await expect(list.locator("[data-slot=spinner]")).toBeVisible()
+      await expect.poll(() => reads).toBe(initialReads + 1)
+
+      // A second gesture during the same fetch must not start another.
+      await start()
+      await move(160)
+      await end()
+      expect(reads).toBe(initialReads + 1)
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "refreshing")
+    } finally {
+      release.resolve()
+      await touch.detach()
+    }
+    await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
+    await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(original.y, 0)
+    await expect(page).toHaveURL(address)
+  })
+}
