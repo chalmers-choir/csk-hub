@@ -45,19 +45,26 @@ const profile = (page: Page) => page.getByRole("heading", { level: 1, name: teno
 /** After this long, opening a list again reads it again. */
 const UNTIL_STALE_MS = 31_000
 
-test("filtering the directory keeps focus and previous results while the search is slow", async ({ page }) => {
+test("the directory searches the members it already has while the search is slow", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
   await expect(profileLink(page)).toBeVisible()
   await page.getByRole("button", { name: "Tiles" }).click()
   await slowDown(page, "/api/v1/members")
   const search = page.getByLabel("Find a member")
+  const noMatches = page.getByText("No members match your search.")
+  await search.fill(tenor.username)
+  await expect(page).toHaveURL(new RegExp(`query=${tenor.username}$`), { timeout: 2_000 })
+  await expect(profileLink(page)).toBeVisible()
   await search.fill("nobody-by-this-name")
   await expect(page).toHaveURL(/query=nobody-by-this-name$/, { timeout: 2_000 })
   await expect(search).toBeFocused()
-  await expect(profileLink(page)).toBeVisible()
+  await expect(profileLink(page)).toHaveCount(0, { timeout: 1_000 })
+  // The API may still know someone, so the page doesn't say that there is nobody until it answers.
+  await expect(page.getByText("Loading more members…")).toBeVisible({ timeout: 1_000 })
+  await expect(noMatches).toHaveCount(0)
   await expect(skeletons(page)).toHaveCount(0)
-  await expect(page.getByText("No members match your search.")).toBeVisible({ timeout: 10_000 })
+  await expect(noMatches).toBeVisible({ timeout: 10_000 })
   await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true")
 })
 
@@ -67,9 +74,9 @@ test("opening a member right after typing is not undone by the search", async ({
   await expect(profileLink(page)).toBeVisible()
   await slowDown(page, `/api/v1/members/${tenor.id}`)
   await page.getByLabel("Find a member").fill(tenor.username.slice(0, -1))
-  // The search settles 250 ms after typing. The directory stays mounted for 150 ms after the click, so
+  // The search settles 100 ms after typing. The directory stays mounted for 150 ms after the click, so
   // this lets the search settle while the profile is opening.
-  await page.waitForTimeout(150)
+  await page.waitForTimeout(50)
   await profileLink(page).click()
 
   await expect(profile(page)).toBeVisible()

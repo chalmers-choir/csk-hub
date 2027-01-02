@@ -23,7 +23,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   }
   const searchInput = input.text
   const section = search.section ?? null
-  const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 250 })
+  const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 100 })
   const {
     data,
     fetchNextPage,
@@ -32,6 +32,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     isFetchingNextPage,
     isFetchNextPageError,
     isPending,
+    isPlaceholderData,
     isError,
     refetch
   } = useInfiniteQuery({
@@ -39,7 +40,10 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey.at(-1) === section ? keepPreviousData(previous) : undefined
   })
-  const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
+  const isSearching = searchInput.trim() !== search.query || isPlaceholderData
+  const loaded = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
+  // Until the API answers, search among the members already here.
+  const members = isSearching ? loaded.filter(({ member }) => matchesSearch(member, searchInput)) : loaded
   const total = data?.pages[0]?.total
   const t = useTranslations("MemberProfiles")
   const [view, setView] = useState<View>("roster")
@@ -111,7 +115,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
           </Select>
         </div>
       </ListToolbar>
-      {isPending ? (
+      {isPending || (isSearching && !members.length) ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("loadingMoreMembers")}
         </p>
@@ -144,7 +148,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       )}
       <InfiniteListEnd
         key={JSON.stringify([search.query, search.section])}
-        hasNextPage={hasNextPage ?? false}
+        hasNextPage={hasNextPage && !isSearching}
         isFetching={isFetching}
         isFetchingNextPage={isFetchingNextPage}
         isFetchNextPageError={isFetchNextPageError}
@@ -152,6 +156,12 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       />
     </ContentPage>
   )
+}
+
+/** The same rule as the API's search: the name or the username contains the words as typed. */
+function matchesSearch({ name, username }: { name: string; username: string | null }, search: string) {
+  const words = search.trim().toLowerCase()
+  return [name, username ?? ""].some((text) => text.toLowerCase().includes(words))
 }
 
 function ViewToggle({ view, onViewChange }: { view: View; onViewChange: (view: View) => void }) {
