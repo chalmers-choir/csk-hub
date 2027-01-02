@@ -11,7 +11,7 @@ export function TimelineBreak({ item, layout }: { item: { sentAt: Date }; layout
   // A date divider carries the time on the same line; a time on its own sits above the Message.
   const standaloneTime = layout.showsTimeSeparator && !layout.showsDayDivider
   return (
-    <div className={cn("flex flex-col", !standaloneTime && "pb-2")}>
+    <div className={cn("flex flex-col", !standaloneTime && "pb-1.5")}>
       {layout.showsDayDivider ? (
         <div data-day-divider="" className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" />

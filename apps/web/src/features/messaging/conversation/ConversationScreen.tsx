@@ -54,6 +54,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     composer.current?.focus()
   }
   const receipts = receiptPositions(conversation)
+  const memberImages = new Map(conversation.members.map(({ id, image }) => [id, image]))
   const first = timeline[0]
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
@@ -107,7 +108,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             </div>
             <MessageScrollerContent
               ref={timelineContent}
-              className="group/timeline gap-0 px-3 pb-4 md:px-4"
+              className="group/timeline gap-0 px-2 pb-4 md:px-3"
               onClickCapture={(event) => {
                 if (!suppressClickRef.current || event.detail === 0) return
                 suppressClickRef.current = false
@@ -122,7 +123,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                   <Fragment key={item.id}>
                     {index > 0 ? <TimelineBreak item={item} layout={itemLayout} /> : null}
                     {/* No scrollAnchor: the scroller would pin an anchor to the top and pad empty space below it. */}
-                    <MessageScrollerItem messageId={item.id} className="pt-1">
+                    <MessageScrollerItem messageId={item.id} className="pt-0.5">
                       <MessageBubble
                         message={item}
                         conversation={conversation}
@@ -130,6 +131,17 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                         onJump={jumpTo}
                         onReply={conversation.canSend ? () => replyTo(item.sequence) : undefined}
                         showsAuthor={conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage}
+                        showsAvatar={!item.isOwnMessage && itemLayout.endsGroup}
+                        showQuickReaction={
+                          index === conversation.messages.length - 1 && !item.isOwnMessage && conversation.canSend
+                        }
+                        authorImage={
+                          conversation.kind === "direct"
+                            ? conversation.otherMemberImage
+                            : item.authorUserId
+                              ? (memberImages.get(item.authorUserId) ?? null)
+                              : null
+                        }
                       />
                     </MessageScrollerItem>
                   </Fragment>
@@ -140,7 +152,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                 return (
                   <Fragment key={item.idempotencyKey}>
                     {position > 0 ? <TimelineBreak item={item} layout={layout[position]} /> : null}
-                    <MessageScrollerItem messageId={item.idempotencyKey} className="pt-1">
+                    <MessageScrollerItem messageId={item.idempotencyKey} className="pt-0.5">
                       <PendingMessageBubble message={item} conversationId={conversationId} onJump={jumpTo} />
                     </MessageScrollerItem>
                   </Fragment>

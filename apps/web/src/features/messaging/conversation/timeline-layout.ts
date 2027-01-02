@@ -9,6 +9,7 @@ type MessageLayoutInput = {
 
 export type MessageLayout = {
   startsNewGroup: boolean
+  endsGroup: boolean
   showsDayDivider: boolean
   showsTimeSeparator: boolean
 }
@@ -21,7 +22,7 @@ export function getMessageLayout(
   messages: MessageLayoutInput[],
   calendarDay: (sentAt: Date) => string
 ): MessageLayout[] {
-  return messages.map((message, index) => {
+  const layout = messages.map((message, index) => {
     const previous = messages[index - 1]
 
     // Every date divider carries the time of its first Message, on the same line.
@@ -42,4 +43,5 @@ export function getMessageLayout(
       showsTimeSeparator: showsDayDivider || elapsed >= TIME_SEPARATOR_MS
     }
   })
+  return layout.map((item, index) => ({ ...item, endsGroup: layout[index + 1]?.startsNewGroup ?? true }))
 }

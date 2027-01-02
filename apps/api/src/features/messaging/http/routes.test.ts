@@ -170,6 +170,34 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect((await page(sender.client))?.receipts).toEqual([])
   })
 
+  test("group member images are authorized independently of read receipts", async () => {
+    const author = await signedIn()
+    const viewer = await signedIn()
+    const invalid = await signedIn()
+    const outsider = await signedIn()
+    const conversationId = await group("Images", author, [viewer.member.id, invalid.member.id])
+    const image = avatarUrl("https://example.test", author.member.id, crypto.randomUUID())
+    await t.db.update(user).set({ image }).where(eq(user.id, author.member.id))
+    await t.db.update(user).set({ image }).where(eq(user.id, invalid.member.id))
+    const path = { conversationId }
+    await send(author, conversationId, "First")
+    expect((await setReadReceipts({ client: viewer.client, body: { readReceipts: false } })).response?.status).toBe(204)
+    const read = () => getConversation({ client: viewer.client, path })
+    const page = await read()
+    expect(page.data?.receipts).toEqual([])
+    expect(page.data?.members).toEqual(
+      expect.arrayContaining([
+        { id: author.member.id, name: author.member.name, image },
+        { id: invalid.member.id, name: invalid.member.name, image: null }
+      ])
+    )
+    expect((await getConversation({ client: outsider.client, path })).response?.status).toBe(403)
+    await h.setAccount(author.member.id, { banned: true })
+    expect((await read()).data?.members.find(({ id }) => id === author.member.id)?.image).toBeNull()
+    await leaveGroupConversation({ client: viewer.client, path })
+    expect((await read()).data?.members).toEqual([])
+  })
+
   test("joining or rejoining a group never counts as having read its earlier Messages", async () => {
     const author = await signedIn()
     const member = await signedIn()
@@ -593,7 +621,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(page.data?.messages).toMatchObject([
       { text: "Remember the folder", authorUserId: null, authorName: null, isOwnMessage: false }
     ])
-    expect(page.data?.members).toEqual([{ id: stayer.member.id, name: stayer.member.name }])
+    expect(page.data?.members).toEqual([{ id: stayer.member.id, name: stayer.member.name, image: null }])
     const inbox = await listConversations({ client: stayer.client })
     expect(inbox.data?.items).toMatchObject([{ id: conversationId, preview: "Remember the folder", unreadCount: 1 }])
   })

@@ -286,10 +286,18 @@ test("two members exchange Messages live", async () => {
   const originalViewport = reading.viewportSize()
   await reading.setViewportSize({ width: 390, height: 844 })
   const timeline = reading.locator('[data-slot="message-scroller-content"]')
-  await expect(timeline).toHaveCSS("padding-left", "12px")
-  await expect(timeline).toHaveCSS("padding-right", "12px")
-  await expect(timelineMessage(reading, question)).toHaveCSS("font-size", "15px")
+  await expect(timeline).toHaveCSS("padding-left", "8px")
+  await expect(timeline).toHaveCSS("padding-right", "8px")
+  await expect(timelineMessage(reading, question)).toHaveCSS("font-size", "16px")
   const bubble = (page: Page) => page.locator('[data-slot="message"]').filter({ hasText: question })
+  await expect(bubble(reading).locator("[data-sender-avatar]")).toBeVisible()
+  const quickReaction = bubble(reading).locator("[data-message-quick-reaction]")
+  await expect(quickReaction.getByRole("button", { name: "React", exact: true })).toBeVisible()
+  await expect(quickReaction.getByRole("button", { name: "React", exact: true })).toHaveCSS("opacity", "1")
+  await expect(bubble(writing).locator("[data-message-quick-reaction]")).toHaveCount(0)
+  await expect(reading.locator("[data-message-quick-reaction]")).toHaveCount(1)
+  await expect(bubble(writing).locator("[data-sender-avatar]")).toHaveCount(0)
+  await expect(bubble(reading).locator("[data-message-bubble]")).toHaveCSS("border-top-width", "0px")
   const receipt = bubble(writing).getByRole("button", { name: "Read", exact: true })
   await expect(receipt).toBeVisible()
   await expect(receipt.locator('[data-slot="avatar"]')).toHaveCount(1)
@@ -304,6 +312,22 @@ test("two members exchange Messages live", async () => {
   await reading.getByRole("button", { name: "🌭", exact: true }).click()
   await expect(bubble(reading).getByRole("button", { name: "🌭 1", pressed: true })).toBeVisible()
   await expect(bubble(writing).getByRole("button", { name: "🌭 1", pressed: false })).toBeVisible()
+  for (const page of [reading, writing]) {
+    const reactions = bubble(page).locator("[data-message-reactions]")
+    await expect(reactions).toBeVisible()
+    // CSSOM may report the logical equivalent "flow-end" rather than "flex-end".
+    // Check the visible alignment against the row it belongs to instead.
+    await expect
+      .poll(() =>
+        reactions.evaluate((element) =>
+          Math.abs(
+            element.getBoundingClientRect().right -
+              (element.parentElement?.getBoundingClientRect().right ?? Number.POSITIVE_INFINITY)
+          )
+        )
+      )
+      .toBeLessThanOrEqual(1)
+  }
   await bubble(reading).getByRole("button", { name: "Reply", exact: true }).click()
   await expect(reading.getByText("Replying to")).toBeVisible()
   await expect(reading.getByRole("textbox", { name: "Message", exact: true })).toBeFocused()
@@ -312,6 +336,7 @@ test("two members exchange Messages live", async () => {
   await expect(writing.getByText(/is typing…/)).toBeVisible()
   await reading.getByRole("button", { name: "Send message" }).click()
   await expect(writing.getByText(/is typing…/)).toHaveCount(0)
+  await expect(reading.locator("[data-message-quick-reaction]")).toHaveCount(0)
   await reading.getByRole("button", { name: question }).click()
   await expect(reading.locator('[data-slot="message"]:focus')).toContainText(question)
   if (originalViewport) await reading.setViewportSize(originalViewport)
@@ -526,11 +551,36 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
   await dialog.getByRole("button", { name: "Create group conversation" }).click()
   await expect(writing.getByRole("heading", { level: 2, name })).toBeVisible()
   const group = new URL(writing.url()).pathname
+  await send(writing, "First in group")
   await send(writing, "Before leaving")
   await expect(timelineMessage(writing, "Before leaving")).toBeVisible()
 
   await reading.goto(group)
   await expect(timelineMessage(reading, "Before leaving")).toBeVisible()
+  const groupFirst = reading.locator('[data-slot="message"]').filter({ hasText: "First in group" })
+  const groupLast = reading.locator('[data-slot="message"]').filter({ hasText: "Before leaving" })
+  await expect(groupFirst.locator("[data-sender-avatar]")).toHaveCount(0)
+  await expect(groupFirst.locator("[data-message-quick-reaction]")).toHaveCount(0)
+  await expect(groupLast.locator("[data-message-quick-reaction]")).toBeVisible()
+  await expect(groupLast.locator("[data-sender-avatar]")).toBeVisible()
+  await expect(groupFirst.getByText(writer.name, { exact: true })).toBeVisible()
+  await expect(groupLast.getByText(writer.name, { exact: true })).toHaveCount(0)
+  const author = await groupFirst.getByText(writer.name, { exact: true }).boundingBox()
+  const firstText = await timelineMessage(reading, "First in group").boundingBox()
+  const firstBubble = await groupFirst.locator("[data-message-bubble]").boundingBox()
+  const lastBubble = await groupLast.locator("[data-message-bubble]").boundingBox()
+  const avatar = await groupLast.locator("[data-sender-avatar]").boundingBox()
+  expect(author).not.toBeNull()
+  expect(firstText).not.toBeNull()
+  expect(firstBubble).not.toBeNull()
+  expect(lastBubble).not.toBeNull()
+  expect(avatar).not.toBeNull()
+  if (!author || !firstText || !firstBubble || !lastBubble || !avatar) throw new Error("Missing group layout")
+  // The label starts at the inner bubble padding, while the avatar bottoms out with the final bubble.
+  expect(author.x + 12).toBeCloseTo(firstText.x, 0)
+  expect(firstBubble.x).toBeCloseTo(lastBubble.x, 0)
+  expect(avatar.x + avatar.width).toBeLessThan(lastBubble.x)
+  expect(avatar.y + avatar.height).toBeCloseTo(lastBubble.y + lastBubble.height, 0)
   if (realtime) {
     const receipt = writing
       .locator('[data-slot="message"]')

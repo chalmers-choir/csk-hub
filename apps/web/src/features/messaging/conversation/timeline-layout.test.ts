@@ -17,9 +17,9 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
-      { startsNewGroup: false, showsDayDivider: false, showsTimeSeparator: false },
-      { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: false }
+      { startsNewGroup: true, endsGroup: false, showsDayDivider: true, showsTimeSeparator: true },
+      { startsNewGroup: false, endsGroup: true, showsDayDivider: false, showsTimeSeparator: false },
+      { startsNewGroup: true, endsGroup: true, showsDayDivider: false, showsTimeSeparator: false }
     ])
   })
 
@@ -34,9 +34,9 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
-      { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: false },
-      { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: true }
+      { startsNewGroup: true, endsGroup: true, showsDayDivider: true, showsTimeSeparator: true },
+      { startsNewGroup: true, endsGroup: true, showsDayDivider: false, showsTimeSeparator: false },
+      { startsNewGroup: true, endsGroup: true, showsDayDivider: false, showsTimeSeparator: true }
     ])
   })
 
@@ -50,8 +50,8 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true }
+      { startsNewGroup: true, endsGroup: true, showsDayDivider: true, showsTimeSeparator: true },
+      { startsNewGroup: true, endsGroup: true, showsDayDivider: true, showsTimeSeparator: true }
     ])
   })
 
@@ -106,8 +106,8 @@ test("shows the time with every date divider, even when the Conversation spans o
       calendarDay
     )
   ).toEqual([
-    { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
-    { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true }
+    { startsNewGroup: true, endsGroup: true, showsDayDivider: true, showsTimeSeparator: true },
+    { startsNewGroup: true, endsGroup: true, showsDayDivider: true, showsTimeSeparator: true }
   ])
 })
 
