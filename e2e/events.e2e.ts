@@ -144,6 +144,13 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(organising).toHaveURL(managementPath.replace("/manage", ""))
   await expect(organising.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(organising.getByText("Main entrance", { exact: true })).toBeVisible()
+  await organising.goto("/events/manage")
+  await expect(
+    organising
+      .getByRole("link", { name: new RegExp(title) })
+      .getByTitle("For Can sing B1")
+      .getByText("For B1", { exact: true })
+  ).toBeVisible()
 
   if (!realtime) await singing.reload()
   const nextEvent = home.getByRole("link", { name: new RegExp(`Next up.*${title}`) })
