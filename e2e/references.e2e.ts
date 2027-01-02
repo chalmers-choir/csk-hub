@@ -5,6 +5,11 @@ import { test } from "./user-fixtures"
 async function trackPageMoves(page: Page) {
   await page.evaluate(() => {
     const moves: string[] = []
+    document.addEventListener("animationstart", (event) => {
+      if (event.animationName !== "pending-page-arrive" || !(event.target instanceof Element)) return
+      const type = event.target.closest("[data-page-skeleton-arrival]")?.getAttribute("data-page-skeleton-arrival")
+      if (type) moves.push(type)
+    })
     const start = document.startViewTransition.bind(document)
     document.startViewTransition = (options) => {
       if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
@@ -165,12 +170,19 @@ test("phone picker searches all members and an outside mention opens their profi
   await page.goto(`/members/${tenor.id}`)
   await page.getByRole("button", { name: "Message" }).click()
   const dialog = page.getByRole("dialog")
-  const message = dialog.getByLabel("First message")
+  await dialog.getByRole("button", { name: "Start conversation" }).click()
+  const message = page.getByLabel("Message", { exact: true })
   await message.fill(`@${outside.username}`)
-  await dialog.getByRole("option", { name: new RegExp(outside.username) }).click()
+  await page.getByRole("option", { name: new RegExp(outside.username) }).click()
   await message.pressSequentially("are you coming?")
   await expect(message).toHaveText(`@${outside.username} are you coming?`)
-  await dialog.getByRole("button", { name: "Send message" }).click()
+  const sent = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      /\/api\/v1\/conversations\/[^/]+\/messages$/.test(new URL(response.url()).pathname)
+  )
+  await page.getByRole("button", { name: "Send message" }).click()
+  expect((await sent).ok()).toBe(true)
   const link = page.getByRole("link", { name: `@${outside.username}` })
   await expect(link).toBeVisible()
   await expect(link).toHaveAttribute("href", `/members/${outside.id}`)
@@ -250,14 +262,21 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   const missing = `${origin}/news/${crypto.randomUUID()}`
   const external = `https://outside.example/events/${eventId}`
   const dialog = page.getByRole("dialog")
-  const message = dialog.getByLabel("First message")
+  await dialog.getByRole("button", { name: "Start conversation" }).click()
+  const message = page.getByLabel("Message", { exact: true })
   await message.fill(`See /events/${eventTitle}`)
-  await expect(dialog.getByRole("option", { name: new RegExp(eventTitle) })).toBeVisible()
+  await expect(page.getByRole("option", { name: new RegExp(eventTitle) })).toBeVisible()
   await message.press("Enter")
   await expect(message.locator("[data-message-reference]")).toContainText(eventTitle.slice(0, 20))
   const profile = `${origin}/members/${tenor.id}`
   await message.fill(`See ${origin}/events/${eventId} and ${hidden} and ${missing} and ${external} and ${profile}`)
-  await dialog.getByRole("button", { name: "Send message" }).click()
+  const sent = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      /\/api\/v1\/conversations\/[^/]+\/messages$/.test(new URL(response.url()).pathname)
+  )
+  await page.getByRole("button", { name: "Send message" }).click()
+  expect((await sent).ok()).toBe(true)
 
   const timeline = page.locator("section[data-full-screen]")
   const card = timeline.getByRole("link", { name: new RegExp(eventTitle) })

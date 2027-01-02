@@ -10,7 +10,13 @@ import { Button } from "@/shared/ui/base/button"
 import { Input } from "@/shared/ui/base/input"
 import { recipientSearchQuery } from "./queries"
 
-export type SelectedMember = { id: string; name: string; username?: string | null; image?: string | null }
+export type SelectedMember = {
+  id: string
+  name: string
+  username?: string | null
+  image?: string | null
+  associationStatus?: string | null
+}
 
 export function MemberSelection({
   value,
@@ -52,7 +58,10 @@ export function MemberSelection({
       {value.length ? (
         <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-label={t("selectedMembers")}>
           {value.map((member) => (
-            <li key={member.id} className="max-w-full">
+            <li
+              key={member.id}
+              className="max-w-full motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in motion-safe:duration-150"
+            >
               <Button
                 type="button"
                 variant="secondary"
@@ -123,7 +132,7 @@ export function MemberSelection({
             className="max-h-[min(32dvh,14rem)] space-y-0.5 overflow-auto overscroll-contain"
           >
             {members.map((member, index) => (
-              <li key={member.id}>
+              <li key={member.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
                 <Button
                   type="button"
                   variant="ghost"
@@ -161,7 +170,10 @@ export function MemberSelection({
           </ul>
         </div>
       ) : (
-        <p role="status" className="px-2 py-2 text-sm text-muted-foreground">
+        <p
+          role="status"
+          className="px-2 py-2 text-sm text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
+        >
           {query === "" ? (value.length ? t("addAnotherRecipient") : t("typeToSearch")) : t("noMembers")}
         </p>
       )}

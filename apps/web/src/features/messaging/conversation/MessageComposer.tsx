@@ -18,6 +18,7 @@ import { FieldError } from "@/shared/ui/base/field"
 export function MessageComposer({
   conversationId,
   readOnly,
+  typingEnabled = true,
   reply,
   otherMemberName,
   clearReply,
@@ -26,6 +27,7 @@ export function MessageComposer({
 }: {
   conversationId: string
   readOnly: boolean
+  typingEnabled?: boolean
   reply?: Conversation["messages"][number]
   otherMemberName: string | null
   clearReply: () => void
@@ -104,7 +106,7 @@ export function MessageComposer({
               onChange={(text) => {
                 field.handleChange(text)
                 setTooLong(false)
-                if (text.trim()) typing()
+                if (typingEnabled && text.trim()) typing()
               }}
               onBlur={field.handleBlur}
               // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.

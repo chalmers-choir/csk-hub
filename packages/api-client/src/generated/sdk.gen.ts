@@ -276,7 +276,7 @@ export const updateProfile = <ThrowOnError extends boolean = false>(options: Opt
 export const listConversations = <ThrowOnError extends boolean = false>(options?: Options<ListConversationsData, ThrowOnError>): RequestResult<ListConversationsResponses, ListConversationsErrors, ThrowOnError> => (options?.client ?? client).get<ListConversationsResponses, ListConversationsErrors, ThrowOnError>({ url: '/api/v1/conversations', ...options });
 
 /**
- * Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.
+ * Starts or opens a Direct Conversation (one member) or creates a named Group Conversation.
  *
  * Retrying with the same `idempotencyKey` returns the original Conversation instead of creating another.
  */

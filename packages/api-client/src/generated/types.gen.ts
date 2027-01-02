@@ -675,6 +675,10 @@ export type MessagingError = {
     code: 'GROUP_NAME_INVALID' | 'GROUP_MEMBERS_TOO_MANY' | 'BLANK_MESSAGE' | 'MESSAGE_TOO_LONG' | 'SIGN_IN_REQUIRED' | 'RECIPIENT_REQUIRED' | 'RECIPIENT_DEACTIVATED' | 'IDEMPOTENCY_KEY_REQUIRED' | 'IDEMPOTENCY_KEY_REUSED' | 'SELF_RECIPIENT' | 'CONVERSATION_SEND_FORBIDDEN' | 'GROUP_MANAGEMENT_FORBIDDEN' | 'CONVERSATION_RECIPIENT_DEACTIVATED' | 'CONVERSATION_UNAVAILABLE' | 'CONVERSATION_VIEW_FORBIDDEN' | 'CONVERSATION_NOT_FOUND' | 'READ_POSITION_INVALID';
 };
 
+export type StartedConversation = ConversationRef & {
+    createdEmpty: boolean;
+};
+
 export type ConversationRef = {
     conversationId: string;
 };
@@ -4027,7 +4031,7 @@ export type StartConversationData = {
     body: {
         memberIds: Array<string>;
         /**
-         * The first Message; required for a Direct Conversation.
+         * Optional first Message for a Direct Conversation.
          */
         text?: string;
         /**
@@ -4072,9 +4076,9 @@ export type StartConversationError = StartConversationErrors[keyof StartConversa
 
 export type StartConversationResponses = {
     /**
-     * The Conversation.
+     * The Conversation, and whether this request created it without a Message.
      */
-    200: ConversationRef;
+    200: StartedConversation;
 };
 
 export type StartConversationResponse = StartConversationResponses[keyof StartConversationResponses];

@@ -127,6 +127,7 @@ if (!database || !redis) {
         idempotencyKey
       })
     )
+    if (!("id" in sent)) throw new Error("Expected the first Message to be sent")
     fixtureConversations.push(sent.conversationId)
     return { sender, recipient, sent, idempotencyKey }
   }
