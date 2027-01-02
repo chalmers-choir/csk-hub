@@ -358,6 +358,10 @@
   },
   "Ui": {
     "loadMore": "Visa fler",
+    "refresh": "Uppdatera listan",
+    "refreshing": "Uppdaterar…",
+    "releaseToRefresh": "Släpp för att uppdatera",
+    "refreshFailed": "Kunde inte uppdatera. Försök igen.",
     "loadingMore": "Laddar fler…",
     "retryLoadMore": "Försök igen",
     "cancel": "Avbryt",
