@@ -84,7 +84,7 @@ export function SwipeToReply({
       if (Math.max(Math.abs(dx), dy) > SLOP) clearHold()
       if (!claimed) {
         if (Math.max(Math.abs(dx), dy) < SLOP) return
-        if (!canReply() || dy >= Math.abs(dx)) {
+        if (!canReply() || dx <= 0 || dy >= dx) {
           reset()
           return
         }
@@ -95,11 +95,11 @@ export function SwipeToReply({
       // touchmove keeps the recognized horizontal gesture intact, without blocking vertical scroll.
       event.preventDefault()
       distance = dx
-      setOffset(Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, dx)))
+      setOffset(Math.max(0, Math.min(MAX_OFFSET, dx)))
     }
 
     function touchEnd(event: TouchEvent) {
-      const shouldReply = claimed && Math.abs(distance) >= THRESHOLD && canReply()
+      const shouldReply = claimed && distance >= THRESHOLD && canReply()
       if ((claimed || held.current) && event.cancelable) event.preventDefault()
       reset()
       if (shouldReply) reply()
@@ -144,8 +144,8 @@ export function SwipeToReply({
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground",
-            offset < 0 ? "right-2" : "left-2",
-            Math.abs(offset) >= THRESHOLD && "text-primary"
+            "left-2",
+            offset >= THRESHOLD && "text-primary"
           )}
         >
           <ReplyIcon className="size-5" />

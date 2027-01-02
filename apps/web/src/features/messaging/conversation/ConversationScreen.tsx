@@ -27,6 +27,7 @@ import { TimelineBreak } from "./TimelineBreak"
 import { createMessageCalendarDayKey } from "./timestamp"
 import { TypingIndicator } from "./TypingIndicator"
 import { useLoadOlderNearTop } from "./use-load-older-near-top"
+import { useSwipeTimestamps } from "./use-swipe-timestamps"
 import { useVisibleViewport } from "./use-visible-viewport"
 
 export function ConversationScreen({ conversationId }: { conversationId: string }) {
@@ -54,6 +55,8 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     if (loadOlderFailed) void loadOlder()
   }
 
+  const timelineContent = useRef<HTMLDivElement>(null)
+  const suppressTimelineClick = useSwipeTimestamps(timelineContent)
   const timelineTop = useRef<HTMLDivElement>(null)
   useLoadOlderNearTop(timelineTop, older)
 
@@ -66,7 +69,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               Avoid a mask on phones because it makes iOS repaint the entire pane every frame. */}
           <MessageScrollerViewport
             aria-label={t("title")}
-            className="relative after:absolute after:top-full after:size-px max-md:mask-none"
+            className="relative overflow-x-hidden after:absolute after:top-full after:size-px max-md:mask-none"
           >
             {/*
              * The scroller keeps its first item in place when older Messages load above it, so each
@@ -92,7 +95,16 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               ) : null}
               {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
             </div>
-            <MessageScrollerContent className="gap-0 px-4 pb-4">
+            <MessageScrollerContent
+              ref={timelineContent}
+              className="group/timeline gap-0 px-4 pb-4 motion-safe:transition-transform motion-safe:duration-150 data-[timestamps-dragging]:transition-none data-[timestamps-dragging]:will-change-transform"
+              onClickCapture={(event) => {
+                if (!suppressTimelineClick.current || event.detail === 0) return
+                suppressTimelineClick.current = false
+                event.preventDefault()
+                event.stopPropagation()
+              }}
+            >
               {!first ? <p className="text-sm text-muted-foreground">{t("noMessages")}</p> : null}
               {conversation.messages.map((item, index) => {
                 const itemLayout = layout[index]

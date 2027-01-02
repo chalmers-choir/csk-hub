@@ -81,10 +81,14 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   expect(await marker(reading)).toBe("same document")
 })
 
-test("a phone swipe selects a reply without making short or vertical gestures reply", async () => {
+test("a phone swipes right to reply and left to reveal individual timestamps", async () => {
   const viewport = reading.viewportSize()
   const touch = await reading.context().newCDPSession(reading)
   try {
+    await writing.goto(direct)
+    const second = `A second message with its own timestamp ${Date.now()}`
+    await send(writing, second)
+    await expect(timelineMessage(writing, second)).toBeVisible()
     await reading.setViewportSize({ width: 390, height: 844 })
     await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 })
     await reading.goto(direct)
@@ -104,7 +108,7 @@ test("a phone swipe selects a reply without making short or vertical gestures re
         touchPoints: [{ x: x + dx / 2, y: y + dy / 2 }]
       })
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx, y: y + dy }] })
-      if (Math.abs(dx) >= 44) {
+      if (dx >= 44) {
         await expect(bubble.locator("[data-swipe-bubble]")).not.toHaveCSS("transform", "none")
       }
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
@@ -119,6 +123,29 @@ test("a phone swipe selects a reply without making short or vertical gestures re
     await expect(reading.getByLabel("Message", { exact: true })).toBeFocused()
     await cancel.click()
     await expect(cancel).toHaveCount(0)
+
+    // Left is a timeline-wide gesture, not a reply. Two message times slide into the right-hand gutter together.
+    const track = reading.locator('[data-slot="message-scroller-content"]')
+    const timestamps = track.locator("[data-swipe-timestamp]")
+    await expect(timestamps.last()).toHaveCSS("opacity", "0")
+    expect(await timestamps.count()).toBeGreaterThanOrEqual(2)
+    const timestamp = bubble.locator("xpath=ancestor::*[@data-slot='message']").locator("[data-swipe-timestamp]")
+    const beforeTime = await timestamp.boundingBox()
+    if (!beforeTime) throw new Error("Missing timestamp")
+    const { y } = await point()
+    const x = 195
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - 85, y }] })
+    await expect(track).toHaveAttribute("data-timestamps-dragging", "")
+    await expect(timestamp).toHaveCSS("opacity", "1")
+    await expect(timestamp).toBeInViewport({ ratio: 0.9 })
+    expect((await timestamp.boundingBox())?.x).toBeLessThan(beforeTime.x - 50)
+    await expect(cancel).toHaveCount(0)
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    await expect(track).not.toHaveAttribute("data-timestamps-dragging", "")
+    await expect(timestamp).toHaveCSS("opacity", "0")
+    await expect(cancel).toHaveCount(0)
+
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point()] })
     const picker = reading
       .locator('[data-slot="popover-content"]')

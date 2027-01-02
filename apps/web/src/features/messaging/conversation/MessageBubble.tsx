@@ -107,6 +107,15 @@ export function MessageBubble({
           />
         ) : null}
       </MessageContent>
+      {/* Positioned outside the clipped viewport, then revealed as the entire timeline slides left. */}
+      <time
+        data-swipe-timestamp=""
+        aria-hidden="true"
+        dateTime={message.sentAt.toISOString()}
+        className="pointer-events-none absolute top-1/2 left-full ml-4 -translate-y-1/2 whitespace-nowrap text-xs text-muted-foreground opacity-0 motion-safe:transition-opacity motion-safe:duration-150 group-data-[timestamps-dragging]/timeline:opacity-100 md:hidden"
+      >
+        {format.dateTime(message.sentAt, { timeStyle: "short" })}
+      </time>
     </Message>
   )
 }
