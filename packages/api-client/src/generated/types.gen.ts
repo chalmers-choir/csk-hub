@@ -3518,11 +3518,20 @@ export type GetAvatarData = {
         memberId: string;
         version: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * For pictures up to 56 px wide
+         */
+        size?: 'small';
+    };
     url: '/api/v1/members/{memberId}/avatar/{version}';
 };
 
 export type GetAvatarErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */

@@ -191,7 +191,7 @@ See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-c
   value as `nullable` and return `null` in that case. For an optional request field, omission
   means "unchanged" and `null` means "clear".
 - **Caching.** Every `/api/v1` response is `Cache-Control: private, no-store`, because each is
-  personalised by the caller's session.
+  personalised by the caller's session. A route can set its own header, as profile pictures do.
 - **Cross-site writes.** Session cookies authenticate `/api/v1`, so a request with an unsafe
   method must carry an `Origin` that matches the Hub's public origin. With no public origin
   configured, the origin's host must match the API's host. The API returns `403 FORBIDDEN` for
