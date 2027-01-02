@@ -8,15 +8,15 @@ import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event } from "@/core/db/schema/events"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
-import { archiveGroup, endAppointment, removeDirectMembership } from "@/features/org-structure"
-import { type EventsAccess, withEventPermission } from "../access"
+import { endAppointment, removeDirectMembership } from "@/features/org-structure"
+import { type EventsAccess, readEvents, withEventPermission } from "../access"
 import { createRehearsalSeries } from "../rehearsal-series"
 import { createEvent } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { respondToEvent } from "../responses"
 import { createEventsTestDatabase, eventInput, expectSuccess } from "../test-support"
 import { getEventEditor, getEventFormOptions } from "./editor/query"
-import { listManagedEvents } from "./list/query"
+import { listManagedEvents as managedPage } from "./list/query"
 import { listLocations } from "./locations/query"
 import { getEventResponses } from "./responses/query"
 
@@ -32,6 +32,9 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       readSession: async () => (viewer ? { user: { id: viewer } } : null)
     }).forCurrentRequest
   }
+
+  const listManagedEvents = async (from: EventsAccess, filters: Parameters<typeof managedPage>[2]) =>
+    (await readEvents(from, (tx, scope) => managedPage(tx, scope, filters))).items
 
   async function leave(database: Database, userId: string) {
     const [membership] = await t.db.select().from(directMembership).where(eq(directMembership.userId, userId))
@@ -212,7 +215,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     await expect(create("Rehearsal", kk)).rejects.toBeInstanceOf(AuthorizationDeniedError)
   })
 
-  test("Event authorization locks serialize with departure, Position termination, archival and organiser reassignment", async () => {
+  test("an edit keeps others from changing the Event, and holds up no change to the organisation", async () => {
     const holder = await t.user()
     const organiser = await t.group("gig-group")
     const positionId = await t.representative(holder, organiser)
@@ -221,22 +224,17 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     )
     viewer = holder
     await withEventPermission(access, { action: "event.update", eventId: stored.id }, async () => {
-      for (const operation of [
-        (tx: Transaction) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
-        (tx: Transaction) => leave(tx, holder),
-        (tx: Transaction) => archiveGroup(tx, organiser),
-        (tx: Transaction) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
-      ]) {
-        await expect(
-          t.db.transaction(async (tx) => {
-            await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`)
-            return operation(tx)
-          })
-        ).rejects.toMatchObject({ cause: { code: "55P03" } })
-      }
-    })
-    expect(await endAppointment(t.db, { appointmentId: positionId, endDate: "2026-11-16" })).toMatchObject({
-      success: true
+      const withoutWaiting = (operation: (tx: Transaction) => Promise<unknown>) =>
+        t.db.transaction(async (tx) => {
+          await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`)
+          return operation(tx)
+        })
+      await expect(
+        withoutWaiting((tx) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id)))
+      ).rejects.toMatchObject({ cause: { code: "55P03" } })
+      expect(
+        await withoutWaiting((tx) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }))
+      ).toMatchObject({ success: true })
     })
     expect(await getEventEditor(access, stored.id)).toBeNull()
   })

@@ -1,12 +1,13 @@
 import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { byPresentValue, type OfficialEventType } from "@csk-hub/shared/features/events/model"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { OFFICIAL_EVENT_PAGES } from "@/core/navigation/official-event-pages"
 import { useActingGroupLabel, useTargetGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { ListToolbar } from "@/shared/layouts/ListToolbar"
+import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { PullToRefresh } from "@/shared/ui/PullToRefresh"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -28,10 +29,10 @@ export function EventsScreen({
   filters: EventListFilters
   adminType?: OfficialEventType | null
 }) {
-  const {
-    data: { items, permissions },
-    refetch
-  } = useSuspenseQuery(managedEventsQuery(filters))
+  const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, refetch } =
+    useSuspenseInfiniteQuery(managedEventsQuery(filters))
+  const items = data.pages.flatMap((page) => page.items)
+  const { permissions } = data.pages[0]
   const t = useTranslations("Events.list")
   const canCreate = adminType ? permissions.createOfficial.includes(adminType) : true
 
@@ -39,6 +40,7 @@ export function EventsScreen({
     <ContentPage>
       <PullToRefresh
         key={JSON.stringify(filters)}
+        disabled={isFetchingNextPage}
         onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
       >
         <ListToolbar>
@@ -54,6 +56,14 @@ export function EventsScreen({
         ) : (
           <EventCalendarList animate events={items} renderEvent={(row) => <EventRow row={row} />} />
         )}
+        <InfiniteListEnd
+          key={JSON.stringify(filters)}
+          hasNextPage={hasNextPage}
+          isFetching={isFetching}
+          isFetchingNextPage={isFetchingNextPage}
+          isFetchNextPageError={isFetchNextPageError}
+          fetchNextPage={fetchNextPage}
+        />
       </PullToRefresh>
     </ContentPage>
   )

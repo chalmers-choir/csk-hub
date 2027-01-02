@@ -21,11 +21,12 @@ import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
 import {
   addressableGroups,
   type EventsAccess,
-  getEventManagementScope,
+  type EventScope,
   organiserChoices,
+  readEvents,
+  readManagedEvent,
   type TargetInput,
-  targetFacts,
-  withEventPermission
+  targetFacts
 } from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
 import { listRegistrationQuestions } from "../../registrations/questions"
@@ -45,12 +46,11 @@ export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
  * one the Event already uses, so editing it never silently drops a value. Groups come unsorted,
  * with the parts a client names them by: clients sort by their own label.
  */
-export async function getEventFormOptions({ database, authorize }: EventsAccess, kept: KeptOptions = {}) {
-  return database.transaction((tx) => loadEventFormOptions(tx, authorize, kept))
+export async function getEventFormOptions(access: EventsAccess, kept: KeptOptions = {}) {
+  return readEvents(access, (tx, scope) => loadEventFormOptions(tx, scope, kept))
 }
 
-async function loadEventFormOptions(database: Transaction, authorize: EventsAccess["authorize"], kept: KeptOptions) {
-  const { access, actor, facts } = await getEventManagementScope(database, authorize)
+async function loadEventFormOptions(database: Transaction, { access, actor, facts }: EventScope, kept: KeptOptions) {
   const { everyday, official } = organiserChoices(access, facts)
   // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
   const keptOrganiserId = kept.event?.organiserGroupId
@@ -115,7 +115,7 @@ export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>
 
 /** Null when there is no such Event or the caller may not manage it. */
 export async function getEventEditor(access: EventsAccess, eventId: string) {
-  return withEventPermission(access, { action: "event.manage", eventId }, async (db) => {
+  return readManagedEvent(access, eventId, async (db, scope) => {
     const [row] = await db
       .select({
         event,
@@ -151,7 +151,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
     const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter((id): id is string =>
       Boolean(id)
     )
-    const options = await loadEventFormOptions(db, access.authorize, {
+    const options = await loadEventFormOptions(db, scope, {
       locationIds: stored.locationId ? [stored.locationId] : [],
       groupIds,
       pastGroupTypes: targets.flatMap(({ pastGroupType }) => (pastGroupType ? [pastGroupType] : [])),

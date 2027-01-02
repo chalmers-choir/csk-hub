@@ -31,8 +31,7 @@ export function respondToEvent(
   }: { userId: string; eventId: string; response: ResponseInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
-    // A concurrent capability edit must not invalidate the response eligibility check.
-    const [reader] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId)).for("share")
+    const [reader] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId))
     if (!reader || reader.banned) throw new RuleViolation("not-in-audience")
     const [row] = await tx
       .select({
@@ -46,7 +45,6 @@ export function respondToEvent(
       })
       .from(event)
       .where(eq(event.id, eventId))
-      .for("share")
     if (!row) throw new RuleViolation("event-not-found")
     const targets = await audienceTargets(tx, eventId)
     const member = await getAudienceMember(tx, { userId, from: stockholmDate(row.startsAt) })

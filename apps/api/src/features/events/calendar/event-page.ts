@@ -11,14 +11,8 @@ import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventResponse, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
-import {
-  getAudienceMember,
-  getGroupAuthorizationFacts,
-  listGroupLabelParts,
-  listMembershipsOnDate,
-  lockGroupAuthorizationFacts
-} from "@/features/org-structure"
-import { type EventsAccess, eventGroupContext } from "../access"
+import { getAudienceMember, listGroupLabelParts, listMembershipsOnDate } from "@/features/org-structure"
+import { type EventsAccess, eventGroupContext, type GroupFacts, readEvents } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
 import { getRegistrationForReader } from "../registrations/event-page"
 import { holdsPlace } from "../registrations/places"
@@ -34,16 +28,8 @@ const creator = alias(user, "creator")
 const responsible = alias(user, "responsible")
 
 /** The caller's view of one Event, or null when it is missing or hidden from them. */
-export async function getCurrentEventPage(
-  { database, authorize }: EventsAccess,
-  { eventId, now }: { eventId: string; now: Date }
-) {
-  return database.transaction(async (tx) => {
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
-    await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
-    return getEventPage(tx, eventId, actor, now)
-  })
+export async function getCurrentEventPage(access: EventsAccess, { eventId, now }: { eventId: string; now: Date }) {
+  return readEvents(access, (tx, { actor, facts }) => getEventPage(tx, eventId, actor, now, facts))
 }
 
 /**
@@ -56,7 +42,8 @@ export async function getEventPage(
   database: Database,
   eventId: string,
   viewer: EventPageViewer,
-  now: Date = new Date()
+  now: Date,
+  facts: GroupFacts
 ) {
   // Ids arrive from the address, so anything may.
   if (!eventIdSchema.safeParse(eventId).success) return null
@@ -68,7 +55,6 @@ export async function getEventPage(
     userId: viewer.userId,
     from: stockholmDate(row.startsAt)
   })
-  const facts = await getGroupAuthorizationFacts(database, viewer.userId)
   const context = {
     ...eventGroupContext(facts, row.organiserGroupId),
     event: row,
@@ -190,7 +176,6 @@ async function readEvent(database: Database, eventId: string) {
     .leftJoin(responsible, eq(responsible.id, gig.responsibleUserId))
     .leftJoin(socialEvent, eq(socialEvent.eventId, event.id))
     .where(eq(event.id, eventId))
-    .for("share", { of: event })
   return row
 }
 

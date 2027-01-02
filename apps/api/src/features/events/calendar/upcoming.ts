@@ -12,8 +12,8 @@ import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { event, eventAttendance, eventRegistration, eventResponse, location } from "@/core/db/schema/events"
-import { getAudienceMember, getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
-import { type EventsAccess, eventGroupContext, type GroupFacts } from "../access"
+import { getAudienceMember, getGroupAuthorizationFacts } from "@/features/org-structure"
+import { eventGroupContext, type EventScope, type GroupFacts } from "../access"
 import {
   afterCalendarCursor,
   type CalendarCursor,
@@ -63,25 +63,24 @@ const SMALLEST_BATCH = 50
 const DAY_IN_MS = 24 * 60 * 60 * 1000
 
 /** The caller's calendar, or every published Event for an Admin who asks for all of them. */
-export async function listCurrentUpcomingEvents({ database, authorize }: EventsAccess, options: CalendarOptions) {
-  return database.transaction(async (tx) => {
-    const access = await authorize(tx)
-    const { userId, isAdmin } = access.requirePermission({ action: "app.access" })
-    if (options.scope === "all") access.requirePermission({ action: "admin.access" })
-    await lockGroupAuthorizationFacts(tx, { userId, groupIds: [] })
-
-    // An Admin's own calendar shows what they would see without the role.
-    return listUpcomingEvents(tx, { userId, isAdmin: options.scope === "all" && isAdmin }, options)
-  })
+export async function listCurrentUpcomingEvents(
+  database: Database,
+  { access, actor, facts }: EventScope,
+  options: CalendarOptions
+) {
+  if (options.scope === "all") access.requirePermission({ action: "admin.access" })
+  // An Admin's own calendar shows what they would see without the role.
+  const viewer = { userId: actor.userId, isAdmin: options.scope === "all" && actor.isAdmin }
+  return listUpcomingEvents(database, viewer, options, facts)
 }
 
 /** Published and cancelled Events the viewer may see, with their Memberships and status read at each Event's start. */
 export async function listUpcomingEvents(
   database: Database,
   viewer: { userId: string; isAdmin: boolean },
-  { now, when = "upcoming", limit, after, type, scope }: CalendarOptions
+  { now, when = "upcoming", limit, after, type, scope }: CalendarOptions,
+  facts: GroupFacts
 ): Promise<UpcomingEvents> {
-  const facts = await getGroupAuthorizationFacts(database, viewer.userId)
   const calendar = { viewer, facts, now, when, type }
 
   const visible = await readPage(database, calendar, { after, limit })
@@ -149,12 +148,7 @@ type VisibleEvent = Awaited<ReturnType<typeof visibleTo>>[number]
 async function readEvents(
   database: Database,
   { viewer: { userId }, when, type }: Calendar,
-  {
-    period,
-    after,
-    limit,
-    snapshot
-  }: { snapshot?: boolean; period: SQL | undefined; after?: CalendarCursor | null; limit?: number }
+  { period, after, limit }: { period: SQL | undefined; after?: CalendarCursor | null; limit?: number }
 ) {
   const rows = database
     .select({
@@ -194,7 +188,6 @@ async function readEvents(
       )
     )
     .orderBy(when === "recent" ? desc(event.startsAt) : asc(event.startsAt), asc(event.title), asc(event.id))
-  if (!snapshot) rows.for("share", { of: event })
 
   return limit === undefined ? rows : rows.limit(limit)
 }
@@ -269,11 +262,11 @@ function earlier(a: string, b: string) {
   return a < b ? a : b
 }
 
-/** In a read-only snapshot, apply the calendar's visibility to a fixed selection, past and future. */
+/** Applies the calendar's visibility to a fixed selection, past and future. */
 export async function referencedEvents(database: Database, viewer: Calendar["viewer"], ids: string[]) {
   const facts = await getGroupAuthorizationFacts(database, viewer.userId)
   const calendar: Calendar = { viewer, facts, now: new Date(), when: "upcoming", type: undefined }
-  const rows = await readEvents(database, calendar, { period: inArray(event.id, ids), snapshot: true })
+  const rows = await readEvents(database, calendar, { period: inArray(event.id, ids) })
   return (await visibleTo(database, calendar, rows)).map(({ item }) => ({
     id: item.id,
     title: item.title,

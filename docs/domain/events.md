@@ -266,7 +266,8 @@ shared package.
 - **Write the event tables only through this module.** No test enforces it. `seed-events` is the deliberate
   exception and keeps the rules by hand.
 - **Commands check no permissions.** The route does, inside the command's transaction, with the exact
-  `event.*` policy and locked facts (`withEventPermission`, `withRehearsalSchedulePermission`).
+  `event.*` policy (`withEventPermission`, `withRehearsalSchedulePermission`). An edit locks only the Event, so
+  two people can't overwrite each other. Reads take no locks (`readEvents`, `readManagedEvent`).
 - **The database checks some rules again**, with triggers for Responses and mode changes. The module checks
   first, so a refusal names the rule; the database's answer only catches races.
 - **Every Registration command locks the Event row**, as does saving the Event form, so the number of

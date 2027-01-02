@@ -26,12 +26,10 @@ export async function markConversationRead(
       .where(eq(conversation.id, conversationId))
       .limit(1)
     if (target?.kind === "group") {
-      // Freeze this member's departure cutoff without locking the send sequence.
       const [membership] = await tx
         .select({ visibleThrough: groupMembership.historyVisibleThroughSequence })
         .from(groupMembership)
         .where(and(eq(groupMembership.conversationId, conversationId), eq(groupMembership.userId, userId)))
-        .for("share")
         .limit(1)
       if (!membership || !canViewGroupSequence(sequence, membership.visibleThrough))
         throw new MessagingAccessError("conversation-view-forbidden")

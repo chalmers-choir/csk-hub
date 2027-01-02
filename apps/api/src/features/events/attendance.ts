@@ -1,6 +1,6 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import type { AuthorizationActor } from "@/core/authz"
 import { acceptsAttendance, hasAttendance } from "@/core/authz/attendance-policies"
 import { type AudienceMember, inAudience } from "@/core/authz/event-audience"
@@ -9,14 +9,8 @@ import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventAttendance, eventResponse, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
-import {
-  audienceMembersOn,
-  getAudienceMember,
-  getGroupAuthorizationFacts,
-  lockGroupAuthorizationFacts,
-  lockRepresentationFacts
-} from "@/features/org-structure"
-import { eventGroupContext, targetFacts, type EventsAccess } from "./access"
+import { audienceMembersOn, getAudienceMember } from "@/features/org-structure"
+import { eventGroupContext, type EventsAccess, getEventScope, type GroupFacts, readEvents, targetFacts } from "./access"
 import { RuleViolation, runEventCommand } from "./operation"
 import { holdsPlace, listPlaceHolders } from "./registrations/places"
 
@@ -40,35 +34,18 @@ type AttendanceInput =
   | { kind: "management"; subjectId: string; status: AttendanceStatus }
 
 /**
- * The same row is used by self-reports and roll call. Lock actor/subject relationships
- * before event facts, then recheck current authority and the event's audience at its start.
- * The conditional upsert additionally preserves any staff record under a concurrent write.
+ * The same row is used by self-reports and roll call. The conditional upsert keeps a record that
+ * another person saves at the same moment as a self-report.
  */
 export function recordAttendance(
   { database, authorize }: EventsAccess,
   { eventId, input, now = new Date() }: { eventId: string; input: AttendanceInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
-    const initialAccess = await authorize(tx)
-    const initialActor = initialAccess.requirePermission({ action: "app.access" })
-    const subjectId = input.kind === "self" ? initialActor.userId : input.subjectId
-
-    // Match org-structure's stable user-lock order for writes touching two people.
-    for (const userId of [...new Set([initialActor.userId, subjectId])].sort()) {
-      await lockGroupAuthorizationFacts(tx, { userId, groupIds: [] })
-    }
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
-    const [observed] = await tx
-      .select({ organiserGroupId: event.organiserGroupId })
-      .from(event)
-      .where(eq(event.id, eventId))
-    if (!observed) throw new RuleViolation("attendance-not-allowed")
-
-    const groupIds = observed.organiserGroupId ? [observed.organiserGroupId] : []
-    const facts = await lockRepresentationFacts(tx, { userId: actor.userId, groupIds })
-    const [row] = await tx.select().from(event).where(eq(event.id, eventId)).for("share")
-    if (!row || row.organiserGroupId !== observed.organiserGroupId) throw new RuleViolation("attendance-not-allowed")
+    const { access, actor, facts } = await getEventScope(tx, authorize)
+    const subjectId = input.kind === "self" ? actor.userId : input.subjectId
+    const [row] = await tx.select().from(event).where(eq(event.id, eventId))
+    if (!row) throw new RuleViolation("attendance-not-allowed")
     const stored = await tx
       .select({
         ...eventTargetColumns
@@ -132,7 +109,7 @@ export async function attendanceRoster(
   database: Database,
   event: AttendanceEvent,
   actor: AuthorizationActor,
-  facts: Awaited<ReturnType<typeof getGroupAuthorizationFacts>>,
+  facts: GroupFacts,
   now: Date
 ) {
   if (!hasAttendance(event, now)) return null
@@ -208,15 +185,11 @@ function voiceInTargetedChoir({ memberships }: AudienceMember, targets: Attendan
   return section?.voice ?? null
 }
 
-export async function getAttendanceRoster({ database, authorize }: EventsAccess, eventId: string, now = new Date()) {
-  return database.transaction(async (tx) => {
-    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
+export async function getAttendanceRoster(access: EventsAccess, eventId: string, now = new Date()) {
+  return readEvents(access, async (tx, { actor, facts }) => {
     const [row] = await tx.select().from(event).where(eq(event.id, eventId))
     if (!row || !hasAttendance(row, now)) return null
 
-    const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
       .select({
         ...eventTargetColumns

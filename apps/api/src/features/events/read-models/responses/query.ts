@@ -1,21 +1,17 @@
 import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import { eq, sql } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
-import { getGroupAuthorizationFacts } from "@/features/org-structure"
-import { eventGroupContext, targetFacts, type EventsAccess } from "../../access"
+import { eventGroupContext, type EventsAccess, readEvents, targetFacts } from "../../access"
 import { listActiveAudience, listResponses } from "../../responses"
 
 export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventResponses>>>
 
 /** For those who manage the Event: its organisers and Admins. They see the comments and Absence reasons too. */
 export async function getEventResponses(
-  { database, authorize }: EventsAccess,
+  events: EventsAccess,
   { eventId, now = new Date() }: { eventId: string; now?: Date }
 ) {
-  return database.transaction(async (tx) => {
-    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
-    const access = await authorize(tx)
-    const actor = access.requirePermission({ action: "app.access" })
+  return readEvents(events, async (tx, { access, facts }) => {
     const [row] = await tx
       .select({
         id: event.id,
@@ -34,7 +30,6 @@ export async function getEventResponses(
       .from(event)
       .where(eq(event.id, eventId))
     if (!row || row.status === "Draft") return null
-    const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
       .select({
         ...eventTargetColumns

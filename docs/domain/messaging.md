@@ -106,7 +106,7 @@ app's [`features/messaging`](../../apps/web/src/features/messaging), and the rul
 - Operations take a `MessagingContext`, and check `app.access` again inside their transaction.
 - Expected refusals are `MessagingAccessError`s, which the routes answer with stable codes. Other errors
   propagate and are logged.
-- Reads of a Group Conversation hold a shared lock on the viewer's membership, so the point where they left
-  can't move during the read. They don't block sending.
+- Reads take no locks. A Group Conversation's page is read from one snapshot, so the point where the viewer
+  left can't move during the read.
 - Reactions and receipts refresh only the affected Conversation. Neither changes the inbox order
   or sends a notification.

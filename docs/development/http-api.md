@@ -184,8 +184,7 @@ See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-c
   `{ "items": [...], "nextCursor": string | null }`. `null` means the end. Small bounded
   collections return a plain `items` array. The member directory keeps `?page=` with
   `{ items, page, totalPages, total }` because its screen shows numbered pages and a count. The
-  screens that show entire collections currently leave them unpaged. These include past managed
-  Events (`listManagedEvents?when=past`), the inbox (`listConversations`), the user list
+  screens that show entire collections currently leave them unpaged. These include the inbox (`listConversations`), the user list
   (`listUsers`) and a member's history (`getMemberHistory`).
   Paging one later adds a cursor beside its current shape.
 - **Nullability.** Response fields are always present. Declare fields that can have an absent
