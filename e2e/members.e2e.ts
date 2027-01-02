@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test"
+import { E2E_ORIGIN } from "./fixtures"
 import { addSection, fixtures, holdBack, primaryNavigation, signIn, sql } from "./support"
 import { test } from "./user-fixtures"
 
@@ -56,6 +57,64 @@ test("a profile opens from the directory with the name it already has", async ({
   await expect(message).toHaveCount(0)
   answer()
   await expect(message).toBeVisible()
+})
+
+test("the signed-in member's picture is already shown while their profile and history load", async ({
+  page,
+  users
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const first = await users.create("Pending picture Pia")
+  const next = await users.create("Pending picture Pelle")
+  const firstPath = `/api/v1/members/${first.id}/avatar/${crypto.randomUUID()}`
+  const nextPath = `/api/v1/members/${next.id}/avatar/${crypto.randomUUID()}`
+  await sql('update "user" set image = $1 where id = $2', [`${E2E_ORIGIN}${firstPath}`, first.id])
+  await sql('update "user" set image = $1 where id = $2', [`${E2E_ORIGIN}${nextPath}`, next.id])
+  const requestedVariants: string[] = []
+  await page.route(
+    (url) => url.pathname === firstPath || url.pathname === nextPath,
+    async (route) => {
+      requestedVariants.push(new URL(route.request().url()).search)
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="purple"/></svg>'
+      })
+    }
+  )
+
+  for (const [member, path] of [
+    [first, firstPath],
+    [next, nextPath]
+  ] as const) {
+    // Install the gates before login, so speculative navigation cannot fill the caches first.
+    const releaseProfile = await holdBack(page, `/api/v1/members/${member.id}`)
+    const releaseHistory = await holdBack(page, `/api/v1/members/${member.id}/history`)
+    await signIn(page, member)
+    const account = page.getByRole("button", { name: "My account", exact: true })
+    const accountImage = account.locator("img")
+    await expect(accountImage).toBeVisible()
+    await expect(accountImage).toHaveAttribute("src", `${E2E_ORIGIN}${path}?size=small`)
+    await account.click()
+    await page.getByRole("link", { name: "My account", exact: true }).click()
+    const pending = page.locator('main[aria-busy="true"]')
+    await expect(pending.getByRole("heading", { level: 1, name: member.name })).toBeVisible()
+    await expect(pending.locator("img")).toBeVisible()
+    await expect(pending.locator("img")).toHaveAttribute("src", `${E2E_ORIGIN}${path}?size=small`)
+    await expect(pending.getByRole("button", { name: "View profile picture" })).toHaveCount(0)
+    if (member.id === next.id) await expect(pending.getByText(first.name, { exact: true })).toHaveCount(0)
+    releaseProfile()
+    releaseHistory()
+    const picture = page.getByRole("button", { name: "View profile picture" })
+    await expect(picture).toBeEnabled()
+    await expect(picture.locator("img")).toHaveAttribute("src", `${E2E_ORIGIN}${path}?size=small`)
+    await expect(page.getByRole("main").getByText(`@${member.username}`, { exact: true })).toBeVisible()
+    await account.click()
+    await page.getByRole("button", { name: "Logout" }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.locator(`img[src*="${path}"]`)).toHaveCount(0)
+  }
+  expect(requestedVariants.length).toBeGreaterThan(0)
+  expect(new Set(requestedVariants)).toEqual(new Set(["?size=small"]))
 })
 
 test("a profile lists each current choir placement separately from singing abilities", async ({ page, users }) => {

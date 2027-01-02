@@ -80,13 +80,16 @@ export function Identity({ data }: { data: MemberProfileView }) {
   )
 }
 
-/** Shows the name, picture and status when the directory has already loaded them. */
-export function IdentitySkeleton({ known }: { known?: DirectoryMember }) {
+type KnownIdentity = Pick<DirectoryMember, "name" | "image"> &
+  Partial<Pick<DirectoryMember, "username" | "associationStatus">>
+
+/** Shows the name and picture already available without inventing missing membership details. */
+export function IdentitySkeleton({ known, ownProfile = false }: { known?: KnownIdentity; ownProfile?: boolean }) {
   const t = useTranslations("MemberProfiles")
   if (!known)
     return (
       <div className="flex items-center gap-4">
-        <Skeleton className="size-16 shrink-0 rounded-full" />
+        <Skeleton className="size-14 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-8 w-1/2" />
           <Skeleton className="h-4 w-1/3" />
@@ -100,9 +103,13 @@ export function IdentitySkeleton({ known }: { known?: DirectoryMember }) {
         <h1 className={nameClass}>{known.name}</h1>
         <div className={detailsClass}>
           {known.username ? <span>{t("username", { username: known.username })}</span> : null}
-          {known.associationStatus === "active" ? null : <AssociationStatusBadge status={known.associationStatus} />}
+          {known.associationStatus && known.associationStatus !== "active" ? (
+            <AssociationStatusBadge status={known.associationStatus} />
+          ) : null}
+          {ownProfile && known.associationStatus === undefined ? <Skeleton className="h-4 w-24" /> : null}
         </div>
       </div>
+      {ownProfile ? <Skeleton className="size-9 shrink-0 rounded-4xl" /> : null}
     </header>
   )
 }

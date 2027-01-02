@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { load } from "@/app/pages"
+import { useSession } from "@/core/auth/session"
 import { pageTitle } from "@/core/navigation/page-title"
 import { MemberProfileSkeleton, OwnProfilePage } from "@/features/members"
 import { memberProfileQuery } from "@/features/members/queries"
@@ -13,6 +14,11 @@ export const Route = createFileRoute("/_app/me/")({
     return { title: view?.profile.name }
   },
   head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
-  pendingComponent: MemberProfileSkeleton,
+  pendingComponent: OwnProfilePending,
   component: OwnProfilePage
 })
+
+function OwnProfilePending() {
+  const user = useSession()?.user
+  return <MemberProfileSkeleton ownIdentity={user && { id: user.id, name: user.name, image: user.image ?? null }} />
+}

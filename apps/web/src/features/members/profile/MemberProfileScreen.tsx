@@ -21,8 +21,9 @@ export function MemberProfileScreen({
   const { profile } = data
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+      {ownProfileRoute ? <Identity data={data} /> : null}
       <Reveal className="flex flex-col gap-6">
-        <Identity data={data} />
+        {ownProfileRoute ? null : <Identity data={data} />}
         <ChoirSections choirs={profile.choirs} />
         <PositionBanner positions={profile.positions} />
         <CommitteeBanners groups={profile.groups} />
@@ -34,13 +35,23 @@ export function MemberProfileScreen({
   )
 }
 
-/** Shows who it is when the directory has already loaded them. */
-export function MemberProfileSkeleton({ memberId }: { memberId?: string }) {
+/** Shows identity already available, without waiting for member details or history. */
+export function MemberProfileSkeleton({
+  memberId,
+  ownIdentity
+}: {
+  memberId?: string
+  ownIdentity?: { id: string; name: string; image: string | null }
+}) {
   const queryClient = useQueryClient()
-  const known = memberId ? memberFromDirectory(queryClient, memberId) : undefined
+  const id = ownIdentity?.id ?? memberId
+  const known = id
+    ? (queryClient.getQueryData(memberProfileQuery(id).queryKey)?.profile ?? memberFromDirectory(queryClient, id))
+    : undefined
+  const identity = ownIdentity ? { ...known, ...ownIdentity } : known
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6" aria-busy="true">
-      <IdentitySkeleton known={known} />
+      <IdentitySkeleton known={identity} ownProfile={Boolean(ownIdentity)} />
       <Skeleton className="h-28 rounded-4xl" />
       <Skeleton className="h-24 rounded-4xl" />
       <div className="flex flex-col gap-3">
