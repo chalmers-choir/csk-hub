@@ -36,15 +36,15 @@ export function EventsScreen({
   const canCreate = adminType ? permissions.createOfficial.includes(adminType) : true
 
   return (
-    <ContentPage stickyToolbar>
-      <ListToolbar>
-        <EventsHeader canCreate={canCreate} adminType={adminType} />
-        <EventFilters filters={filters} fixedType={adminType !== null} />
-      </ListToolbar>
+    <ContentPage>
       <PullToRefresh
         key={JSON.stringify(filters)}
         onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
       >
+        <ListToolbar>
+          <EventsHeader canCreate={canCreate} adminType={adminType} />
+          <EventFilters filters={filters} fixedType={adminType !== null} />
+        </ListToolbar>
         {items.length === 0 ? (
           <Empty>
             <EmptyHeader>
@@ -140,7 +140,7 @@ function EventRow({ row }: { row: ManagedEvent }) {
 
 export function EventsScreenSkeleton({ adminType = null }: { adminType?: OfficialEventType | null } = {}) {
   return (
-    <ContentPage busy stickyToolbar>
+    <ContentPage busy>
       <ListToolbar>
         <EventsHeader canCreate={false} loading adminType={adminType} />
         <div className="flex flex-wrap items-center justify-between gap-2" aria-hidden="true">

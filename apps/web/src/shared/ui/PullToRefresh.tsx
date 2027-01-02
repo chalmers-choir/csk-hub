@@ -15,7 +15,7 @@ const REFRESH_TIMEOUT = 15_000
 
 type Phase = "idle" | "pulling" | "armed" | "refreshing" | "bouncing"
 
-/** Only the list moves, not the controls preceding it. Mouse and normal scroll gestures remain native. */
+/** Move the entire page content, including its heading. Mouse and ordinary scroll gestures remain native. */
 export function PullToRefresh({
   children,
   onRefresh,
@@ -35,7 +35,10 @@ export function PullToRefresh({
 
   function paintPull(distance: number) {
     if (content.current) content.current.style.transform = distance ? `translate3d(0, ${distance}px, 0)` : ""
-    if (indicator.current) indicator.current.style.transform = `translate3d(0, ${Math.max(0, distance / 2 - 18)}px, 0)`
+    if (indicator.current) {
+      indicator.current.style.transform = `translate3d(0, ${Math.max(0, (distance - 36) / 2)}px, 0) scale(${Math.min(1, Math.max(0, distance / 36))})`
+      indicator.current.style.opacity = String(Math.min(1, Math.max(0, (distance - 8) / 28)))
+    }
     if (arrow.current)
       arrow.current.style.transform = `rotate(${Math.min(1, Math.max(0, distance) / THRESHOLD) * 180}deg)`
   }
@@ -136,12 +139,7 @@ export function PullToRefresh({
     function touchStart(event: TouchEvent) {
       reset()
       if (!canPull() || event.touches.length !== 1 || !element?.getClientRects().length) return
-      if (
-        event.target instanceof Element &&
-        event.target.closest(
-          "[data-list-toolbar], [data-slot=breadcrumb], input, textarea, select, button, [contenteditable=true]"
-        )
-      )
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))
         return
       const touch = event.touches[0]
       // Keep the browser's left/right edge navigation gestures untouched.
@@ -232,6 +230,7 @@ export function PullToRefresh({
       >
         <div
           ref={indicator}
+          data-refresh-indicator=""
           className="flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm"
         >
           {phase === "refreshing" ? (

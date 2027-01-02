@@ -6,7 +6,7 @@ import { NewsHeader, type NewsScope } from "./NewsHeader"
 
 export function NewsScreenSkeleton({ scope = "personal" }: { scope?: NewsScope } = {}) {
   return (
-    <ContentPage busy stickyToolbar>
+    <ContentPage busy>
       <ListToolbar>
         <NewsHeader scope={scope}>
           <Skeleton className="size-8 rounded-full" />

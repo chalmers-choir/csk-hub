@@ -30,22 +30,22 @@ export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
   }))
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 max-md:pt-0 sm:px-6 lg:px-8">
-      <ListToolbar className="gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-          {schedule.canManageSeries || choirs.length > 0 ? (
-            <Link {...newEventLink("Rehearsal")} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              {t("single")}
-            </Link>
-          ) : null}
-        </div>
-        {schedule.canManageSeries ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
-      </ListToolbar>
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <PullToRefresh
         key={JSON.stringify(filters)}
         onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
       >
+        <ListToolbar className="gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+            {schedule.canManageSeries || choirs.length > 0 ? (
+              <Link {...newEventLink("Rehearsal")} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {t("single")}
+              </Link>
+            ) : null}
+          </div>
+          {schedule.canManageSeries ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
+        </ListToolbar>
         {schedule.canManageSeries ? (
           <RehearsalGenerator choirs={choirs} locations={schedule.locations} today={schedule.today} />
         ) : null}
@@ -69,10 +69,7 @@ export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
 export function RehearsalScheduleScreenSkeleton() {
   const t = useTranslations("Events.schedule")
   return (
-    <main
-      className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 max-md:pt-0 sm:px-6 lg:px-8"
-      aria-busy="true"
-    >
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <ListToolbar className="gap-2">
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       </ListToolbar>

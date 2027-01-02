@@ -47,48 +47,48 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
     .join("|")
 
   return (
-    <ContentPage stickyToolbar>
-      <ListToolbar>
-        <NewsHeader scope={scope}>
-          {scope === "personal" && canPublish ? (
-            <div className="flex items-center gap-2">
-              <OwnDrafts />
-              <NewPostButton />
-            </div>
-          ) : null}
-        </NewsHeader>
-
-        <NewsSearchForm scope={scope} className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <label htmlFor="news-search" className="sr-only">
-              {t("searchLabel")}
-            </label>
-            <Input
-              id="news-search"
-              name="query"
-              type="search"
-              maxLength={200}
-              defaultValue={query}
-              key={query}
-              placeholder={t("searchPlaceholder")}
-            />
-          </div>
-          <NewsSearchButton />
-          {query ? (
-            <Link
-              to={scope === "all" ? "/admin/all-posts" : "/news"}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              {t("clearSearch")}
-            </Link>
-          ) : null}
-        </NewsSearchForm>
-      </ListToolbar>
+    <ContentPage>
       <PullToRefresh
         key={`${scope}:${query}`}
         disabled={isFetchingNextPage}
         onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
       >
+        <ListToolbar>
+          <NewsHeader scope={scope}>
+            {scope === "personal" && canPublish ? (
+              <div className="flex items-center gap-2">
+                <OwnDrafts />
+                <NewPostButton />
+              </div>
+            ) : null}
+          </NewsHeader>
+
+          <NewsSearchForm scope={scope} className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="news-search" className="sr-only">
+                {t("searchLabel")}
+              </label>
+              <Input
+                id="news-search"
+                name="query"
+                type="search"
+                maxLength={200}
+                defaultValue={query}
+                key={query}
+                placeholder={t("searchPlaceholder")}
+              />
+            </div>
+            <NewsSearchButton />
+            {query ? (
+              <Link
+                to={scope === "all" ? "/admin/all-posts" : "/news"}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                {t("clearSearch")}
+              </Link>
+            ) : null}
+          </NewsSearchForm>
+        </ListToolbar>
         {entries.length === 0 && pinned.length === 0 && !hasNextPage ? (
           // Keyed by the query, so a second search with no matches visibly answers again.
           <Reveal key={query}>

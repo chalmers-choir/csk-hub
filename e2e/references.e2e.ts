@@ -241,8 +241,18 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   await expect(timeline.getByRole("link", { name: profile })).toHaveAttribute("href", `/members/${tenor.id}`)
   await expect(timeline.getByRole("link", { name: profile })).not.toHaveAttribute("target", "_blank")
   await sql("update event set status = 'Cancelled' where id = $1", [eventId])
+  const releaseTimelineLabels = await holdBack(page, "/api/v1/references/resolve")
   await page.reload()
+  try {
+    await expect(timeline.locator("[data-message-references-loading]")).toBeVisible()
+    await expect(timeline).not.toContainText(eventTitle)
+    await expect(timeline).not.toContainText(hidden)
+    await expect(timeline).not.toContainText("See ")
+  } finally {
+    releaseTimelineLabels()
+  }
   await expect(card).toContainText("Cancelled")
+  await expect(timeline.locator("[data-message-references-loading]")).toHaveCount(0)
 
   await page.goto("/messages")
   await expect(page.getByText(`See ${eventTitle} and [Post] and [Post] and`, { exact: false })).toBeVisible()

@@ -21,7 +21,7 @@ import { StartConversationDialog } from "./StartConversationDialog"
  */
 const layoutClass = "mx-auto flex w-full max-w-7xl md:min-h-0 md:flex-1 md:gap-6 md:px-6 md:pt-8 md:pb-6 lg:px-8"
 const inboxClass =
-  "mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 max-md:pt-0 sm:px-6 md:mx-0 md:w-80 md:shrink-0 md:overflow-y-auto md:p-0"
+  "mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 sm:px-6 md:mx-0 md:w-80 md:shrink-0 md:overflow-y-auto md:p-0"
 const rowsClass = "grid grid-cols-1 gap-2"
 const rowClass = "block rounded-xl border bg-card px-3 py-3"
 const rowContentClass = "flex items-center gap-3"
@@ -39,15 +39,15 @@ export function MessagesLayout() {
   return (
     <main className={layoutClass}>
       <section aria-labelledby="inbox-title" className={cn(inboxClass, conversationOpen && "max-md:hidden")}>
-        <ListToolbar className="gap-4">
-          <div className="flex min-h-8 items-center justify-between gap-2">
-            <h1 id="inbox-title" className="font-heading text-2xl font-semibold">
-              {t("title")}
-            </h1>
-            <StartConversationDialog />
-          </div>
-        </ListToolbar>
         <ElasticList className="gap-4">
+          <ListToolbar className="gap-4">
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <h1 id="inbox-title" className="font-heading text-2xl font-semibold">
+                {t("title")}
+              </h1>
+              <StartConversationDialog />
+            </div>
+          </ListToolbar>
           {conversations.length ? (
             <ol className={rowsClass} aria-label={t("conversations")}>
               {conversations.map((conversation, order) => {
@@ -177,13 +177,13 @@ export function MessagesScreenSkeleton() {
   return (
     <main className={layoutClass} aria-busy="true">
       <div className={cn(inboxClass, conversationOpen && "max-md:hidden")}>
-        <ListToolbar className="gap-4">
-          <div className="flex min-h-8 items-center justify-between gap-2">
-            <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-            <Skeleton className="size-8 rounded-full" />
-          </div>
-        </ListToolbar>
         <ElasticList className="gap-4">
+          <ListToolbar className="gap-4">
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+              <Skeleton className="size-8 rounded-full" />
+            </div>
+          </ListToolbar>
           <div className={rowsClass} aria-hidden="true">
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index} className={rowClass}>

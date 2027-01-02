@@ -6,7 +6,7 @@ import { SCROLL_EDGE_TOLERANCE } from "./scroll-top"
 const EDGE = 24
 const SLOP = 8
 
-/** Rubber-band the list alone on phones, without moving its sticky toolbar or refreshing any data. */
+/** Rubber-band the page content on phones without refreshing any data. */
 export function ElasticList({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -46,10 +46,7 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
       reset()
       if (!element?.getClientRects().length || !scroller || !matchMedia("(width < 48rem)").matches) return
       if (event.touches.length !== 1) return
-      if (
-        event.target instanceof Element &&
-        event.target.closest("[data-list-toolbar], input, textarea, select, button, [contenteditable=true]")
-      )
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))
         return
       const touch = event.touches[0]
       if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
@@ -88,17 +85,22 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
         })
     }
 
+    function touchEnd(event: TouchEvent) {
+      if (direction && event.cancelable) event.preventDefault()
+      reset()
+    }
+
     syncMove()
     scroller.addEventListener("scroll", syncMove, { passive: true })
     scroller.addEventListener("touchstart", touchStart, { passive: true })
-    scroller.addEventListener("touchend", reset)
+    scroller.addEventListener("touchend", touchEnd, { passive: false })
     scroller.addEventListener("touchcancel", reset)
     return () => {
       reset()
       scroller.removeEventListener("touchstart", touchStart)
       scroller.removeEventListener("scroll", syncMove)
       scroller.removeEventListener("touchmove", touchMove)
-      scroller.removeEventListener("touchend", reset)
+      scroller.removeEventListener("touchend", touchEnd)
       scroller.removeEventListener("touchcancel", reset)
     }
   }, [])

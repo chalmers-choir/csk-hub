@@ -53,38 +53,38 @@ export function UpcomingEventsScreen({
   const now = new Date()
 
   return (
-    <ContentPage stickyToolbar>
-      <ListToolbar>
-        <UpcomingEventsHeader
-          scope={scope}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              {scope === "personal" && first.permissions.hasOwnEvents ? (
-                <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  <ListChecks aria-hidden="true" />
-                  {list("mine")}
-                </Link>
-              ) : null}
-              <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
-              {scope === "personal" ? <NewEventButton /> : null}
-            </div>
-          }
-        />
-        <CalendarPeriodToggle
-          previous={when === "recent"}
-          onChange={(previous) =>
-            void navigate({
-              to: ".",
-              search: (search) => ({ ...search, when: previous ? "recent" : undefined })
-            })
-          }
-        />
-      </ListToolbar>
+    <ContentPage>
       <PullToRefresh
         key={`${scope}:${when}:${type ?? ""}`}
         disabled={isFetchingNextPage}
         onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
       >
+        <ListToolbar>
+          <UpcomingEventsHeader
+            scope={scope}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                {scope === "personal" && first.permissions.hasOwnEvents ? (
+                  <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <ListChecks aria-hidden="true" />
+                    {list("mine")}
+                  </Link>
+                ) : null}
+                <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
+                {scope === "personal" ? <NewEventButton /> : null}
+              </div>
+            }
+          />
+          <CalendarPeriodToggle
+            previous={when === "recent"}
+            onChange={(previous) =>
+              void navigate({
+                to: ".",
+                search: (search) => ({ ...search, when: previous ? "recent" : undefined })
+              })
+            }
+          />
+        </ListToolbar>
         {pending.length > 0 ? (
           <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
             <h2 id="pending-attendance" className="font-heading text-lg font-semibold">
@@ -125,7 +125,7 @@ export function UpcomingEventsScreen({
 
 export function UpcomingEventsScreenSkeleton({ scope = "personal" }: { scope?: "personal" | "all" } = {}) {
   return (
-    <ContentPage busy stickyToolbar>
+    <ContentPage busy>
       <ListToolbar>
         <UpcomingEventsHeader
           scope={scope}

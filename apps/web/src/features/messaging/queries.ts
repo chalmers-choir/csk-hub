@@ -39,8 +39,15 @@ export const inboxQuery = queryOptions({
 })
 
 /** The latest Messages before `before`, or the newest; with the Conversation and its read marker. */
-async function conversationPage(conversationId: string, before: number | undefined) {
+async function conversationPage(client: QueryClient, conversationId: string, before: number | undefined) {
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
   const page = await read(getConversation({ path: { conversationId }, query: { before } }))
+  if (scope && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
+    prefetchMessageReferences(
+      client,
+      scope,
+      page.messages.flatMap(({ text, original }) => [text, original?.snippet ?? null])
+    )
   return {
     ...page,
     nextBeforeSequence: page.nextBeforeSequence ?? undefined,
@@ -62,10 +69,10 @@ function wholeConversation({ pages: [newest, ...older] }: InfiniteData<Conversat
  * The newest Messages, reaching back at least to `oldestKept` when it is given. The newest page
  * then still covers every Message it held before, however many arrived since.
  */
-async function newestPage(conversationId: string, oldestKept: number | undefined) {
-  let page = await conversationPage(conversationId, undefined)
+async function newestPage(client: QueryClient, conversationId: string, oldestKept: number | undefined) {
+  let page = await conversationPage(client, conversationId, undefined)
   while (oldestKept !== undefined && page.nextBeforeSequence !== undefined && page.nextBeforeSequence > oldestKept) {
-    const older = await conversationPage(conversationId, page.nextBeforeSequence)
+    const older = await conversationPage(client, conversationId, page.nextBeforeSequence)
     page = { ...page, nextBeforeSequence: older.nextBeforeSequence, messages: [...older.messages, ...page.messages] }
   }
   return page
@@ -84,9 +91,9 @@ export function conversationQuery(conversationId: string) {
     queryKey,
     initialPageParam: undefined as number | undefined,
     queryFn: ({ client, pageParam }) => {
-      if (pageParam !== undefined) return conversationPage(conversationId, pageParam)
+      if (pageParam !== undefined) return conversationPage(client, conversationId, pageParam)
       const loaded = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
-      return newestPage(conversationId, loaded?.pages[0]?.messages[0]?.sequence)
+      return newestPage(client, conversationId, loaded?.pages[0]?.messages[0]?.sequence)
     },
     getNextPageParam: (page) => page.nextBeforeSequence,
     select: wholeConversation
@@ -182,7 +189,7 @@ export async function refreshConversationMessages(client: QueryClient, conversat
   if (!query.isActive() || !data || !newest?.messages.length || query.state.fetchStatus !== "idle") return refetch()
 
   // Catch up across pages only if more than one page arrived since the cached newest Message.
-  const fresh = await newestPage(conversationId, newest.newestSequence).catch(() => undefined)
+  const fresh = await newestPage(client, conversationId, newest.newestSequence).catch(() => undefined)
   if (client.getQueryCache().find({ queryKey }) !== query) return
   const current = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
   if (current?.pages[0] && current.pages[0].newestSequence >= sequence) return

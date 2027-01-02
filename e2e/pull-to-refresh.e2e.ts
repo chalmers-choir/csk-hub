@@ -20,7 +20,7 @@ const lists = [
 ]
 
 for (const { name, address, matches } of lists) {
-  test(`pull to refresh ${name} keeps the controls still and refreshes only on release`, async ({ page }) => {
+  test(`pull to refresh ${name} moves the heading with the list and refreshes only on release`, async ({ page }) => {
     await signIn(page, fixtures.alto)
     await page.route("**/api/realtime/events", (route) => route.abort())
 
@@ -59,25 +59,23 @@ for (const { name, address, matches } of lists) {
     const end = () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
 
     try {
-      // Pulling the toolbar neither moves it nor arms refresh; the native rubber-band gesture is prevented.
-      await expect(page.locator("[data-list-toolbar]")).toHaveCSS("position", "sticky")
-      await page.evaluate(() => {
-        window.addEventListener(
-          "touchmove",
-          (event) => {
-            document.body.dataset.headerPullPrevented = String(event.defaultPrevented)
-          },
-          { passive: true, once: true }
-        )
-      })
+      // A pull beginning at the title moves the heading and reveals the ring above it.
+      await expect(page.locator("[data-list-toolbar]")).toHaveCSS("position", "static")
       const hx = header.x + header.width / 2
       const hy = header.y + header.height / 2
+      const navigation = page.locator("[data-navigation]")
+      const navigationY = (await navigation.boundingBox())?.y
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: hx, y: hy }] })
-      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: hx, y: hy + 120 }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: hx, y: hy + 100 }] })
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "pulling")
+      const movedHeading = await heading.boundingBox()
+      const ring = await list.locator("[data-refresh-indicator]").boundingBox()
+      expect(movedHeading?.y).toBeGreaterThan(header.y + 30)
+      expect((ring?.y ?? 0) + (ring?.height ?? 0)).toBeLessThanOrEqual(movedHeading?.y ?? 0)
+      expect((await navigation.boundingBox())?.y).toBeCloseTo(navigationY ?? 0, 0)
       await end()
-      await expect(page.locator("body")).toHaveAttribute("data-header-pull-prevented", "true")
       await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
-      expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      await expect.poll(async () => (await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
       expect(reads).toBe(initialReads)
 
       await start()
@@ -99,13 +97,13 @@ for (const { name, address, matches } of lists) {
       await move(160)
       await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
       expect(reads).toBe(initialReads)
-      expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect((await heading.boundingBox())?.y).toBeGreaterThan(header.y + 60)
       expect((await content.boundingBox())?.y).toBeGreaterThan(original.y + 60)
       const armedY = (await content.boundingBox())?.y ?? 0
       await move(310)
       await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
       expect((await content.boundingBox())?.y).toBeGreaterThan(armedY + 15)
-      expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect((await heading.boundingBox())?.y).toBeGreaterThan(header.y + 60)
       expect(reads).toBe(initialReads)
 
       await end()
@@ -159,8 +157,17 @@ for (const { name, address, matches } of lists) {
   })
 }
 
-test("messages and members bounce without moving their toolbar or refreshing", async ({ page }) => {
+test("messages and members bounce with their headings but without refreshing", async ({ page }) => {
   await signIn(page, fixtures.alto)
+  // Keep a real, scrollable first page but prevent automatic pagination from moving its bottom edge during the gesture.
+  await page.route(
+    (url) => url.pathname === "/api/v1/members",
+    async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      await route.fulfill({ response, json: { ...body, totalPages: body.page } })
+    }
+  )
   const touch = await page.context().newCDPSession(page)
   try {
     for (const address of ["/messages", "/members"]) {
@@ -171,12 +178,12 @@ test("messages and members bounce without moving their toolbar or refreshing", a
       const header = await toolbar.boundingBox()
       const rows = await content.boundingBox()
       if (!header || !rows) throw new Error("Missing list or toolbar")
-      const x = rows.x + rows.width / 2
+      const x = rows.x + 16
       const y = rows.y + 10
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 100 }] })
       await expect(content).toHaveAttribute("data-elastic-list", "pulling")
-      expect((await toolbar.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect((await toolbar.boundingBox())?.y).toBeGreaterThan(header.y + 30)
       expect((await content.boundingBox())?.y).toBeGreaterThan(rows.y + 30)
       await expect(page.locator("[data-pull-to-refresh]")).toHaveCount(0)
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
@@ -190,6 +197,9 @@ test("messages and members bounce without moving their toolbar or refreshing", a
       const bottomRows = await content.boundingBox()
       if (!paneBounds || !bottomRows) throw new Error("Missing pane or rows")
       const bottomY = paneBounds.y + paneBounds.height - 100
+      await expect
+        .poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
+        .toBeLessThanOrEqual(3)
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: bottomY }] })
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: bottomY - 130 }] })
       await expect(content).toHaveAttribute("data-elastic-list", "pulling")
@@ -229,7 +239,7 @@ test("managed, official, schedule and all-admin event and post lists use the sam
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 160 }] })
       await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
-      expect((await toolbar.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect((await toolbar.boundingBox())?.y).toBeGreaterThan(header.y + 30)
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
       await refreshed
       await expect(list).toHaveAttribute("data-pull-to-refresh", "idle")
