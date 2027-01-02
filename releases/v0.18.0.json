@@ -1,0 +1,81 @@
+{
+  "version": "0.18.0",
+  "date": "2027-01-02",
+  "locales": {
+    "en": {
+      "summary": "Have richer conversations, link to people and content, and navigate Hub more smoothly.",
+      "changes": [
+        {
+          "title": "Messages",
+          "description": "Reply to individual messages, react with emojis, see typing indicators and read receipts, and choose whether to share your own read receipts in Settings. On phones, swipe right to reply and left to see message times."
+        },
+        {
+          "title": "Mentions and links",
+          "description": "Mention members by name or username and link to posts, events and profiles in messages, posts and event descriptions. Links display readable titles when you have access."
+        },
+        {
+          "title": "Members and profiles",
+          "description": "See choir and section placements on profiles, open the directory filtered to a section, and see who is online. Administrators can see last sign-in times."
+        },
+        {
+          "title": "Events",
+          "description": "Official concerts, gigs, meetings and rehearsals now have dedicated administration pages for the appropriate organisers. Members can organise their own events."
+        },
+        {
+          "title": "A smoother Hub",
+          "description": "Pull down to refresh News and Events, enjoy smoother navigation and incoming list updates, and load less unnecessary data. Fixed an error when deleting a freshly recalled post."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Smidigare konversationer, länkar till personer och innehåll samt mjukare navigering i Hub.",
+      "changes": [
+        {
+          "title": "Meddelanden",
+          "description": "Svara på enskilda meddelanden, reagera med emojier och se skrivindikatorer och läskvitton. I Inställningar väljer du om du vill dela dina egna läskvitton. På mobilen sveper du åt höger för att svara och åt vänster för att se tiderna."
+        },
+        {
+          "title": "Omnämnanden och länkar",
+          "description": "Nämn medlemmar med namn eller användarnamn och länka till inlägg, evenemang och profiler i meddelanden, inlägg och evenemangsbeskrivningar. Länkar visar läsbara titlar när du har åtkomst."
+        },
+        {
+          "title": "Medlemmar och profiler",
+          "description": "Se kör- och stämmplaceringar på profilerna, öppna medlemslistan filtrerad på stämma och se vilka som är online. Administratörer kan se senaste inloggning."
+        },
+        {
+          "title": "Evenemang",
+          "description": "Officiella konserter, gig, möten och repetitioner har nu egna administrationssidor för berörda arrangörer. Medlemmar kan arrangera egna evenemang."
+        },
+        {
+          "title": "Ett smidigare Hub",
+          "description": "Dra nedåt för att uppdatera Nyheter och Evenemang, med mjukare navigering och uppdateringar av listor och mindre onödig datatrafik. Ett fel vid radering av ett nyss avpublicerat inlägg är åtgärdat."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Lebendigere Unterhaltungen, Verweise auf Personen und Inhalte sowie flüssigere Navigation in Hub.",
+      "changes": [
+        {
+          "title": "Nachrichten",
+          "description": "Antworte auf einzelne Nachrichten, reagiere mit Emojis und sieh Tippanzeigen und Lesebestätigungen. In den Einstellungen entscheidest du, ob du deine eigenen Lesebestätigungen teilst. Auf dem Handy wischst du nach rechts zum Antworten und nach links für die Uhrzeiten."
+        },
+        {
+          "title": "Erwähnungen und Links",
+          "description": "Erwähne Mitglieder per Name oder Benutzername und verlinke Beiträge, Veranstaltungen und Profile in Nachrichten, Beiträgen und Veranstaltungsbeschreibungen. Links zeigen lesbare Titel, wenn du Zugriff hast."
+        },
+        {
+          "title": "Mitglieder und Profile",
+          "description": "Sieh Chor- und Stimmgruppenzuordnungen in Profilen, öffne das Mitgliederverzeichnis nach Stimmgruppe gefiltert und sieh, wer online ist. Administratoren sehen die letzte Anmeldung."
+        },
+        {
+          "title": "Veranstaltungen",
+          "description": "Offizielle Konzerte, Auftritte, Treffen und Proben haben eigene Verwaltungsseiten für die zuständigen Veranstalter. Mitglieder können eigene Veranstaltungen organisieren."
+        },
+        {
+          "title": "Ein flüssigeres Hub",
+          "description": "Ziehe Neuigkeiten und Veranstaltungen zum Aktualisieren nach unten. Die Navigation und Listenaktualisierungen laufen flüssiger und unnötige Daten werden seltener geladen. Ein Fehler beim Löschen eines gerade zurückgezogenen Beitrags wurde behoben."
+        }
+      ]
+    }
+  }
+}
