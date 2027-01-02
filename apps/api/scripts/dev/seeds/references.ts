@@ -44,3 +44,22 @@ export async function demoEventLink(database: SeedDatabase, title: string) {
     .limit(1)
   return row?.membership.active && row.membership.passive ? `/events/${row.id}` : undefined
 }
+
+/** Deliberately share a restricted fixture by its canonical URL, without copying its title into the Message. */
+export async function privateDemoPostLink(database: SeedDatabase, id: string) {
+  const [row] = await database
+    .select({ id: post.id })
+    .from(post)
+    .where(and(eq(post.id, id), eq(post.status, "Published"), eq(post.audienceAll, false)))
+  return row ? `/news/${row.id}` : undefined
+}
+
+export async function privateDemoEventLink(database: SeedDatabase, title: string) {
+  const [row] = await database
+    .select({ id: event.id })
+    .from(event)
+    .where(and(eq(event.title, title), eq(event.status, "Published"), eq(event.audienceAll, false)))
+    .orderBy(asc(event.startsAt))
+    .limit(1)
+  return row ? `/events/${row.id}` : undefined
+}

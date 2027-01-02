@@ -1,6 +1,6 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { EVERY_STATUS, type MembershipSelection } from "@csk-hub/shared/shared/visibility"
+import { EVERY_STATUS, type MembershipSelection, type Visibility } from "@csk-hub/shared/shared/visibility"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import type { JSONContent } from "@tiptap/core"
@@ -33,6 +33,7 @@ type Fixture = {
   targets?: { groupId?: string; voiceCapability?: VoiceDivision }[]
   /** Active and Passive members when left out. */
   audienceMembership?: MembershipSelection
+  visibility?: Visibility
 }
 
 const STATUS_OF = {
@@ -56,6 +57,7 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
         "Säg till Notfiskalen om du saknar noter."
       ],
       daysAgo: 3 + index,
+      pinned: true,
       author: { position: PositionCode.Conductor, in: choir(name) },
       targets: [{ groupId: choir(name) }]
     })),
@@ -71,7 +73,8 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
       paragraphs: ["Vi är för få basar till nästa gig. Hör av dig om du kan, vilken kör du än sjunger i."],
       daysAgo: 4,
       author: { position: PositionCode.OrganisationGigCoordinator, in: board },
-      targets: [{ voiceCapability: "B1" }, { voiceCapability: "B2" }]
+      targets: [{ voiceCapability: "B1" }, { voiceCapability: "B2" }],
+      visibility: { csk: true, choirs: [], ...CURRENT_MEMBERS }
     },
     {
       title: "Styret har haft möte",
@@ -174,6 +177,7 @@ export async function seedGroupPosts(database: SeedDatabase) {
         publisherGroupId: publisher ?? null,
         audienceAll: targets.length === 0,
         audienceMembership,
+        visibility: fixture.visibility,
         status: STATUS_OF[state ?? "published"],
         firstPublishedAt: state === "draft" ? null : writtenAt,
         publishedAt,
