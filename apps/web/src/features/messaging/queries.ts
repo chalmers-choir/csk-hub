@@ -20,6 +20,7 @@ export const conversationsQueryKey = ["conversations"] as const
 
 export const receiptsQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "read-receipts"],
+  staleTime: BRIEFLY_FRESH,
   queryFn: () => read(getReadReceipts())
 })
 
