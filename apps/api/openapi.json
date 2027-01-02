@@ -2733,6 +2733,24 @@
           "code"
         ]
       },
+      "StartedConversation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConversationRef"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "createdEmpty": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "createdEmpty"
+            ]
+          }
+        ]
+      },
       "ConversationRef": {
         "type": "object",
         "properties": {
@@ -13168,7 +13186,7 @@
       },
       "post": {
         "operationId": "startConversation",
-        "summary": "Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.",
+        "summary": "Starts or opens a Direct Conversation (one member) or creates a named Group Conversation.",
         "description": "Retrying with the same `idempotencyKey` returns the original Conversation instead of creating another.",
         "tags": [
           "messaging"
@@ -13189,7 +13207,7 @@
                   },
                   "text": {
                     "type": "string",
-                    "description": "The first Message; required for a Direct Conversation."
+                    "description": "Optional first Message for a Direct Conversation."
                   },
                   "name": {
                     "type": "string",
@@ -13209,11 +13227,11 @@
         },
         "responses": {
           "200": {
-            "description": "The Conversation.",
+            "description": "The Conversation, and whether this request created it without a Message.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConversationRef"
+                  "$ref": "#/components/schemas/StartedConversation"
                 }
               }
             }

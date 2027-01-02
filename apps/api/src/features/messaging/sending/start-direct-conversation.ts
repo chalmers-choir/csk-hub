@@ -10,9 +10,9 @@ type StartDirectConversationInput = { recipientId: string; text: unknown; idempo
 
 export async function startDirectConversation(context: MessagingContext, input: StartDirectConversationInput) {
   const { database, authorize } = context
-  const body = validateMessageBody(input.text)
+  const body = input.text === undefined ? undefined : validateMessageBody(input.text)
 
-  if (!body.success) throw new MessagingAccessError(body.error)
+  if (body && !body.success) throw new MessagingAccessError(body.error)
   if (!input.recipientId.trim()) throw new MessagingAccessError("recipient-required")
   if (!input.idempotencyKey.trim()) throw new MessagingAccessError("idempotency-key-required")
 
@@ -23,7 +23,7 @@ export async function startDirectConversation(context: MessagingContext, input: 
 
     const [firstMemberId, secondMemberId] = [userId, recipientId].sort()
 
-    // A pair may own only one Direct Conversation. This lock makes simultaneous first messages
+    // A pair may own only one Direct Conversation. This lock makes simultaneous starts
     // wait for one another, so the second request finds the Conversation made by the first.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${firstMemberId}:${secondMemberId}`}))`)
 
@@ -48,11 +48,14 @@ export async function startDirectConversation(context: MessagingContext, input: 
       ])
     }
 
-    return appendMessage(tx, {
+    if (!body) return { conversationId, created: false, createdEmpty: !existing }
+
+    const sent = await appendMessage(tx, {
       conversationId,
       authorUserId: userId,
       text: body.data,
       idempotencyKey: input.idempotencyKey
     })
+    return { ...sent, createdEmpty: false }
   })
 }

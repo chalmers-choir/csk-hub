@@ -55,10 +55,16 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   await writing.goto(`/members/${reader.id}`)
   await writing.getByRole("button", { name: "Message" }).click()
   const dialog = writing.getByRole("dialog")
-  await dialog.getByLabel("First message").fill(opening)
-  await dialog.getByRole("button", { name: "Send message" }).click()
+  await dialog.getByRole("button", { name: "Start conversation" }).click()
   await expect(writing).toHaveURL(/\/messages\/[0-9a-f-]+$/)
   direct = new URL(writing.url()).pathname
+  const sent = writing.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith(`/conversations/${direct.split("/").at(-1)}/messages`)
+  )
+  await send(writing, opening)
+  expect((await sent).ok()).toBe(true)
   await expect(timelineMessage(writing, opening)).toBeVisible()
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
@@ -665,7 +671,7 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
   await select(dialog, reader)
   await select(dialog, alto)
   await dialog.getByLabel("Group name").fill(name)
-  await dialog.getByRole("button", { name: "Create group conversation" }).click()
+  await dialog.getByRole("button", { name: "Create group" }).click()
   await expect(writing.getByRole("heading", { level: 2, name })).toBeVisible()
   const group = new URL(writing.url()).pathname
   await send(writing, "First in group")

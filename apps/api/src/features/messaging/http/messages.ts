@@ -12,19 +12,22 @@ const startConversationRoute = createRoute({
   middleware: requireMember,
   path: "/conversations",
   operationId: "startConversation",
-  summary: "Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.",
+  summary: "Starts or opens a Direct Conversation (one member) or creates a named Group Conversation.",
   description: "Retrying with the same `idempotencyKey` returns the original Conversation instead of creating another.",
   tags: ["messaging"],
   request: jsonBody(
     z.object({
       memberIds: z.array(z.string()).min(1),
-      text: z.string().optional().openapi({ description: "The first Message; required for a Direct Conversation." }),
+      text: z.string().optional().openapi({ description: "Optional first Message for a Direct Conversation." }),
       name: z.string().optional().openapi({ description: "Required for a Group Conversation." }),
       idempotencyKey: z.string()
     })
   ),
   responses: {
-    200: jsonResponse("The Conversation.", ConversationRefSchema),
+    200: jsonResponse(
+      "The Conversation, and whether this request created it without a Message.",
+      ConversationRefSchema.extend({ createdEmpty: z.boolean() }).openapi("StartedConversation")
+    ),
     401: errorResponses[401],
     ...failures(400, 403, 404, 409)
   }
@@ -93,7 +96,7 @@ export const messagesRouter = createRouter({ invalidParams: conversationNotFound
             idempotencyKey: input.idempotencyKey
           })
     if (!("created" in result) || result.created) c.var.services.scheduleDelivery()
-    return c.json({ conversationId: result.conversationId }, 200)
+    return c.json({ conversationId: result.conversationId, createdEmpty: result.createdEmpty }, 200)
   })
   .openapi(sendMessageRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)

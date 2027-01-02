@@ -116,6 +116,51 @@ export function conversationQuery(conversationId: string) {
   })
 }
 
+type OpeningMember = { id: string; name: string; image?: string | null; associationStatus?: string | null }
+
+/** Seed only a server-confirmed, newly created empty Conversation. The actual read refreshes immediately. */
+export function seedEmptyConversation(
+  client: QueryClient,
+  conversationId: string,
+  sender: OpeningMember,
+  selected: OpeningMember[],
+  name: string
+) {
+  const group = selected.length > 1
+  const counterpart = group ? undefined : selected[0]
+  const members = group
+    ? [sender, ...selected]
+        .map(({ id, name, image }) => ({ id, name, image: image ?? null }))
+        .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    : []
+  client.setQueryData<InfiniteData<ConversationPage>>(
+    conversationQuery(conversationId).queryKey,
+    (current) =>
+      current ?? {
+        pages: [
+          {
+            kind: group ? "group" : "direct",
+            conversationId,
+            otherMemberName: group ? name.trim() : (counterpart?.name ?? null),
+            otherMemberIsFormer: counterpart?.associationStatus === "former",
+            otherMemberProfileId: counterpart?.id ?? null,
+            otherMemberImage: counterpart?.image ?? null,
+            canSend: true,
+            members,
+            receipts: [],
+            messages: [],
+            hasOlder: false,
+            nextBeforeSequence: undefined,
+            newestSequence: 0,
+            readToken: undefined
+          }
+        ],
+        pageParams: [undefined]
+      },
+    { updatedAt: 0 }
+  )
+}
+
 /** Clear formerly visible receipts before reopening a cached Conversation after opting out. */
 export async function refreshConversationReceipts(client: QueryClient, sharing: boolean) {
   await client.cancelQueries({ queryKey: conversationDetailQueryKey })

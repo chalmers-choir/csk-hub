@@ -25,9 +25,11 @@ describe.skipIf(!database)("Group creation idempotency", () => {
     const results = await Promise.all(Array.from({ length: 8 }, () => f.create()))
     expect(new Set(results.map((result) => result.conversationId)).size).toBe(1)
     const original = results[0] as { conversationId: string }
-    expect(await f.create({ name: "  Planning  ", memberIds: [f.second, f.first, f.first, f.creator] })).toEqual(
-      original
-    )
+    expect(results.filter((result) => result.createdEmpty)).toHaveLength(1)
+    expect(await f.create({ name: "  Planning  ", memberIds: [f.second, f.first, f.first, f.creator] })).toEqual({
+      conversationId: original.conversationId,
+      createdEmpty: false
+    })
     expect(
       await t.db.select().from(groupConversation).where(eq(groupConversation.createdByUserId, f.creator))
     ).toHaveLength(1)
@@ -49,7 +51,7 @@ describe.skipIf(!database)("Group creation idempotency", () => {
     for (const changes of [{ name: "Other" }, { memberIds: [f.first, f.outsider] }]) {
       await expect(f.create(changes)).rejects.toMatchObject({ kind: "idempotency-key-reused" })
     }
-    expect(await f.create()).toEqual(original)
+    expect(await f.create()).toEqual({ conversationId: original.conversationId, createdEmpty: false })
     expect(
       await t.db.select().from(groupConversation).where(eq(groupConversation.createdByUserId, f.creator))
     ).toHaveLength(1)
@@ -81,7 +83,7 @@ describe.skipIf(!database)("Group creation idempotency", () => {
     await addGroupConversationMembers(f.as(f.creator), { ...original, memberIds: [f.outsider] })
     await leaveGroupConversation(f.as(f.creator), original.conversationId)
     await t.db.update(user).set({ banned: true }).where(eq(user.id, f.first))
-    expect(await f.create()).toEqual(original)
+    expect(await f.create()).toEqual({ conversationId: original.conversationId, createdEmpty: false })
     const [group] = await t.db
       .select()
       .from(groupConversation)
@@ -127,7 +129,7 @@ describe.skipIf(!database)("Group creation idempotency", () => {
     ).toHaveLength(0)
 
     const created = await f.create()
-    expect(await f.create()).toEqual(created)
+    expect(await f.create()).toEqual({ conversationId: created.conversationId, createdEmpty: false })
   })
 
   test("the database rejects duplicate creator/key pairs even without the advisory lock", async () => {

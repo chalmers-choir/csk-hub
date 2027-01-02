@@ -7,7 +7,8 @@ import {
   likelyConversations,
   refreshConversationMessages,
   refreshConversationReadPositions,
-  refreshMessageReactions
+  refreshMessageReactions,
+  seedEmptyConversation
 } from "./queries"
 
 const conversationId = "9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10"
@@ -77,6 +78,25 @@ afterEach(() => client.setConfig(original))
 
 const sequences = (conversation?: { messages: { sequence: number }[] }) =>
   conversation?.messages.map((message) => message.sequence)
+
+test("a confirmed empty conversation opens from cache and reconciles with the server", async () => {
+  const queryClient = new QueryClient()
+  seedEmptyConversation(queryClient, conversationId, { id: "me", name: "Me" }, [{ id: "other", name: "Ada" }], "")
+  const observer = new InfiniteQueryObserver(queryClient, conversationQuery(conversationId))
+  expect(observer.getCurrentResult().data).toMatchObject({
+    kind: "direct",
+    conversationId,
+    otherMemberName: "Ada",
+    newestSequence: 0,
+    messages: []
+  })
+  expect(observer.getCurrentResult().isStale).toBe(true)
+  await observer.refetch()
+  expect(sequences(observer.getCurrentResult().data)).toEqual([4, 5])
+  // Never overwrite history if a read won the race.
+  seedEmptyConversation(queryClient, conversationId, { id: "me", name: "Me" }, [{ id: "other", name: "Ada" }], "")
+  expect(sequences(observer.getCurrentResult().data)).toEqual([4, 5])
+})
 
 test("a Conversation opens on its newest Messages and loads older ones above them", async () => {
   const queryClient = new QueryClient()

@@ -9,7 +9,7 @@ import {
   sendMessageMutation,
   startConversationMutation
 } from "./mutations"
-import { conversationsQueryKey, recipientSearchQuery } from "./queries"
+import { conversationsQueryKey, conversationUnreadQuery, inboxQuery, recipientSearchQuery } from "./queries"
 
 type Request = { method: string; path: string; body: unknown }
 
@@ -135,6 +135,30 @@ test("starting forwards every selection, the name and the first Message for the 
       body: { memberIds: ["member-1", "member-2"], text: "Hello", name: "Planning", idempotencyKey: "intent-1" }
     }
   ])
+})
+
+test("opening an empty direct Conversation does not invalidate the inbox or unread count", async () => {
+  queryClient.setQueryData(inboxQuery.queryKey, [])
+  queryClient.setQueryData(conversationUnreadQuery.queryKey, { count: 0 })
+  answer = () => Response.json({ conversationId: "conversation-1", created: false, createdEmpty: true })
+
+  await run(startConversationMutation, { memberIds: ["member-1"], idempotencyKey: "intent-1" })
+
+  expect(queryClient.getQueryState(inboxQuery.queryKey)?.isInvalidated).toBe(false)
+  expect(queryClient.getQueryState(conversationUnreadQuery.queryKey)?.isInvalidated).toBe(false)
+})
+
+test("creating an empty Group Conversation refreshes the inbox", async () => {
+  queryClient.setQueryData(inboxQuery.queryKey, [])
+  answer = () => Response.json({ conversationId: "group-1", created: true, createdEmpty: true })
+
+  await run(startConversationMutation, {
+    memberIds: ["member-1", "member-2"],
+    name: "Planning",
+    idempotencyKey: "intent-1"
+  })
+
+  expect(queryClient.getQueryState(inboxQuery.queryKey)?.isInvalidated).toBe(true)
 })
 
 test("no selected members cannot create a Conversation", async () => {
