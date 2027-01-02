@@ -27,7 +27,7 @@ async function publishedEvent(title: string, groupId: string) {
 
 test("a Post mentions a member chosen by keyboard and shows a linked Event as a card", async ({ page, users }) => {
   const alto = await users.create("Mentioning Alto")
-  const tenor = await users.create("Mentioned Tenor")
+  const tenor = await users.create(`Mentioned Tenor ${crypto.randomUUID().slice(0, 8)}`)
   const title = `Autumn plans ${crypto.randomUUID()}`
   const eventTitle = `Autumn gathering ${crypto.randomUUID()}`
   const eventId = await publishedEvent(eventTitle, await groupOf(alto.id))
