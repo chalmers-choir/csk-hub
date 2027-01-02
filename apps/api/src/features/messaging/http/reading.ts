@@ -1,7 +1,7 @@
 import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
-import { getConversationPage } from "../read-models/conversation/query"
+import { getConversationPage, MESSAGE_PAGE_SIZE } from "../read-models/conversation/query"
 import { readReceipts } from "../read-models/conversation/receipts"
 import { searchMembers } from "../read-models/inbox/member-search"
 import { listConversations } from "../read-models/inbox/query"
@@ -136,11 +136,14 @@ const getConversationRoute = createRoute({
   middleware: requireMember,
   path: "/conversations/{conversationId}",
   operationId: "getConversation",
-  summary: "A window of up to 50 Messages, oldest first, ending before `before` when given.",
+  summary: "A window of up to `limit` Messages, 50 by default, oldest first, ending before `before` when given.",
   tags: ["messaging"],
   request: {
     params: conversationParams,
-    query: z.object({ before: z.coerce.number().int().min(1).optional().openapi({ type: "integer" }) })
+    query: z.object({
+      before: z.coerce.number().int().min(1).optional().openapi({ type: "integer" }),
+      limit: z.coerce.number().int().min(1).max(MESSAGE_PAGE_SIZE).optional().openapi({ type: "integer" })
+    })
   },
   responses: {
     200: jsonResponse("The Conversation page.", ConversationPageSchema),
@@ -184,7 +187,8 @@ export const conversationReadingRouter = createRouter({ invalidParams: conversat
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const page = await getConversationPage(context, {
       conversationId: c.req.valid("param").conversationId,
-      beforeSequence: c.req.valid("query").before
+      beforeSequence: c.req.valid("query").before,
+      limit: c.req.valid("query").limit
     })
     return c.json(
       {

@@ -271,7 +271,7 @@ export const getConversationUnread = <ThrowOnError extends boolean = false>(opti
 export const searchMessageRecipients = <ThrowOnError extends boolean = false>(options?: Options<SearchMessageRecipientsData, ThrowOnError>): RequestResult<SearchMessageRecipientsResponses, SearchMessageRecipientsErrors, ThrowOnError> => (options?.client ?? client).get<SearchMessageRecipientsResponses, SearchMessageRecipientsErrors, ThrowOnError>({ url: '/api/v1/conversations/recipients', ...options });
 
 /**
- * A window of up to 50 Messages, oldest first, ending before `before` when given.
+ * A window of up to `limit` Messages, 50 by default, oldest first, ending before `before` when given.
  */
 export const getConversation = <ThrowOnError extends boolean = false>(options: Options<GetConversationData, ThrowOnError>): RequestResult<GetConversationResponses, GetConversationErrors, ThrowOnError> => (options.client ?? client).get<GetConversationResponses, GetConversationErrors, ThrowOnError>({ url: '/api/v1/conversations/{conversationId}', ...options });
 

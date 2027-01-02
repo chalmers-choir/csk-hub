@@ -18,12 +18,13 @@ import { messageDetails } from "./details"
 import { createReadToken } from "./read-token"
 import { readReceipts } from "./receipts"
 
-const MESSAGE_PAGE_SIZE = 50
+export const MESSAGE_PAGE_SIZE = 50
+
+type ConversationWindow = { conversationId: string; beforeSequence?: number; limit?: number }
 
 async function getDirectConversationPage(
   { database, authorize }: MessagingContext,
-  conversationId: string,
-  beforeSequence?: number
+  { conversationId, beforeSequence, limit = MESSAGE_PAGE_SIZE }: ConversationWindow
 ) {
   const { userId } = await authorize({ action: "app.access" })
   const [pair] = await database
@@ -66,11 +67,11 @@ async function getDirectConversationPage(
       and(eq(message.conversationId, conversationId), beforeSequence ? lt(message.sequence, beforeSequence) : undefined)
     )
     .orderBy(desc(message.sequence))
-    .limit(MESSAGE_PAGE_SIZE + 1)
+    .limit(limit + 1)
 
-  const hasOlder = rows.length > MESSAGE_PAGE_SIZE
+  const hasOlder = rows.length > limit
   const messages = rows
-    .slice(0, MESSAGE_PAGE_SIZE)
+    .slice(0, limit)
     .reverse()
     .map((row) => ({
       ...row,
@@ -109,8 +110,7 @@ async function getDirectConversationPage(
 /** On one committed state, so the point where the viewer left can't move while their Messages load. */
 async function getGroupConversationPage(
   { database, authorize }: MessagingContext,
-  conversationId: string,
-  beforeSequence?: number
+  { conversationId, beforeSequence, limit = MESSAGE_PAGE_SIZE }: ConversationWindow
 ) {
   return database.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
@@ -147,10 +147,10 @@ async function getGroupConversationPage(
         )
       )
       .orderBy(desc(message.sequence))
-      .limit(MESSAGE_PAGE_SIZE + 1)
-    const hasOlder = rows.length > MESSAGE_PAGE_SIZE
+      .limit(limit + 1)
+    const hasOlder = rows.length > limit
     const messages = rows
-      .slice(0, MESSAGE_PAGE_SIZE)
+      .slice(0, limit)
       .reverse()
       .map((row) => ({
         ...row,
@@ -185,18 +185,15 @@ async function getGroupConversationPage(
   })
 }
 
-export async function getConversationPage(
-  context: MessagingContext,
-  { conversationId, beforeSequence }: { conversationId: string; beforeSequence?: number }
-) {
+export async function getConversationPage(context: MessagingContext, window: ConversationWindow) {
   const { database } = context
   const [target] = await database
     .select({ kind: conversation.kind })
     .from(conversation)
-    .where(eq(conversation.id, conversationId))
+    .where(eq(conversation.id, window.conversationId))
     .limit(1)
   if (!target) throw new MessagingAccessError("conversation-not-found")
   return target.kind === "group"
-    ? getGroupConversationPage(context, conversationId, beforeSequence)
-    : getDirectConversationPage(context, conversationId, beforeSequence)
+    ? getGroupConversationPage(context, window)
+    : getDirectConversationPage(context, window)
 }

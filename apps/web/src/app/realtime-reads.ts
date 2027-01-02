@@ -1,11 +1,11 @@
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
 import { eventListReads, eventsQueryKey, singleEventReads } from "@/features/events/queries"
 import {
-  conversationQuery,
   conversationsQueryKey,
   refreshConversationMessages,
   refreshConversationReadPositions,
-  refreshConversationSummaries
+  refreshConversationSummaries,
+  refreshMessageReactions
 } from "@/features/messaging/queries"
 import {
   latestUnreadPostsQueryKey,
@@ -33,8 +33,11 @@ export const affectedReads: AffectedReads = ({ kind, conversationId, sequence, e
     void refreshConversationReadPositions(client, conversationId)
     return []
   }
-  if (kind === "conversation.changed" && conversationId && sequence !== undefined)
-    return [conversationQuery(conversationId).queryKey]
+  // Only a reaction names a Message. The inbox doesn't show reactions.
+  if (kind === "conversation.changed" && conversationId && sequence !== undefined) {
+    void refreshMessageReactions(client, conversationId, sequence)
+    return []
+  }
   if (kind === "message.created" || kind === "conversation.changed" || kind === "unread.changed")
     return [conversationsQueryKey]
   if (kind === "posts.unread.changed") return [postUnreadQueryKey, newsFeedQueryKey, latestUnreadPostsQueryKey]

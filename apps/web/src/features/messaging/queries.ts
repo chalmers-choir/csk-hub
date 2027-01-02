@@ -128,31 +128,36 @@ export async function refreshConversationReceipts(client: QueryClient, sharing: 
   void client.invalidateQueries({ queryKey: conversationDetailQueryKey })
 }
 
-type ReceiptRefresh = { again: boolean; promise: Promise<void> }
-const receiptRefreshes = new WeakMap<QueryClient, Map<string, ReceiptRefresh>>()
+type SharedRefresh = { again: boolean; promise: Promise<void> }
+const sharedRefreshes = new WeakMap<QueryClient, Map<string, SharedRefresh>>()
 
 /**
- * Updates who has read how far, without reading the loaded Messages again. Calls made while a refresh
- * runs share it, and make it read once more when it is done.
+ * Runs `readLatest` until it settles, by returning true. Calls with the same key made meanwhile share the
+ * run, and make it read once more when it is done, so that an older answer never replaces a newer one.
  */
-export function refreshConversationReadPositions(client: QueryClient, conversationId: string): Promise<void> {
-  const running = receiptRefreshes.get(client) ?? new Map<string, ReceiptRefresh>()
-  receiptRefreshes.set(client, running)
-  const existing = running.get(conversationId)
+function shareRefresh(client: QueryClient, key: string, readLatest: () => Promise<boolean>): Promise<void> {
+  const running = sharedRefreshes.get(client) ?? new Map<string, SharedRefresh>()
+  sharedRefreshes.set(client, running)
+  const existing = running.get(key)
   if (existing) {
     existing.again = true
     return existing.promise
   }
-  const refresh: ReceiptRefresh = { again: false, promise: Promise.resolve() }
-  running.set(conversationId, refresh)
+  const refresh: SharedRefresh = { again: false, promise: Promise.resolve() }
+  running.set(key, refresh)
   refresh.promise = (async () => {
     let settled: boolean
     do {
       refresh.again = false
-      settled = await readLatestReceipts(client, conversationId)
+      settled = await readLatest()
     } while (!settled || refresh.again)
-  })().finally(() => running.delete(conversationId))
+  })().finally(() => running.delete(key))
   return refresh.promise
+}
+
+/** Updates who has read how far, without reading the loaded Messages again. */
+export function refreshConversationReadPositions(client: QueryClient, conversationId: string): Promise<void> {
+  return shareRefresh(client, `receipts-${conversationId}`, () => readLatestReceipts(client, conversationId))
 }
 
 /** False when the Conversation changed during the read, so the receipts may be older than its Messages. */
@@ -186,6 +191,55 @@ async function readLatestReceipts(client: QueryClient, conversationId: string): 
     ...before,
     pages: [{ ...newest, receipts }, ...older]
   })
+  return true
+}
+
+/** Updates one Message's reactions, without reading the other loaded Messages again. */
+export function refreshMessageReactions(client: QueryClient, conversationId: string, sequence: number): Promise<void> {
+  return shareRefresh(client, `reactions-${conversationId}-${sequence}`, () =>
+    readLatestReactions(client, conversationId, sequence)
+  )
+}
+
+/** False when the Conversation was being fetched, which may bring older reactions. */
+async function readLatestReactions(client: QueryClient, conversationId: string, sequence: number): Promise<boolean> {
+  const { queryKey } = conversationQuery(conversationId)
+  const query = client.getQueryCache().find({ queryKey, exact: true })
+  if (!query) return true
+  const readAll = async () => {
+    await client.invalidateQueries({ queryKey, exact: true })
+    return true
+  }
+  if (!query.isActive()) return readAll()
+
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+  if (query.state.fetchStatus !== "idle") await query.promise?.catch(() => undefined)
+  const loaded = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  if (!loaded?.pages.some(({ messages }) => messages.some((item) => item.sequence === sequence))) return true
+  const result = await read(
+    getConversation({ path: { conversationId }, query: { before: sequence + 1, limit: 1 } })
+  ).catch(() => undefined)
+
+  const replaced = client.getQueryCache().find({ queryKey, exact: true }) !== query
+  const signedOut = sessionScope(client.getQueryData(sessionQuery.queryKey)) !== scope
+  if (replaced || signedOut) return true
+  if (query.state.fetchStatus !== "idle") return false
+  const fresh = result?.messages.find((item) => item.sequence === sequence)
+  if (!fresh) return readAll()
+
+  client.setQueryData<InfiniteData<ConversationPage>>(
+    queryKey,
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          messages: page.messages.map((item) =>
+            item.sequence === sequence ? { ...item, reactions: fresh.reactions } : item
+          )
+        }))
+      }
+  )
   return true
 }
 

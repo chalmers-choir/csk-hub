@@ -19,10 +19,10 @@ import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
 import type { Reaction } from "@csk-hub/shared/shared/reactions"
 import {
-  conversationQuery,
   conversationsQueryKey,
   refreshConversationMessages,
-  refreshConversationSummaries
+  refreshConversationSummaries,
+  refreshMessageReactions
 } from "./queries"
 import type { MessageCommandError } from "./composer/message-command-error"
 
@@ -109,8 +109,8 @@ export const leaveGroupMutation = mutationOptions<
   onSuccess: refreshConversations
 })
 
-/** Stays pending until the Conversation is read again, so the chosen reaction shows without a gap. */
-export function reactMutation(conversationId: string, messageId: string) {
+/** Stays pending until the Message's reactions are read again, so the chosen reaction shows without a gap. */
+export function reactMutation(conversationId: string, { id: messageId, sequence }: { id: string; sequence: number }) {
   return mutationOptions({
     // One at a time, so that a quick change of mind is saved last.
     scope: { id: `react-${messageId}` },
@@ -120,7 +120,6 @@ export function reactMutation(conversationId: string, messageId: string) {
         emoji === null ? await removeMessageReaction({ path }) : await setMessageReaction({ path, body: { emoji } })
       if (!result.response?.ok) throw new CommandError("unexpected")
     },
-    onSuccess: (_data, _emoji, _context, { client }) =>
-      client.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey })
+    onSuccess: (_data, _emoji, _context, { client }) => refreshMessageReactions(client, conversationId, sequence)
   })
 }

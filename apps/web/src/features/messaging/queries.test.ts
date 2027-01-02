@@ -6,7 +6,8 @@ import {
   conversationsQueryKey,
   likelyConversations,
   refreshConversationMessages,
-  refreshConversationReadPositions
+  refreshConversationReadPositions,
+  refreshMessageReactions
 } from "./queries"
 
 const conversationId = "9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10"
@@ -15,13 +16,15 @@ let history: number[]
 const pageSize = 2
 const requested: (number | null)[] = []
 let receiptReads = 0
+/** The reactions on the server, by Message. */
+let reactions: Record<number, { emoji: string; count: number; mine: boolean }[]>
 const receipt = { id: "reader", name: "Reader", image: null, lastReadSequence: 3, joinedAt: null }
 const original = client.getConfig()
 
-function page(before: number | null) {
+function page(before: number | null, limit = pageSize) {
   const window = history.filter((sequence) => before === null || sequence < before)
-  const messages = window.slice(-pageSize)
-  const hasOlder = window.length > pageSize
+  const messages = window.slice(-limit)
+  const hasOlder = window.length > limit
   const newestSequence = messages.at(-1) ?? 0
   return {
     kind: "direct",
@@ -36,7 +39,8 @@ function page(before: number | null) {
       text: `Message ${sequence}`,
       sentAt: new Date(2026, 0, 1, 12, sequence).toISOString(),
       authorName: null,
-      isOwnMessage: false
+      isOwnMessage: false,
+      reactions: reactions[sequence] ?? []
     })),
     hasOlder,
     nextBeforeSequence: hasOlder ? messages[0] : null,
@@ -49,6 +53,7 @@ beforeEach(() => {
   history = [1, 2, 3, 4, 5]
   requested.length = 0
   receiptReads = 0
+  reactions = {}
   // The network is the boundary: the query runs against the real generated client.
   client.setConfig({
     baseUrl: "http://hub.test",
@@ -61,7 +66,8 @@ beforeEach(() => {
         }
         const before = url.searchParams.get("before")
         requested.push(before === null ? null : Number(before))
-        return Response.json(page(before === null ? null : Number(before)))
+        const limit = url.searchParams.get("limit")
+        return Response.json(page(before === null ? null : Number(before), limit === null ? undefined : Number(limit)))
       },
       { preconnect: fetch.preconnect }
     )
@@ -183,6 +189,54 @@ test("receipt activity fetches a compact projection, not loaded message pages", 
   }
   await refreshConversationReadPositions(queryClient, conversationId)
   expect(receiptReads).toBe(1)
+})
+
+test("a reaction reads only its own Message, and reactions that come together share the read", async () => {
+  const queryClient = new QueryClient()
+  const observer = new InfiniteQueryObserver(queryClient, conversationQuery(conversationId))
+  const unsubscribe = observer.subscribe(() => {})
+  try {
+    await observer.refetch()
+    await observer.fetchNextPage()
+    const before = observer.getCurrentResult().data
+    requested.length = 0
+
+    reactions[2] = [{ emoji: "🌭", count: 1, mine: false }]
+    const first = refreshMessageReactions(queryClient, conversationId, 2)
+    reactions[2] = [{ emoji: "🌭", count: 2, mine: true }]
+    await Promise.all([first, refreshMessageReactions(queryClient, conversationId, 2)])
+
+    const { data } = observer.getCurrentResult()
+    expect(requested).toEqual([3, 3])
+    expect(data?.messages[0]?.reactions).toEqual([{ emoji: "🌭", count: 2, mine: true }])
+    expect(data?.messages.slice(1)).toEqual(before?.messages.slice(1) ?? [])
+    expect(data?.messages[1]).toBe(before?.messages[1])
+
+    // Message 1 isn't loaded, so there is nothing to update.
+    await refreshMessageReactions(queryClient, conversationId, 1)
+    expect(requested).toHaveLength(2)
+  } finally {
+    unsubscribe()
+  }
+})
+
+test("a reaction that arrives while older Messages load is not lost", async () => {
+  const queryClient = new QueryClient()
+  const observer = new InfiniteQueryObserver(queryClient, conversationQuery(conversationId))
+  const unsubscribe = observer.subscribe(() => {})
+  try {
+    await observer.refetch()
+    const loading = observer.fetchNextPage()
+    reactions[5] = [{ emoji: "📗", count: 1, mine: false }]
+    await Promise.all([loading, refreshMessageReactions(queryClient, conversationId, 5)])
+
+    const { data } = observer.getCurrentResult()
+    expect(sequences(data)).toEqual([2, 3, 4, 5])
+    expect(data?.messages.at(-1)?.reactions).toEqual([{ emoji: "📗", count: 1, mine: false }])
+    expect(requested).toEqual([null, 4, 6])
+  } finally {
+    unsubscribe()
+  }
 })
 
 test("preloads the unread Conversations first, then the latest, up to a limit", () => {
