@@ -1,4 +1,5 @@
 import type { AnyRouter, ParsedLocation, RouterHistory } from "@tanstack/react-router"
+import { breadcrumbOrigin } from "@/core/navigation/reference-origin"
 
 /**
  * Opening a page below the one on screen, as a Post from News or from Home, moves forward, and returning moves back.
@@ -49,9 +50,12 @@ export function movePages(router: AnyRouter) {
   function types({ fromLocation, toLocation }: { fromLocation?: ParsedLocation; toLocation: ParsedLocation }) {
     if (!appNavigationKey || appNavigationKey !== toLocation.state.__TSR_key) return false
     appNavigationKey = undefined
-    // A loading state is already in the new page's place, so the page fills it in without moving.
-    const loadingShown = router.state.matches.some(({ status }) => status === "pending")
-    if (loadingShown || document.hidden || !fromLocation) return false
+    if (document.hidden || !fromLocation) return false
+    // An internal reference can cross sections or open a sibling detail; animate only the fresh link's own entry.
+    const origin = breadcrumbOrigin(toLocation)
+    if (origin?.canGoBack && origin.href === fromLocation.href) return ["reference"]
+    // A loading state is already in the new page's place, so ordinary navigation fills it in without moving.
+    if (router.state.matches.some(({ status }) => status === "pending")) return false
     const direction = pageDirection(fromLocation.pathname, toLocation.pathname)
     return direction ? [direction] : false
   }

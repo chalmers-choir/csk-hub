@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import { createMemoryHistory, createRootRoute, createRouter, type ParsedLocation } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
+import { referenceOrigin } from "@/core/navigation/reference-origin"
 import { movePages, pageDirection, revealPage } from "./page-movement"
 
 registerDom()
@@ -82,6 +83,49 @@ test("browsers without typed transitions still suppress reveals on history trave
     expect(revealPage(router, history.location.state.__TSR_key)).toBe(false)
     history.push("/news/post-1")
     expect(revealPage(router, history.location.state.__TSR_key)).toBe(true)
+  } finally {
+    stop()
+  }
+})
+
+test("a fresh internal reference animates across sections and sibling details, but history traversal does not", () => {
+  const history = createMemoryHistory({ initialEntries: ["/messages/conversation-1"] })
+  const router = createRouter({ routeTree: createRootRoute(), history })
+  const css = window.CSS
+  Object.defineProperty(window, "CSS", { configurable: true, value: { ...css, supports: () => true } })
+  const stop = movePages(router)
+  Object.defineProperty(window, "CSS", { configurable: true, value: css })
+  try {
+    const options = router.options.defaultViewTransition
+    if (!options || typeof options !== "object" || typeof options.types !== "function")
+      throw new Error("No page movement")
+    const types = options.types
+    function transition(fromLocation: ParsedLocation) {
+      router.updateLatestLocation()
+      return types({
+        fromLocation,
+        toLocation: router.latestLocation,
+        pathChanged: true,
+        hrefChanged: true,
+        hashChanged: false
+      })
+    }
+    const chat = router.latestLocation
+    history.push("/news/post-1", referenceOrigin(chat))
+    expect(transition(chat)).toEqual(["reference"])
+    const post = router.latestLocation
+    history.push("/news/post-2", referenceOrigin(post))
+    expect(transition(post)).toEqual(["reference"])
+    const sibling = router.latestLocation
+    history.back()
+    expect(transition(sibling)).toBe(false)
+    history.forward()
+    expect(transition(post)).toBe(false)
+    history.push("/events")
+    expect(transition(sibling)).toBe(false)
+    const events = router.latestLocation
+    history.push("/members/member-1", referenceOrigin(events))
+    expect(transition(events)).toEqual(["reference"])
   } finally {
     stop()
   }

@@ -94,10 +94,23 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   const card = page.getByRole("link", { name: new RegExp(eventTitle) })
   await expect(card).toContainText("Meeting")
   const postUrl = page.url()
+  await page.evaluate(() => {
+    const moves: string[] = []
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (options) => {
+      if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
+      else moves.push("untyped")
+      return start(options)
+    }
+    Object.assign(window, { referenceMoves: moves })
+  })
+  const moves = () => page.evaluate(() => (window as Window & { referenceMoves?: string[] }).referenceMoves)
   await card.click()
   await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
+  await expect.poll(moves).toEqual(["reference"])
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
   await expect(page).toHaveURL(postUrl)
+  expect(await moves()).toEqual(["reference"])
 
   const releaseBodyLabels = await holdBack(page, "/api/v1/references/resolve")
   try {

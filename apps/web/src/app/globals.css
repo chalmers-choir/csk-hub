@@ -133,7 +133,7 @@ html:has([data-app-shell]) {
  * so the old one leaves from where it was. On phones the inbox and a conversation are separate screens; from `md` up
  * they are one page, which stays. The breadcrumb stays too, where both pages have one.
  */
-:root:active-view-transition-type(forward, back) {
+:root:active-view-transition-type(forward, back, reference) {
   [data-app-shell] main {
     view-transition-name: var(--screen-name);
     view-transition-class: moving-page;
@@ -157,17 +157,17 @@ html:has([data-app-shell]) {
 }
 
 @media (width >= 48rem) {
-  :root:active-view-transition-type(forward, back) [data-app-shell] main {
+  :root:active-view-transition-type(forward, back, reference) [data-app-shell] main {
     view-transition-name: var(--page-name);
   }
 }
 
 /* A full-screen conversation is fixed, which leaves its `main` empty. */
 @media (width < 48rem) {
-  :root:active-view-transition-type(forward, back) [data-app-shell] main:has([data-full-screen]) {
+  :root:active-view-transition-type(forward, back, reference) [data-app-shell] main:has([data-full-screen]) {
     view-transition-name: none;
   }
-  :root:active-view-transition-type(forward, back) [data-full-screen] {
+  :root:active-view-transition-type(forward, back, reference) [data-full-screen] {
     view-transition-name: var(--screen-name);
     view-transition-class: moving-page;
   }
