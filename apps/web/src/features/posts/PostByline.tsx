@@ -14,7 +14,8 @@ export function PostByline({
   lastEditorName,
   lastEditorRecorded,
   publishedAt,
-  editedAt
+  editedAt,
+  compact = false
 }: {
   authorName: string | null
   authorImage: string | null
@@ -24,10 +25,19 @@ export function PostByline({
   lastEditorRecorded: boolean
   publishedAt: Date
   editedAt: Date | null
+  compact?: boolean
 }) {
   const t = useTranslations("Posts")
   const groupLabel = useActingGroupLabel()
+  const status = useTranslations("AssociationStatus")
   const author = authorName ?? t("erasedMember")
+  const formerBadge = compact ? (
+    <span role="img" aria-label={status("badge.former")} title={status("badge.former")}>
+      {"🦖"}
+    </span>
+  ) : (
+    <AssociationStatusBadge status="former" />
+  )
   return (
     <span className="inline-flex min-w-0 items-center gap-2 align-middle">
       {publisher ? (
@@ -39,7 +49,7 @@ export function PostByline({
       )}
       <span className="min-w-0 break-words">
         {publisher ? groupLabel(publisher) : author}{" "}
-        {!publisher && authorIsFormer ? <AssociationStatusBadge status="former" /> : null} {t("bylineSeparator")}{" "}
+        {!publisher && authorIsFormer ? formerBadge : null} {t("bylineSeparator")}{" "}
         <PostTime date={publishedAt} />
         {editedAt ? (
           <>
