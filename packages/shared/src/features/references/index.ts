@@ -53,9 +53,9 @@ export function mentionToken(id: string) {
   return `@[${id}]`
 }
 
-// Real User IDs are long. Something short in brackets, such as @[todo], is what somebody typed.
+// User IDs, including deterministic seeds, are long. Something short in brackets, such as @[todo], is ordinary text.
 const messageReference =
-  /https?:\/\/[^\s<>"]+|@\[([A-Za-z0-9_-]{20,128})\]|(?<![^\s(])\/(?:[a-z]{2}\/)?(?:members\/[A-Za-z0-9_-]{1,128}|(?:news|events)\/[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})(?=$|[\s.,!?;:)\]])/giu
+  /https?:\/\/[^\s<>"]+|@\[([A-Za-z0-9_-]{16,128})\]|(?<![^\s(])\/(?:[a-z]{2}\/)?(?:members\/[A-Za-z0-9_-]{1,128}|(?:news|events)\/[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})(?=$|[\s.,!?;:)\]])/giu
 
 /** A Message split into its text, links and mentions. Joining their `text` gives the Message back. */
 export function messageParts(text: string) {

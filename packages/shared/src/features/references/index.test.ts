@@ -82,3 +82,14 @@ test("ordinary profile links are internal navigation, not mentions", () => {
     `${origin}/sv${profile}`
   ])
 })
+
+test("deterministic demo User IDs are recognized as Message mentions too", () => {
+  const member = "csk-seed-singer-020"
+  const text = `Hej ${mentionToken(member)}! @[todo]`
+  expect(messageParts(text).flatMap((part) => part.member ?? [])).toEqual([member])
+  expect(
+    messageParts(text)
+      .map((part) => part.text)
+      .join("")
+  ).toBe(text)
+})
