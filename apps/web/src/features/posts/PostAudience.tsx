@@ -42,18 +42,29 @@ export function PostAudience({
   const t = useTranslations("Posts")
   const capabilityLabel = useVoiceCapabilityLabel()
   const labels = audienceAll
-    ? [t("allCsk")]
-    : targets.map(({ groupName, voiceCapability }) => (voiceCapability ? capabilityLabel(voiceCapability) : groupName))
+    ? [{ label: t("allCsk"), description: undefined }]
+    : targets.map(({ groupName, voiceCapability }) => ({
+        label: voiceCapability ?? groupName,
+        description: voiceCapability ? capabilityLabel(voiceCapability) : undefined
+      }))
   if (labels.length === 0) return null
   return (
     <div role="group" aria-label={t("audienceLabel")} className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      {labels.map((label, index) => (
+      {labels.map(({ label, description }, index) => (
         <Badge
           key={index}
           variant="outline"
+          title={description}
           className="h-auto max-w-full bg-muted/40 py-0.5 font-normal whitespace-normal break-words"
         >
-          {label}
+          {description ? (
+            <>
+              <span aria-hidden="true">{label}</span>
+              <span className="sr-only">{description}</span>
+            </>
+          ) : (
+            label
+          )}
         </Badge>
       ))}
       {audienceMembership ? <AudienceMembership value={audienceMembership} compact /> : null}

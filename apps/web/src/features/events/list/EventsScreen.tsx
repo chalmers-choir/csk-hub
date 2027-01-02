@@ -107,9 +107,20 @@ function EventRow({ row }: { row: ManagedEvent }) {
   const audience = row.audienceAll
     ? t("everyoneInCsk")
     : row.targets
-        .map((target) => (target.voiceCapability ? capabilityLabel(target.voiceCapability) : targetGroupLabel(target)))
+        .map((target) => target.voiceCapability ?? targetGroupLabel(target))
         .sort(byPresentValue)
         .join(", ")
+  const audienceDescription =
+    !row.audienceAll && row.targets.some((target) => target.voiceCapability)
+      ? t("audience", {
+          audience: row.targets
+            .map((target) =>
+              target.voiceCapability ? capabilityLabel(target.voiceCapability) : targetGroupLabel(target)
+            )
+            .sort(byPresentValue)
+            .join(", ")
+        })
+      : undefined
   const cancelled = row.status === "Cancelled"
   const target = row.targets.length === 1 ? row.targets[0] : null
   const color = row.type === "Rehearsal" && target?.group?.type === "choir" ? choirColor(target.group.name) : undefined
@@ -139,7 +150,14 @@ function EventRow({ row }: { row: ManagedEvent }) {
           {until ? <span>{until}</span> : null}
         </div>
         <div className="flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          <span>{t("audience", { audience })}</span>
+          {audienceDescription ? (
+            <span title={audienceDescription}>
+              <span aria-hidden="true">{t("audience", { audience })}</span>
+              <span className="sr-only">{audienceDescription}</span>
+            </span>
+          ) : (
+            <span>{t("audience", { audience })}</span>
+          )}
           {organiser ? <span>{t("organisedBy", { group: organiser })}</span> : null}
         </div>
       </div>
