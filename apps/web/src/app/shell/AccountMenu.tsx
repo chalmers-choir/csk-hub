@@ -80,7 +80,7 @@ export function AccountMenu({ user }: { user: AccountUser }) {
             <span
               data-self-online=""
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-1/2 h-1.5 w-3.5 -translate-x-1/2 rounded-full bg-success ring-2 ring-background"
+              className="pointer-events-none absolute right-0.5 bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-background"
             />
           ) : null}
         </>
