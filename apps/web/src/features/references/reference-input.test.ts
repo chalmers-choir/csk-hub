@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { matchesReference, referenceHref, referenceInput } from "./reference-input"
+import { flattenCandidates, matchesReference, referenceHref, referenceInput } from "./reference-input"
 
 test("reference input finds the current trigger at the caret, including multi-word names and searches", () => {
   expect(referenceInput("Hi @Ada Lovelace")).toEqual({ kind: "members", query: "Ada Lovelace", length: 13 })
@@ -20,4 +20,20 @@ test("reference search matches name fragments and displayed or ISO dates", () =>
   expect(matchesReference("ADA lovelace", "Ada Lovelace")).toBe(true)
   expect(matchesReference("autumn 2027-09-01", "Autumn concert", "1 Sept 2027", "2027-09-01")).toBe(true)
   expect(matchesReference("winter", "Autumn concert")).toBe(false)
+})
+
+test("incremental candidates preserve calendar order and chronological Post order without duplicates", () => {
+  const upcoming = { id: "upcoming", name: "Upcoming", date: "2027-09-01" }
+  const past = { id: "past", name: "Past", date: "2027-01-01" }
+  const latest = { id: "latest", name: "Latest", date: "2027-10-01" }
+  expect(flattenCandidates("events", [{ items: [upcoming, latest] }, { items: [past] }])).toEqual([
+    upcoming,
+    latest,
+    past
+  ])
+  expect(flattenCandidates("posts", [{ items: [latest, upcoming] }, { items: [past, latest, upcoming] }])).toEqual([
+    latest,
+    upcoming,
+    past
+  ])
 })

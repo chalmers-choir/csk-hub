@@ -1,42 +1,70 @@
-import { listNewsFeed, listUpcomingEvents } from "@csk-hub/api-client"
-import { queryOptions } from "@tanstack/react-query"
+import { listLatestPosts, listNewsFeed, listUpcomingEvents } from "@csk-hub/api-client"
+import { infiniteQueryOptions } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 
-export type PageCandidate = { id: string; name: string; date: string }
+import type { PageCandidate } from "./reference-input"
+
+type Cursor = { when: "upcoming" | "recent"; value?: string } | { when: "posts"; value?: string }
+type CandidatePage = { items: PageCandidate[]; next: Cursor | null }
+
+const PAGE_SIZE = 20
 
 export function pageCandidatesQuery(
   kind: "events" | "posts",
   session: string | null | undefined,
   scope: "personal" | "all"
 ) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: [kind, "reference-candidates", session, scope],
     enabled: !!session,
     staleTime: 15_000,
-    queryFn: async ({ signal }): Promise<PageCandidate[]> => {
+    initialPageParam: null as Cursor | null,
+    getNextPageParam: (page) => page.next ?? undefined,
+    queryFn: async ({ signal, pageParam }): Promise<CandidatePage> => {
       if (kind === "events") {
-        async function period(when: "upcoming" | "recent") {
-          const items: PageCandidate[] = []
-          let cursor: string | undefined
-          do {
-            const page = await read(listUpcomingEvents({ query: { when, cursor, limit: 100, scope }, signal }))
-            items.push(...page.items.map(({ id, title, startsAt }) => ({ id, name: title, date: startsAt })))
-            cursor = page.nextCursor ?? undefined
-          } while (cursor)
-          return items
+        const when = pageParam?.when === "recent" ? "recent" : "upcoming"
+        const page = await read(
+          listUpcomingEvents({
+            query: { when, cursor: pageParam?.value, limit: PAGE_SIZE, scope },
+            signal
+          })
+        )
+        return {
+          items: page.items.map(({ id, title, startsAt }) => ({ id, name: title, date: startsAt })),
+          next: page.nextCursor ? { when, value: page.nextCursor } : when === "upcoming" ? { when: "recent" } : null
         }
-        const [upcoming, past] = await Promise.all([period("upcoming"), period("recent")])
-        return [...upcoming, ...past]
       }
+
+      const brief = ({ id, title, publishedAt }: { id: string; title: string; publishedAt: string }) => ({
+        id,
+        name: title,
+        date: publishedAt
+      })
+      if (scope === "personal" && !pageParam) {
+        const page = await read(listLatestPosts({ query: { limit: PAGE_SIZE }, signal }))
+        return {
+          items: page.items.map(brief),
+          next: page.items.length === PAGE_SIZE ? { when: "posts" } : null
+        }
+      }
+      if (scope === "all") {
+        const page = await read(listNewsFeed({ query: { cursor: pageParam?.value, limit: PAGE_SIZE, scope }, signal }))
+        return {
+          items: page.items.map(brief),
+          next: page.nextCursor ? { when: "posts", value: page.nextCursor } : null
+        }
+      }
+
+      // The personal feed is unread first. The chronological first page is cheap; only an explicit
+      // search or a request for older Posts needs to reconcile the rest in chronological order.
       const items: PageCandidate[] = []
       let cursor: string | undefined
       do {
         const page = await read(listNewsFeed({ query: { cursor, limit: 100, scope }, signal }))
-        items.push(...page.items.map(({ id, title, publishedAt }) => ({ id, name: title, date: publishedAt })))
+        items.push(...page.items.map(brief))
         cursor = page.nextCursor ?? undefined
       } while (cursor)
-      // In a personal feed unread Posts precede read Posts, irrespective of publication date.
-      return items.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+      return { items, next: null }
     }
   })
 }

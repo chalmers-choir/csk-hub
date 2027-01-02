@@ -21,3 +21,10 @@ export function matchesReference(query: string, ...values: string[]) {
   const searchable = values.join(" ").toLocaleLowerCase()
   return words.every((word) => searchable.includes(word))
 }
+
+export type PageCandidate = { id: string; name: string; date: string }
+
+export function flattenCandidates(kind: "events" | "posts", pages: { items: PageCandidate[] }[]) {
+  const unique = [...new Map(pages.flatMap(({ items }) => items).map((item) => [item.id, item])).values()]
+  return kind === "posts" ? unique.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)) : unique
+}

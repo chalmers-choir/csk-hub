@@ -1,11 +1,11 @@
 import { memberId } from "@csk-hub/shared/features/references"
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery } from "@tanstack/react-query"
 import { useEffect, useId, useState, type CSSProperties } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { pageCandidatesQuery } from "./picker-queries"
-import { matchesReference, type ReferenceInput } from "./reference-input"
+import { flattenCandidates, matchesReference, type ReferenceInput } from "./reference-input"
 import { directoryQuery } from "@/features/members/queries"
 
 export type Candidate = { id: string; name: string; username?: string | null }
@@ -38,7 +38,7 @@ export function ReferencePicker({
     ...directoryQuery({ page: 1, query: settled }),
     enabled: kind === "members" && !participants && settled === query
   })
-  const pages = useQuery({
+  const pages = useInfiniteQuery({
     ...pageCandidatesQuery(
       kind === "posts" ? "posts" : "events",
       sessionScope(session),
@@ -54,7 +54,25 @@ export function ReferencePicker({
         : query === settled
           ? (directory.data?.pages.flatMap((page) => page.items) ?? [])
           : []
-      : (pages.data ?? []).filter(({ name, date }) => matchesReference(query, name, dateLabel(date), date.slice(0, 10)))
+      : flattenCandidates(kind, pages.data?.pages ?? []).filter(({ name, date }) =>
+          matchesReference(query, name, dateLabel(date), date.slice(0, 10))
+        )
+  const querySettled = query === settled
+  const searchArchive = kind !== "members" && querySettled && Boolean(query.trim())
+  const loadPages = kind !== "members" && pages.hasNextPage && !pages.isFetching && !pages.isError
+  // A search must reach older content, even when the first page has no matches.
+  useEffect(() => {
+    if (loadPages && querySettled && (searchArchive || !found.length)) void pages.fetchNextPage()
+  }, [loadPages, querySettled, searchArchive, found.length, pages.fetchNextPage])
+  const hasMore =
+    kind === "members"
+      ? !participants && query === settled && Boolean(directory.hasNextPage)
+      : Boolean(pages.hasNextPage)
+  function loadMore() {
+    if (kind === "members") {
+      if (hasMore && !directory.isFetching) void directory.fetchNextPage()
+    } else if (hasMore && !pages.isFetching) void pages.fetchNextPage()
+  }
   const options = kind === "members" ? found.filter(({ id }) => memberId.safeParse(id).success) : found
   const [index, setIndex] = useState(0)
   const [previousQuery, setPreviousQuery] = useState(query)
@@ -70,6 +88,12 @@ export function ReferencePicker({
       if (event.key === "Escape") onClose()
       else if (!selected) return
       else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        if (event.key === "ArrowDown" && active === options.length - 1 && hasMore) {
+          loadMore()
+          event.preventDefault()
+          event.stopPropagation()
+          return
+        }
         const next = (active + (event.key === "ArrowUp" ? -1 : 1) + options.length) % options.length
         setIndex(next)
         document.getElementById(id + next)?.scrollIntoView({ block: "nearest" })
@@ -92,14 +116,26 @@ export function ReferencePicker({
       anchor.removeAttribute("aria-activedescendant")
       anchor.removeAttribute("aria-autocomplete")
     }
-  }, [anchor, active, id, options, onSelect, onClose])
-  const loading = kind === "members" ? !participants && (query !== settled || directory.isPending) : pages.isPending
+  }, [anchor, active, id, options, onSelect, onClose, hasMore, loadMore])
+  const loading =
+    kind === "members"
+      ? !participants && (query !== settled || directory.isPending)
+      : pages.isFetching || (searchArchive && loadPages)
   return (
     <div
       className="absolute bottom-full left-0 z-50 mb-1 w-72 max-w-full rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"
       style={style}
     >
-      <div role="listbox" id={id} aria-label={label} className="max-h-40 overflow-y-auto">
+      <div
+        role="listbox"
+        id={id}
+        aria-label={label}
+        className="max-h-40 overflow-y-auto"
+        onScroll={(event) => {
+          const list = event.currentTarget
+          if (list.scrollHeight - list.scrollTop - list.clientHeight < 44) loadMore()
+        }}
+      >
         {options.map((candidate, i) => (
           <button
             type="button"
@@ -120,12 +156,12 @@ export function ReferencePicker({
           </button>
         ))}
       </div>
-      {kind === "members" && !participants && directory.hasNextPage ? (
+      {hasMore ? (
         <button
           type="button"
           className="w-full rounded px-3 py-2 text-left text-xs hover:bg-muted"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => void directory.fetchNextPage()}
+          onClick={loadMore}
         >
           {t("more")}
         </button>
